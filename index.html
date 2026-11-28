@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BYTEX بايتكس — متاجر تجيب طلبات</title>
+<meta name="description" content="BYTEX: متجر إلكتروني جاهز خلال 7 أيام، مربوط بإعلاناتك، ونراقبه بدالك. بغداد.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Poppins:wght@700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a confident Baghdad shopfront, warm and direct
+   IDEA BYTEX — websites that bring orders; X mark = rising order arrow
+   PICTURE a phone showing a live store receiving orders tagged with the ad that brought them
+   COLOUR white ground, Kashi-tile turquoise fields, deep ink, coral accent for prices and calls
+   TYPE Lalezar (shop-sign display) + IBM Plex Sans Arabic
+   LAYOUT laptop: title band with phone picture beside; phone: title, picture, buttons */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1a22);--ink:light-dark(#10233a,#eef4f6);--soft:light-dark(#4b5d6e,#a9bcc6);--tile:light-dark(#0a7c86,#13a3ae);--tileDeep:light-dark(#075961,#0a4f56);--tint:light-dark(#e6f4f5,#11303a);--coral:light-dark(#e4483a,#ff6b5e);--card:light-dark(#ffffff,#102530);--line:light-dark(#d5e3e6,#24434f)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Arabic",Tahoma,sans-serif;overflow-x:clip}
+a{color:inherit}
+.band{padding-block:clamp(32px,5vw,72px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1180px;margin-inline:auto}
+h1,h2{font-family:Lalezar,"IBM Plex Sans Arabic",sans-serif;font-weight:400;line-height:1.15;margin:0 0 14px;text-wrap:balance}
+h1{font-size:clamp(36px,5.2vw,58px)}
+h2{font-size:clamp(28px,3.6vw,40px)}
+h3{font-size:19px;margin:0 0 6px}
+p{margin:0 0 12px}
+.nav{position:sticky;top:0;z-index:5;background:var(--tile);color:#fff;padding-inline:max(5vw,16px)}
+.nav .wrap{display:flex;align-items:center;gap:20px;min-height:62px;flex-wrap:wrap}
+.logo{font-family:Lalezar,sans-serif;font-size:30px;text-decoration:none;letter-spacing:0;display:inline-flex;align-items:center;gap:10px;line-height:1}
+.logo .mk{width:36px;height:36px;flex:none}
+.wm{font-family:Poppins,sans-serif;font-weight:700;letter-spacing:2px;direction:ltr;font-size:.85em}
+.nav nav{display:flex;gap:18px;flex-wrap:wrap;margin-inline-start:auto;font-weight:500}
+.nav nav a{text-decoration:none;opacity:.9}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:12px;font:600 16px "IBM Plex Sans Arabic",sans-serif;text-decoration:none;border:2px solid transparent;cursor:pointer;white-space:nowrap}
+.btn:focus-visible,input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.btn.main{background:var(--coral);color:#fff}
+.btn.main:hover{filter:brightness(1.06)}
+.btn.ghost{border-color:currentColor;background:transparent;color:inherit}
+.btn.sm{min-height:40px;padding:0 16px;font-size:15px}
+.hero{background:var(--tile);color:#fff;padding-top:clamp(20px,3vw,40px);padding-bottom:0}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(20px,4vw,56px);align-items:end}
+.hero .copy{padding-bottom:clamp(32px,5vw,72px)}
+.hero p.lead{font-size:clamp(17px,1.6vw,20px);max-width:34em;opacity:.95}
+.price-chip{display:inline-block;background:#fff;color:var(--tileDeep);border-radius:12px;padding:10px 16px;font-weight:600;margin:6px 0 20px}
+.price-chip b{color:var(--coral);white-space:nowrap}
+.ctas{display:flex;gap:12px;flex-wrap:wrap}
+.hero .btn.ghost{color:#fff}
+.fig{position:relative;height:clamp(360px,44vw,520px)}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.awning{height:18px;background:repeating-linear-gradient(90deg,var(--coral) 0 36px,#fff 36px 72px)}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.why .item{border-top:3px solid var(--tile);padding-top:16px}
+.why .item p{color:var(--soft)}
+.why .vs{font-size:14px;color:var(--soft);border-inline-start:3px solid var(--line);padding-inline-start:10px;margin-top:8px}
+.plans{background:var(--tint)}
+.plans-head{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.toggle{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px}
+.toggle button{border:0;background:transparent;color:var(--ink);font:600 15px "IBM Plex Sans Arabic",sans-serif;min-height:40px;padding:0 16px;border-radius:9px;cursor:pointer}
+.toggle button[aria-pressed=true]{background:var(--tile);color:#fff}
+.founding{background:var(--card);border:1px dashed var(--coral);border-radius:12px;padding:12px 16px;margin-bottom:20px;font-weight:500}
+.founding b{color:var(--coral)}
+.plan{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;display:flex;flex-direction:column}
+.plan.best{border:2px solid var(--tile);position:relative}
+.plan.best .tag{position:absolute;top:-14px;inset-inline-start:20px;background:var(--tile);color:#fff;font-size:13px;font-weight:600;padding:3px 12px;border-radius:999px}
+.plan .what{color:var(--soft);min-height:3.2em}
+.amount{font-family:Lalezar,sans-serif;font-size:40px;line-height:1.1;margin-top:8px;white-space:nowrap}
+.amount small{font:500 15px "IBM Plex Sans Arabic",sans-serif;color:var(--soft)}
+.monthly{font-weight:600;color:var(--tileDeep);margin-bottom:14px;white-space:nowrap}
+:root[data-theme=dark] .monthly{color:var(--tile)}
+.plan ul{list-style:none;padding:0;margin:0 0 20px;display:grid;gap:8px;flex:1}
+.plan li{padding-inline-start:26px;position:relative}
+.plan li::before{content:"";position:absolute;inset-inline-start:0;top:.55em;width:14px;height:8px;border-inline-start:2.5px solid var(--tile);border-bottom:2.5px solid var(--tile);transform:rotate(-45deg)}
+.addons{margin-top:22px;color:var(--soft);font-size:15px}
+.addons span{white-space:nowrap}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;counter-reset:s;padding:0;list-style:none;margin:0}
+.steps li{counter-increment:s;background:var(--tint);border-radius:14px;padding:20px}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--coral);color:#fff;font-family:Lalezar,sans-serif;font-size:22px;margin-bottom:10px}
+.steps p{color:var(--soft);margin:0}
+.quote .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
+form{display:grid;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+label{display:grid;gap:6px;font-weight:600;font-size:15px}
+input,select{font:16px "IBM Plex Sans Arabic",sans-serif;min-height:46px;padding:0 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.est{background:var(--tile);color:#fff;border-radius:16px;padding:24px;position:sticky;top:84px}
+.est .big{font-family:Lalezar,sans-serif;font-size:clamp(40px,5vw,56px);line-height:1.1;white-space:nowrap}
+.est dl{display:grid;grid-template-columns:auto auto;gap:6px 16px;margin:14px 0 0}
+.est dt{opacity:.85}
+.est dd{margin:0;text-align:end;font-weight:600;white-space:nowrap}
+.msg{display:none;margin-top:4px;background:var(--tint);border-radius:10px;padding:12px;font-size:15px;white-space:pre-wrap}
+.msg.show{display:block}
+.note{font-size:13px;color:var(--soft)}
+.faq details{border-bottom:1px solid var(--line);padding:14px 0}
+.faq summary{font-weight:600;font-size:17px;cursor:pointer;list-style:none}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";float:inline-end;color:var(--coral);font-size:22px;line-height:1}
+.faq details[open] summary::after{content:"−"}
+.faq p{color:var(--soft);margin:10px 0 0}
+footer{background:var(--tileDeep);color:#fff}
+footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+footer .num{direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+@keyframes pop{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.notif{animation:pop .6s ease-out both}
+.notif.n2{animation-delay:1.4s}
+@media(prefers-reduced-motion:reduce){.notif{animation:none}html{scroll-behavior:auto}}
+@media(max-width:900px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.hero .wrap,.quote .wrap{grid-template-columns:minmax(0,1fr)}.grid3{grid-template-columns:minmax(0,1fr)}.hero .copy{padding-bottom:8px}.est{position:static}.nav nav{display:none}}
+@media(max-width:480px){.steps{grid-template-columns:minmax(0,1fr)}.two{grid-template-columns:minmax(0,1fr)}.ctas .btn{flex:1}}
+</style>
+</head>
+<body>
+<header class="nav"><div class="wrap">
+  <a class="logo" href="#top"><svg class="mk" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="116" fill="#10233a"/><line x1="150" y1="150" x2="362" y2="362" stroke="#fff" stroke-width="58" stroke-linecap="round"/><line x1="150" y1="362" x2="338" y2="174" stroke="#19b3a6" stroke-width="58" stroke-linecap="round"/><path d="M262 132H380V250" fill="none" stroke="#19b3a6" stroke-width="58" stroke-linecap="round" stroke-linejoin="round"/><rect x="88" y="400" width="30" height="30" rx="7" fill="#e4483a"/></svg><span class="wm">BYTEX</span></a>
+  <nav aria-label="أقسام الصفحة"><a href="#plans">الباقات</a><a href="#how">شلون نشتغل</a><a href="#faq">أسئلة</a></nav>
+  <a class="btn main sm wa" href="#" data-msg="مرحبا، أريد أستفسر عن متجر إلكتروني">راسلنا واتساب</a>
+</div></header>
+
+<section class="band hero" id="top"><div class="wrap">
+  <div class="copy">
+    <h1>متجرك يستلم طلبات، مو رسائل تضيع بالخاص</h1>
+    <p class="lead">نبنيلك متجر إلكتروني جاهز خلال 7 أيام، مربوط بإعلانات انستغرام وفيسبوك، فتعرف كل إعلان شكد جابلك طلبات. وبعد الإطلاق إحنا نراقبه ونصلحه بدالك.</p>
+    <div class="price-chip">المتجر يبدي من <b>449,000 د.ع</b> + <b>45,000</b> بالشهر يشمل الاستضافة والدومين والتعديلات</div>
+    <div class="ctas">
+      <a class="btn main" href="#quote">احسب سعر متجرك</a>
+      <a class="btn ghost" href="#plans">شوف الباقات</a>
+    </div>
+  </div>
+  <div class="fig" aria-label="موبايل يعرض متجر يستلم طلبات من الإعلانات" role="img">
+    <svg viewBox="0 0 420 520" preserveAspectRatio="xMidYMax meet" aria-hidden="true" style="direction:ltr">
+      <defs>
+        <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#eef6f7"/></linearGradient>
+      </defs>
+      <ellipse cx="210" cy="516" rx="150" ry="10" fill="#000" opacity=".18"/>
+      <rect x="90" y="30" width="240" height="500" rx="34" fill="#10233a"/>
+      <rect x="102" y="44" width="216" height="480" rx="24" fill="url(#glass)"/>
+      <rect x="180" y="52" width="60" height="8" rx="4" fill="#10233a" opacity=".85"/>
+      <rect x="102" y="72" width="216" height="46" fill="#0a7c86"/>
+      <text x="300" y="101" text-anchor="end" font-family="Lalezar" font-size="20" fill="#fff">عطور الياسمين</text>
+      <circle cx="122" cy="95" r="11" fill="#e4483a"/><text x="122" y="100" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">3</text>
+      <g id="tiles">
+        <rect x="114" y="130" width="94" height="112" rx="12" fill="#fde3df"/>
+        <rect x="212" y="130" width="94" height="112" rx="12" fill="#dff0f1"/>
+        <rect x="114" y="250" width="94" height="112" rx="12" fill="#fff1d6"/>
+        <rect x="212" y="250" width="94" height="112" rx="12" fill="#e8e4f7"/>
+      </g>
+      <g fill="#10233a">
+        <rect x="150" y="150" width="22" height="10" rx="2"/><rect x="146" y="160" width="30" height="50" rx="8" opacity=".9"/><rect x="146" y="160" width="9" height="50" rx="4" fill="#fff" opacity=".25"/>
+        <rect x="249" y="146" width="20" height="14" rx="3"/><ellipse cx="259" cy="190" rx="20" ry="26" opacity=".85"/><ellipse cx="252" cy="182" rx="5" ry="12" fill="#fff" opacity=".3"/>
+        <rect x="152" y="268" width="18" height="10" rx="2"/><rect x="144" y="278" width="34" height="42" rx="4" opacity=".9"/><rect x="144" y="278" width="10" height="42" fill="#fff" opacity=".25"/>
+        <rect x="252" y="264" width="14" height="18" rx="2"/><rect x="242" y="282" width="34" height="44" rx="14" opacity=".85"/><rect x="246" y="286" width="8" height="34" rx="4" fill="#fff" opacity=".3"/>
+      </g>
+      <g font-size="11" fill="#10233a" font-weight="600" text-anchor="middle">
+        <text x="161" y="228">35,000 د.ع</text><text x="259" y="228">42,000 د.ع</text><text x="161" y="348">28,000 د.ع</text><text x="259" y="348">55,000 د.ع</text>
+      </g>
+      <rect x="114" y="376" width="192" height="40" rx="12" fill="#e4483a"/>
+      <text x="210" y="401" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">اطلب — الدفع عند الاستلام</text>
+      <g class="notif">
+        <rect x="18" y="300" width="250" height="70" rx="16" fill="#ffffff" stroke="#d5e3e6"/>
+        <circle cx="244" cy="324" r="12" fill="#25a35a"/><path d="M238 324l4 4 8-8" stroke="#fff" stroke-width="2.5" fill="none"/>
+        <text x="224" y="328" text-anchor="end" font-size="14" font-weight="700" fill="#10233a">طلب جديد #1043 — الكرادة</text>
+        <text x="224" y="352" text-anchor="end" font-size="12" fill="#4b5d6e">جاء من إعلان انستغرام: عرض الشتاء</text>
+      </g>
+      <g class="notif n2">
+        <rect x="150" y="430" width="258" height="70" rx="16" fill="#ffffff" stroke="#d5e3e6"/>
+        <rect x="372" y="444" width="24" height="24" rx="6" fill="#0a7c86"/><path d="M378 462v-6M384 462v-10M390 462v-4" stroke="#fff" stroke-width="2.5"/>
+        <text x="362" y="458" text-anchor="end" font-size="14" font-weight="700" fill="#10233a">هالأسبوع: 23 طلب من الإعلانات</text>
+        <text x="362" y="482" text-anchor="end" font-size="12" fill="#4b5d6e">الموقع شغّال بدون توقف</text>
+      </g>
+    </svg>
+  </div>
+</div></section>
+<div class="awning" aria-hidden="true"></div>
+
+<section class="band why"><div class="wrap">
+  <h2>ثلاث شغلات نكتبها بالعقد، ونلتزم بيها</h2>
+  <div class="grid3">
+    <div class="item"><h3>الدومين والبيانات باسمك</h3><p>الدومين يتسجّل باسمك، والمنتجات والزبائن ملكك. إذا تريد تطلع، نسلّمك بياناتك وننقل الدومين بدون أي رسوم.</p><div class="vs">بالسوق: كثير من الزبائن ما يعرفون منو يملك موقعهم بعد التسليم.</div></div>
+    <div class="item"><h3>تعرف كل إعلان شكد جاب</h3><p>نربط المتجر بإعلانات Meta، ويوصلك تقرير شهري يبيّن كل طلب جاي من يا إعلان. هيج تصرف فلوس الإعلانات على اللي يجيب نتيجة.</p><div class="vs">بالسوق: أغلب المواقع تتسلّم بدون أي ربط بالإعلانات.</div></div>
+    <div class="item"><h3>نراقب موقعك قبل ما تحس</h3><p>مراقبة على مدار الساعة. إذا وقف الموقع، نبلّش نصلحه خلال ساعتين. والاستضافة والدومين داخلة بالاشتراك، فماكو فاتورة تجديد مفاجئة.</p><div class="vs">بالسوق: الدعم ينتهي يوم التسليم عند كثير من الشركات.</div></div>
+  </div>
+</div></section>
+
+<section class="band plans" id="plans"><div class="wrap">
+  <div class="plans-head">
+    <div><h2>باقات واضحة، بدون "السعر بالخاص"</h2><p class="note">كل الأسعار بالدينار العراقي.</p></div>
+    <div class="toggle" role="group" aria-label="طريقة الدفع">
+      <button type="button" id="bMonthly" aria-pressed="true">شهري</button>
+      <button type="button" id="bAnnual" aria-pressed="false">سنوي (شهرين مجاناً)</button>
+    </div>
+  </div>
+  <div class="founding">عرض المؤسسين لأول 10 زبائن: <b>أول شهر مجاناً</b>، والسعر الشهري يبقى ثابت 12 شهر.</div>
+  <div class="grid3" id="planGrid"></div>
+  <p class="addons">إضافات: رفع منتج إضافي <span>1,500 د.ع</span> · صفحة إضافية <span>25,000 د.ع</span> · نسخة إنجليزية <span>100,000 د.ع</span> · تنظيف خلفية صورة <span>1,000 د.ع</span></p>
+</div></section>
+
+<section class="band" id="how"><div class="wrap">
+  <h2>شلون نشتغل</h2>
+  <ol class="steps">
+    <li><h3>تختار الباقة</h3><p>نسألك 6 أسئلة، ونرسلك عرض السعر نفس اليوم. تدفع عربون 50% حتى نبدي.</p></li>
+    <li><h3>ترسل المحتوى</h3><p>الشعار، وصور المنتجات، والأسعار، وأجور التوصيل. نعطيك قائمة واضحة بكل شي نحتاجه.</p></li>
+    <li><h3>نبني ونراجع وياك</h3><p>تجرّب الموقع قبل الإطلاق، وتقدر تطلب جولتين تعديل.</p></li>
+    <li><h3>نطلق ونتابع</h3><p>تدفع الباقي، ونسوي طلب تجريبي حقيقي، ونعلّمك شلون تدير المتجر. وكل شهر يوصلك تقرير.</p></li>
+  </ol>
+</div></section>
+
+<section class="band quote" id="quote" style="background:var(--tint)"><div class="wrap">
+  <form id="qf" novalidate>
+    <h2 style="margin:0">احسب سعر متجرك</h2>
+    <div class="two">
+      <label for="fName">اسمك<input id="fName" autocomplete="name" placeholder="مثلاً: أحمد"></label>
+      <label for="fBiz">نوع المحل<input id="fBiz" placeholder="مثلاً: عطور ومكياج"></label>
+    </div>
+    <div class="two">
+      <label for="fPkg">الباقة<select id="fPkg"></select></label>
+      <label for="fProd">عدد المنتجات اللي نرفعها<input id="fProd" type="number" inputmode="numeric" min="0" value="50"></label>
+    </div>
+    <div class="two">
+      <label for="fNow">الطلبات هسه توصلك من وين؟<select id="fNow"><option>رسائل انستغرام</option><option>واتساب</option><option>فيسبوك</option><option>المحل فقط</option></select></label>
+      <label for="fWhen">تريده يشتغل قبل؟<input id="fWhen" placeholder="مثلاً: رأس السنة"></label>
+    </div>
+    <button class="btn main" type="submit">أرسل الطلب بالواتساب</button>
+    <div class="msg" id="msg" aria-live="polite"></div>
+    <a class="btn ghost" id="msgLink" href="#" target="_blank" rel="noopener" hidden>افتح الواتساب بالرسالة</a>
+    <p class="note">إذا ما انفتح الواتساب، انسخ الرسالة اللي فوك ودزها على الرقم المكتوب بأسفل الصفحة.</p>
+  </form>
+  <aside class="est" aria-live="polite">
+    <div>السعر التقريبي للتأسيس</div>
+    <div class="big" id="eTotal">449,000 د.ع</div>
+    <dl>
+      <dt>الباقة</dt><dd id="eBase">449,000</dd>
+      <dt>منتجات إضافية</dt><dd id="eExtra">0</dd>
+      <dt>الاشتراك الشهري</dt><dd id="eMonth">45,000</dd>
+      <dt>العربون حتى نبدي (50%)</dt><dd id="eDep">225,000</dd>
+      <dt>مدة التنفيذ</dt><dd id="eDays">7 أيام عمل</dd>
+    </dl>
+    <p class="note" style="color:#fff;opacity:.85;margin-top:14px">هذا سعر تقريبي، والسعر النهائي يوصلك بعرض مكتوب.</p>
+  </aside>
+</div></section>
+
+<section class="band faq" id="faq"><div class="wrap" style="max-width:820px">
+  <h2>أسئلة تتكرر</h2>
+  <details><summary>ليش أكو اشتراك شهري؟</summary><p>لأن الاشتراك يغطي الاستضافة والدومين والمراقبة والنسخ الاحتياطي والتعديلات البسيطة وتقرير الإعلانات. يعني متجرك يبقى شغّال وماكو فاتورة تجديد مفاجئة.</p></details>
+  <details><summary>شلون أدفع؟</summary><p>كاش، أو زين كاش، أو تحويل على كي أو FIB. وكل دفعة يوصلك إلها وصل.</p></details>
+  <details><summary>الطلبات شلون تنطلب والدفع شلون يصير؟</summary><p>الزبون يطلب من الموقع ويدفع عند الاستلام. الطلب يوصلك على الواتساب، وأجور التوصيل تنحسب حسب المحافظة.</p></details>
+  <details><summary>إذا أريد أوقف الاشتراك؟</summary><p>الاشتراك الشهري تكدر تلغيه بأي وقت، بس تبلّغنا قبل 30 يوم. ونسلّمك بياناتك وننقل الدومين باسمك بدون رسوم.</p></details>
+  <details><summary>منو يرفع المنتجات؟</summary><p>إحنا نرفع لك عدد من المنتجات حسب الباقة، والباقي نعلّمك شلون ترفعه بنفسك، أو نرفعه إلك بـ 1,500 دينار للمنتج.</p></details>
+  <details><summary>شكد ياخذ وقت؟</summary><p>الصفحة التعريفية 3 أيام عمل، والمتجر 7، ومتجر النمو 10. المدة تبدي من يوم يكتمل المحتوى عندنا.</p></details>
+</div></section>
+
+<footer class="band"><div class="wrap">
+  <div><div class="logo" style="font-size:28px"><svg class="mk" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="116" fill="#10233a"/><line x1="150" y1="150" x2="362" y2="362" stroke="#fff" stroke-width="58" stroke-linecap="round"/><line x1="150" y1="362" x2="338" y2="174" stroke="#19b3a6" stroke-width="58" stroke-linecap="round"/><path d="M262 132H380V250" fill="none" stroke="#19b3a6" stroke-width="58" stroke-linecap="round" stroke-linejoin="round"/><rect x="88" y="400" width="30" height="30" rx="7" fill="#e4483a"/></svg><span class="wm">BYTEX</span></div><p>بغداد · الدعم من السبت للخميس، 10 الصبح لـ 9 بالليل</p></div>
+  <div><p>واتساب: <span class="num" id="waNum"></span></p><p class="note" style="color:#fff;opacity:.8">الأسعار المعروضة أسعار المؤسسين لأول 10 زبائن.</p></div>
+</div></footer>
+
+<script>
+{
+const WA = '9647722221646';
+const plans = [
+  {id:'page', name:'صفحة النشاط', what:'صفحة وحدة لمحلك: خدماتك، وصورك، وموقعك على الخريطة، وزر واتساب.', setup:149000, month:19000, year:190000, incl:0, days:3,
+   feats:['دومين .com باسمك','بكسل Meta على الصفحة','تعديل بسيط كل شهر','استضافة ومراقبة ونسخ احتياطي']},
+  {id:'store', name:'المتجر', what:'متجر كامل فيه سلة، ودفع عند الاستلام، وأجور توصيل حسب المحافظة.', setup:449000, month:45000, year:450000, incl:50, days:7, best:true,
+   feats:['نرفع لك 50 منتج','الطلب يوصلك على الواتساب','ربط إعلانات Meta بالكامل (Pixel وCAPI)','تعديلين بسيطين كل شهر','استضافة ودومين ومراقبة ونسخ احتياطي']},
+  {id:'growth', name:'المتجر + النمو', what:'كل شي بالمتجر، ويّاه كتالوج منتجاتك بإعلانات Meta وتقرير مبيعات شهري.', setup:749000, month:79000, year:790000, incl:150, days:10,
+   feats:['نرفع لك 150 منتج','كتالوج منتجاتك يظهر بالإعلانات','تقرير شهري: المبيعات من كل إعلان','4 تعديلات كل شهر، وأولوية بالدعم','كل مميزات باقة المتجر']}
+];
+const fmt = n => n.toLocaleString('en-US');
+let annual = false;
+const grid = document.getElementById('planGrid');
+function renderPlans(){
+  grid.innerHTML = plans.map(p => `
+    <article class="plan${p.best?' best':''}">
+      ${p.best?'<span class="tag">الأنسب لأغلب المحلات</span>':''}
+      <h3>${p.name}</h3>
+      <p class="what">${p.what}</p>
+      <div class="amount">${fmt(p.setup)} <small>د.ع تأسيس</small></div>
+      <div class="monthly">${annual ? fmt(p.year)+' د.ع بالسنة' : '+ '+fmt(p.month)+' د.ع بالشهر'}</div>
+      <ul>${p.feats.map(f=>`<li>${f}</li>`).join('')}<li>جاهز خلال ${p.days} أيام عمل</li></ul>
+      <a class="btn ${p.best?'main':'ghost'} wa" href="#" data-msg="مرحبا، أريد باقة ${p.name}">أريد هالباقة</a>
+    </article>`).join('');
+  bindWa();
+}
+const bM = document.getElementById('bMonthly'), bA = document.getElementById('bAnnual');
+function setBilling(a){annual=a;bM.setAttribute('aria-pressed',String(!a));bA.setAttribute('aria-pressed',String(a));renderPlans();}
+bM.addEventListener('click',()=>setBilling(false));
+bA.addEventListener('click',()=>setBilling(true));
+
+function waLink(text){return 'https://wa.me/'+WA+'?text='+encodeURIComponent(text);}
+function bindWa(){
+  document.querySelectorAll('a.wa').forEach(a=>{a.href=waLink(a.dataset.msg||'مرحبا');a.target='_blank';a.rel='noopener';});
+}
+document.getElementById('waNum').textContent = '+' + WA;
+
+const fPkg = document.getElementById('fPkg'), fProd = document.getElementById('fProd');
+fPkg.innerHTML = plans.map(p=>`<option value="${p.id}"${p.best?' selected':''}>${p.name}</option>`).join('');
+function calc(){
+  const p = plans.find(x=>x.id===fPkg.value) || plans[1];
+  const n = Math.max(0, parseInt(fProd.value,10) || 0);
+  const extra = Math.max(0, n - p.incl) * 1500;
+  const total = p.setup + extra;
+  const days = p.days + (n > 200 ? 3 : 0);
+  document.getElementById('eBase').textContent = fmt(p.setup);
+  document.getElementById('eExtra').textContent = fmt(extra);
+  document.getElementById('eMonth').textContent = fmt(p.month);
+  document.getElementById('eDep').textContent = fmt(Math.round(total/2000)*1000);
+  document.getElementById('eDays').textContent = days + ' أيام عمل';
+  document.getElementById('eTotal').textContent = fmt(total) + ' د.ع';
+  return {p,n,total,days};
+}
+fPkg.addEventListener('change',calc);
+fProd.addEventListener('input',calc);
+
+const msg = document.getElementById('msg');
+document.getElementById('qf').addEventListener('submit', e=>{
+  e.preventDefault();
+  const r = calc();
+  const v = id => document.getElementById(id).value.trim() || '—';
+  const text = `مرحبا، أريد عرض سعر:\nالاسم: ${v('fName')}\nنوع المحل: ${v('fBiz')}\nالباقة: ${r.p.name}\nعدد المنتجات: ${r.n}\nالطلبات توصلني من: ${v('fNow')}\nأريده قبل: ${v('fWhen')}\nالسعر التقريبي: ${fmt(r.total)} د.ع + ${fmt(r.p.month)} شهرياً`;
+  msg.textContent = text;
+  msg.classList.add('show');
+  const ml = document.getElementById('msgLink'); ml.href = waLink(text); ml.hidden = false;
+  try { window.open(waLink(text), '_blank', 'noopener'); } catch(err) {}
+});
+
+renderPlans();
+calc();
+}
+</script>
+</body>
+</html>
