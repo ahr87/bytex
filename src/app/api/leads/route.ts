@@ -71,43 +71,12 @@ function normalizePhone(phone: string) {
   });
 }
 
-function invalidResponse(request: Request, isJson: boolean) {
-  if (isJson) {
-    return NextResponse.json({ ok: false, code: "invalid" }, { status: 400 });
-  }
-  return NextResponse.redirect(
-    new URL("/contact?lead=invalid#quote-calculator", request.url),
-    303,
-  );
-}
-
 export async function POST(request: Request) {
-  const isJson =
-    request.headers.get("content-type")?.includes("application/json") ?? false;
   let body: unknown;
   try {
-    if (isJson) {
-      body = await request.json();
-    } else {
-      const formData = await request.formData();
-      body = {
-        name: formData.get("name")?.toString() ?? "",
-        businessType: formData.get("businessType")?.toString() ?? "",
-        phone: formData.get("phone")?.toString() ?? "",
-        productsCount: Number(formData.get("productsCount")),
-        currentChannel: formData.get("currentChannel")?.toString() ?? "",
-        desiredDate: formData.get("desiredDate")?.toString() || undefined,
-        planSlug: formData.get("planSlug")?.toString() ?? "",
-        consent: formData.get("consent") === "on",
-        addons: formData.getAll("addons").map((id) => ({
-          id: Number(id),
-          quantity: 1,
-        })),
-        website: formData.get("website")?.toString() ?? "",
-      };
-    }
+    body = await request.json();
   } catch {
-    return invalidResponse(request, isJson);
+    return NextResponse.json({ ok: false, code: "invalid" }, { status: 400 });
   }
 
   if (
@@ -117,17 +86,12 @@ export async function POST(request: Request) {
     typeof body.website === "string" &&
     body.website.trim()
   ) {
-    return isJson
-      ? NextResponse.json({ ok: true }, { status: 201 })
-      : NextResponse.redirect(
-          new URL("/contact?lead=sent#quote-calculator", request.url),
-          303,
-        );
+    return NextResponse.json({ ok: true }, { status: 201 });
   }
 
   const parsed = quoteRequestSchema.safeParse(body);
   if (!parsed.success) {
-    return invalidResponse(request, isJson);
+    return NextResponse.json({ ok: false, code: "invalid" }, { status: 400 });
   }
 
   const input = parsed.data;
@@ -138,12 +102,12 @@ export async function POST(request: Request) {
     .limit(1);
 
   if (!plan) {
-    return invalidResponse(request, isJson);
+    return NextResponse.json({ ok: false, code: "invalid" }, { status: 400 });
   }
 
   const addonIds = input.addons.map((selection) => selection.id);
   if (new Set(addonIds).size !== addonIds.length) {
-    return invalidResponse(request, isJson);
+    return NextResponse.json({ ok: false, code: "invalid" }, { status: 400 });
   }
 
   const selectedAddons = addonIds.length
@@ -154,7 +118,7 @@ export async function POST(request: Request) {
     : [];
 
   if (selectedAddons.length !== addonIds.length) {
-    return invalidResponse(request, isJson);
+    return NextResponse.json({ ok: false, code: "invalid" }, { status: 400 });
   }
 
   const addonTotal = input.addons.reduce((total, selection) => {
@@ -167,7 +131,7 @@ export async function POST(request: Request) {
     !Number.isSafeInteger(estimatedTotalIqd) ||
     estimatedTotalIqd > 2_147_483_647
   ) {
-    return invalidResponse(request, isJson);
+    return NextResponse.json({ ok: false, code: "invalid" }, { status: 400 });
   }
 
   const notes = input.addons
@@ -181,44 +145,29 @@ export async function POST(request: Request) {
   const utm = collectUtm(url);
   const sessionId = randomUUID();
 
-  try {
-    await db.transaction(async (tx) => {
-      await tx.insert(leads).values({
-        name: input.name,
-        businessType: input.businessType,
-        phone: normalizePhone(input.phone),
-        productsCount: input.productsCount,
-        currentChannel: input.currentChannel,
-        desiredDate: input.desiredDate || null,
-        planSlug: plan.slug,
-        estimatedTotalIqd,
-        sourcePage: "/contact",
-        utm,
-        notes,
-      });
-
-      await tx.insert(events).values({
-        type: "quote_submit",
-        path: "/contact",
-        referrer: null,
-        utm,
-        sessionId,
-      });
+  await db.transaction(async (tx) => {
+    await tx.insert(leads).values({
+      name: input.name,
+      businessType: input.businessType,
+      phone: normalizePhone(input.phone),
+      productsCount: input.productsCount,
+      currentChannel: input.currentChannel,
+      desiredDate: input.desiredDate || null,
+      planSlug: plan.slug,
+      estimatedTotalIqd,
+      sourcePage: "/contact",
+      utm,
+      notes,
     });
-  } catch {
-    if (isJson) {
-      return NextResponse.json({ ok: false, code: "error" }, { status: 500 });
-    }
-    return NextResponse.redirect(
-      new URL("/contact?lead=error#quote-calculator", request.url),
-      303,
-    );
-  }
 
-  return isJson
-    ? NextResponse.json({ ok: true, estimatedTotalIqd }, { status: 201 })
-    : NextResponse.redirect(
-        new URL("/contact?lead=sent#quote-calculator", request.url),
-        303,
-      );
+    await tx.insert(events).values({
+      type: "quote_submit",
+      path: "/contact",
+      referrer: null,
+      utm,
+      sessionId,
+    });
+  });
+
+  return NextResponse.json({ ok: true, estimatedTotalIqd }, { status: 201 });
 }

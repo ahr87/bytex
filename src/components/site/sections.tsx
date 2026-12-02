@@ -386,11 +386,9 @@ function Price({ label, value }: { label: string; value: number }) {
 function QuoteCalculator({
   content,
   data,
-  formStatus,
 }: {
   content: Record<string, unknown>;
   data: SiteData;
-  formStatus?: "sent" | "invalid" | "error";
 }) {
   const form = asRecord(content.form);
   const hasForm = Boolean(asText(form.title));
@@ -412,7 +410,6 @@ function QuoteCalculator({
               form={form}
               plans={data.plans}
               addons={data.addons}
-              status={formStatus}
             />
           </div>
         </div>
@@ -699,11 +696,9 @@ function Logos({ content }: { content: Record<string, unknown> }) {
 export function SectionView({
   section,
   data,
-  formStatus,
 }: {
   section: SiteSection;
   data: SiteData;
-  formStatus?: "sent" | "invalid" | "error";
 }) {
   const content = asRecord(section.content);
   switch (section.type) {
@@ -727,13 +722,7 @@ export function SectionView({
     case "pricing":
       return <Pricing content={content} data={data} />;
     case "quote_calculator":
-      return (
-        <QuoteCalculator
-          content={content}
-          data={data}
-          formStatus={formStatus}
-        />
-      );
+      return <QuoteCalculator content={content} data={data} />;
     case "portfolio":
       return <Portfolio content={content} data={data} />;
     case "testimonials":

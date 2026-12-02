@@ -1,1 +1,2 @@
-- [Next.js builds in Replit](nextjs-replit-builds.md) — Turbopack fails on external Nix paths here; use webpack unless retested.
+- [Next.js builds in Replit](nextjs-replit-builds.md) — use webpack, and clear shared `.next` output before switching from build to dev.
+- [BYTEX number formatting](bytex-number-formatting.md) — all visible numbers use Western digits; Iraqi dinars display as `99,000 د.ع`.

@@ -7,12 +7,11 @@ export const dynamic = "force-dynamic";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ lead?: string | string[] }>;
 };
 
 export async function generateMetadata({
   params,
-}: Pick<PageProps, "params">): Promise<Metadata> {
+}: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const data = await getPage(slug);
   if (!data) return {};
@@ -38,16 +37,10 @@ export async function generateMetadata({
   };
 }
 
-export default async function ContentPage({ params, searchParams }: PageProps) {
-  const [{ slug }, query] = await Promise.all([params, searchParams]);
+export default async function ContentPage({ params }: PageProps) {
+  const { slug } = await params;
   const data = await getPage(slug);
   if (!data) notFound();
 
-  const lead = Array.isArray(query.lead) ? query.lead[0] : query.lead;
-  const formStatus =
-    slug === "contact" && ["sent", "invalid", "error"].includes(lead ?? "")
-      ? (lead as "sent" | "invalid" | "error")
-      : undefined;
-
-  return <SitePage data={data} formStatus={formStatus} />;
+  return <SitePage data={data} />;
 }

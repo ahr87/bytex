@@ -3,13 +3,7 @@ import { SiteFooter, SiteHeader, SiteWhatsApp } from "./chrome";
 import { SectionView } from "./sections";
 import { westernizeDigits } from "./types";
 
-export function SitePage({
-  data,
-  formStatus,
-}: {
-  data: SiteData;
-  formStatus?: "sent" | "invalid" | "error";
-}) {
+export function SitePage({ data }: { data: SiteData }) {
   const displayData = westernizeDigits(data);
   const firstSection = displayData.sections[0];
   const hasPageHeading =
@@ -28,12 +22,7 @@ export function SitePage({
           </section>
         ) : null}
         {displayData.sections.map((section) => (
-          <SectionView
-            key={section.id}
-            section={section}
-            data={displayData}
-            formStatus={formStatus}
-          />
+          <SectionView key={section.id} section={section} data={displayData} />
         ))}
       </main>
       <SiteFooter data={displayData} />

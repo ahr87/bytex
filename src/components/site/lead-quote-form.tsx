@@ -7,87 +7,65 @@ import {
   type SiteData,
 } from "./types";
 
-type QuoteFormCopy = SectionContent;
-type Plan = SiteData["plans"][number];
-type Addon = SiteData["addons"][number];
+type Field = {
+  name: string;
+  type: "text" | "tel" | "number" | "date" | "select";
+  key: string;
+  autocomplete?: string;
+  options?: string[];
+};
 
 export function LeadQuoteForm({
   form,
   plans,
   addons,
-  status,
 }: {
-  form: QuoteFormCopy;
-  plans: Plan[];
-  addons: Addon[];
-  status?: "sent" | "invalid" | "error";
+  form: SectionContent;
+  plans: SiteData["plans"];
+  addons: SiteData["addons"];
 }) {
-  const businessTypes = asTextList(form.businessTypeOptions);
-  const channels = asTextList(form.channelOptions);
-  const fields = [
-    {
-      name: asText(form.nameLabel),
-      type: "text",
-      autocomplete: "name",
-      key: "name",
-    },
-    {
-      name: asText(form.businessTypeLabel),
-      type: "select",
-      options: businessTypes,
-      key: "businessType",
-    },
-    {
-      name: asText(form.phoneLabel),
-      type: "tel",
-      autocomplete: "tel",
-      key: "phone",
-    },
-    {
-      name: asText(form.productsCountLabel),
-      type: "number",
-      key: "productsCount",
-    },
-    {
-      name: asText(form.channelLabel),
-      type: "select",
-      options: channels,
-      key: "currentChannel",
-    },
-    {
-      name: asText(form.desiredDateLabel),
-      type: "date",
-      key: "desiredDate",
-    },
-  ].filter((field) => field.name);
+  const fields = (
+    [
+      {
+        name: asText(form.nameLabel),
+        type: "text",
+        autocomplete: "name",
+        key: "name",
+      },
+      {
+        name: asText(form.businessTypeLabel),
+        type: "select",
+        options: asTextList(form.businessTypeOptions),
+        key: "businessType",
+      },
+      {
+        name: asText(form.phoneLabel),
+        type: "tel",
+        autocomplete: "tel",
+        key: "phone",
+      },
+      {
+        name: asText(form.productsCountLabel),
+        type: "number",
+        key: "productsCount",
+      },
+      {
+        name: asText(form.channelLabel),
+        type: "select",
+        options: asTextList(form.channelOptions),
+        key: "currentChannel",
+      },
+      {
+        name: asText(form.desiredDateLabel),
+        type: "date",
+        key: "desiredDate",
+      },
+    ] satisfies Field[]
+  ).filter((field) => field.name);
 
   return (
-    <form
-      action="/api/leads"
-      className="rounded-[1.75rem] bg-paper p-6 sm:p-9"
-      method="post"
-    >
+    <div className="rounded-[1.75rem] bg-paper p-6 sm:p-9">
       <h3 className="text-2xl font-bold text-ink">{asText(form.title)}</h3>
-      {status ? (
-        <div
-          aria-live="polite"
-          className={`mt-5 rounded-xl px-4 py-3 text-sm leading-7 ${
-            status === "sent" ? "bg-teal/15 text-ink" : "bg-coral/10 text-ink"
-          }`}
-          role={status === "sent" ? "status" : "alert"}
-        >
-          {status === "sent" ? (
-            <>
-              <p className="font-semibold">{asText(form.successTitle)}</p>
-              <p>{asText(form.successMessage)}</p>
-            </>
-          ) : (
-            asText(
-              status === "invalid" ? form.invalidMessage : form.errorMessage,
-            )
-          )}
-        </div>
-      ) : null}
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
         {fields.map((field) => (
           <label
@@ -102,7 +80,6 @@ export function LeadQuoteForm({
                 defaultValue=""
                 id={`quote-${field.key}`}
                 name={field.key}
-                required
               >
                 <option disabled value="">
                   {field.name}
@@ -122,7 +99,6 @@ export function LeadQuoteForm({
                 inputMode={field.type === "number" ? "numeric" : undefined}
                 min={field.type === "number" ? 0 : undefined}
                 name={field.key}
-                required={field.key !== "desiredDate"}
                 type={field.type}
               />
             )}
@@ -141,7 +117,7 @@ export function LeadQuoteForm({
             </p>
           ) : null}
           <div className="grid gap-3 sm:grid-cols-2">
-            {plans.map((plan: Plan) => (
+            {plans.map((plan) => (
               <label
                 className="flex min-h-16 items-center justify-between gap-3 rounded-xl border border-ink/15 px-4 py-3"
                 key={plan.id}
@@ -150,7 +126,6 @@ export function LeadQuoteForm({
                   <input
                     className="h-4 w-4 accent-teal-deep"
                     name="planSlug"
-                    required
                     type="radio"
                     value={plan.slug}
                   />
@@ -171,7 +146,7 @@ export function LeadQuoteForm({
             {asText(form.addonsLabel)}
           </legend>
           <div className="space-y-3">
-            {addons.map((addon: Addon) => (
+            {addons.map((addon) => (
               <label
                 className="flex min-h-11 items-center justify-between gap-4 border-b border-ink/10 pb-3 text-sm text-ink/80"
                 key={addon.id}
@@ -201,7 +176,6 @@ export function LeadQuoteForm({
         <input
           className="mt-1 h-4 w-4 accent-teal-deep"
           name="consent"
-          required
           type="checkbox"
         />
         <span>
@@ -217,21 +191,13 @@ export function LeadQuoteForm({
         </span>
       </label>
 
-      <label
-        aria-hidden="true"
-        className="absolute -left-[9999px]"
-        tabIndex={-1}
-      >
-        Website
-        <input autoComplete="off" name="website" tabIndex={-1} type="text" />
-      </label>
-
       <button
-        className="mt-6 inline-flex min-h-12 items-center justify-center rounded-full bg-ink px-6 font-semibold text-paper"
-        type="submit"
+        className="mt-6 inline-flex min-h-12 items-center justify-center rounded-full bg-ink px-6 font-semibold text-paper disabled:cursor-not-allowed disabled:opacity-80"
+        disabled
+        type="button"
       >
         {asText(form.submitLabel)}
       </button>
-    </form>
+    </div>
   );
 }
