@@ -1,0 +1,45 @@
+@import "tailwindcss";
+@source not "../../.local";
+@source not "../../attached_assets";
+
+@theme inline {
+  --color-ink: #10233a;
+  --color-teal: #19b3a6;
+  --color-teal-deep: #0a7c86;
+  --color-coral: #e4483a;
+  --color-paper: #f7f9fb;
+  --font-sans: var(--font-arabic), sans-serif;
+  --font-brand: var(--font-wordmark), sans-serif;
+  --radius-small: 8px;
+  --radius-medium: 14px;
+  --radius-large: 24px;
+  --text-fluid-heading: clamp(2rem, 5vw, 3.5rem);
+  --text-fluid-body: clamp(1rem, 1.2vw, 1.125rem);
+}
+
+:root {
+  color-scheme: light;
+  font-family: var(--font-arabic), sans-serif;
+  background: #f7f9fb;
+  color: #10233a;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: #f7f9fb;
+  font-family: var(--font-arabic), sans-serif;
+  line-height: 1.7;
+}
+
+a {
+  color: #0a7c86;
+}
+
+img {
+  display: block;
+}

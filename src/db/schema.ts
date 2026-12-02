@@ -1,0 +1,341 @@
+import {
+  boolean,
+  check,
+  date,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  serial,
+  smallint,
+  text,
+  timestamp,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+
+export const sectionTypeEnum = pgEnum("section_type", [
+  "hero",
+  "story_scroll",
+  "problem",
+  "features_grid",
+  "why_bytex",
+  "process_steps",
+  "pricing",
+  "quote_calculator",
+  "portfolio",
+  "testimonials",
+  "faq",
+  "cta_band",
+  "rich_text",
+  "stats",
+  "logos_marquee",
+]);
+
+export const leadStatusEnum = pgEnum("lead_status", [
+  "new",
+  "contacted",
+  "quoted",
+  "won",
+  "lost",
+]);
+
+export const eventTypeEnum = pgEnum("event_type", [
+  "page_view",
+  "cta_click",
+  "whatsapp_click",
+  "quote_submit",
+  "plan_view",
+]);
+
+export const adminRoleEnum = pgEnum("admin_role", ["owner", "editor"]);
+
+export const siteSettings = pgTable(
+  "site_settings",
+  {
+    id: smallint("id").primaryKey().default(1),
+    siteName: text("site_name").notNull(),
+    whatsappNumber: text("whatsapp_number").notNull(),
+    email: text("email").notNull(),
+    instagramUrl: text("instagram_url").notNull().default(""),
+    defaultSeoTitle: text("default_seo_title").notNull(),
+    defaultSeoDescription: text("default_seo_description").notNull(),
+    ogImageUrl: text("og_image_url").notNull().default(""),
+    metaPixelId: text("meta_pixel_id"),
+    primaryCtaText: text("primary_cta_text").notNull(),
+    maintenanceMode: boolean("maintenance_mode").notNull().default(false),
+  },
+  (table) => [check("site_settings_singleton_id", sql`${table.id} = 1`)],
+);
+
+export const pages = pgTable(
+  "pages",
+  {
+    id: serial("id").primaryKey(),
+    slug: text("slug").notNull(),
+    title: text("title").notNull(),
+    seoTitle: text("seo_title"),
+    seoDescription: text("seo_description"),
+    ogImageUrl: text("og_image_url"),
+    published: boolean("published").notNull().default(false),
+    sortOrder: integer("sort_order").notNull().default(0),
+  },
+  (table) => [uniqueIndex("pages_slug_unique").on(table.slug)],
+);
+
+export const sections = pgTable(
+  "sections",
+  {
+    id: serial("id").primaryKey(),
+    pageId: integer("page_id")
+      .notNull()
+      .references(() => pages.id, { onDelete: "cascade" }),
+    seedKey: text("seed_key"),
+    type: sectionTypeEnum("type").notNull(),
+    sortOrder: integer("sort_order").notNull().default(0),
+    visible: boolean("visible").notNull().default(true),
+    content: jsonb("content").notNull().$type<Record<string, unknown>>(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [uniqueIndex("sections_seed_key_unique").on(table.seedKey)],
+);
+
+export const plans = pgTable(
+  "plans",
+  {
+    id: serial("id").primaryKey(),
+    name: text("name").notNull(),
+    slug: text("slug").notNull(),
+    setupPriceIqd: integer("setup_price_iqd").notNull(),
+    monthlyPriceIqd: integer("monthly_price_iqd").notNull(),
+    annualPriceIqd: integer("annual_price_iqd").notNull(),
+    badge: text("badge"),
+    features: text("features")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    highlighted: boolean("highlighted").notNull().default(false),
+    visible: boolean("visible").notNull().default(true),
+    sortOrder: integer("sort_order").notNull().default(0),
+  },
+  (table) => [uniqueIndex("plans_slug_unique").on(table.slug)],
+);
+
+export const addons = pgTable(
+  "addons",
+  {
+    id: serial("id").primaryKey(),
+    name: text("name").notNull(),
+    priceIqd: integer("price_iqd").notNull(),
+    unit: text("unit").notNull().default(""),
+    visible: boolean("visible").notNull().default(true),
+    sortOrder: integer("sort_order").notNull().default(0),
+  },
+  (table) => [uniqueIndex("addons_name_unique").on(table.name)],
+);
+
+export const faqs = pgTable(
+  "faqs",
+  {
+    id: serial("id").primaryKey(),
+    question: text("question").notNull(),
+    answer: text("answer").notNull(),
+    visible: boolean("visible").notNull().default(true),
+    sortOrder: integer("sort_order").notNull().default(0),
+  },
+  (table) => [uniqueIndex("faqs_question_unique").on(table.question)],
+);
+
+export const portfolioItems = pgTable(
+  "portfolio_items",
+  {
+    id: serial("id").primaryKey(),
+    seedKey: text("seed_key"),
+    title: text("title").notNull(),
+    category: text("category").notNull(),
+    coverImageUrl: text("cover_image_url").notNull(),
+    gallery: text("gallery")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    url: text("url"),
+    isDemo: boolean("is_demo").notNull().default(false),
+    visible: boolean("visible").notNull().default(true),
+    sortOrder: integer("sort_order").notNull().default(0),
+  },
+  (table) => [uniqueIndex("portfolio_items_seed_key_unique").on(table.seedKey)],
+);
+
+export const testimonials = pgTable("testimonials", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  business: text("business").notNull(),
+  quote: text("quote").notNull(),
+  avatarUrl: text("avatar_url").notNull().default(""),
+  visible: boolean("visible").notNull().default(true),
+  sortOrder: integer("sort_order").notNull().default(0),
+});
+
+export const media = pgTable("media", {
+  id: serial("id").primaryKey(),
+  url: text("url").notNull(),
+  altAr: text("alt_ar").notNull(),
+  width: integer("width"),
+  height: integer("height"),
+  mime: text("mime").notNull(),
+  sizeBytes: integer("size_bytes").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+export const leads = pgTable("leads", {
+  id: serial("id").primaryKey(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  name: text("name").notNull(),
+  businessType: text("business_type").notNull(),
+  phone: text("phone").notNull(),
+  productsCount: integer("products_count").notNull().default(0),
+  currentChannel: text("current_channel").notNull().default(""),
+  desiredDate: date("desired_date"),
+  planSlug: text("plan_slug"),
+  estimatedTotalIqd: integer("estimated_total_iqd"),
+  sourcePage: text("source_page"),
+  utm: jsonb("utm").$type<Record<string, string> | null>(),
+  status: leadStatusEnum("status").notNull().default("new"),
+  notes: text("notes").notNull().default(""),
+});
+
+export const events = pgTable("events", {
+  id: serial("id").primaryKey(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  type: eventTypeEnum("type").notNull(),
+  path: text("path").notNull(),
+  referrer: text("referrer"),
+  utm: jsonb("utm").$type<Record<string, string> | null>(),
+  sessionId: text("session_id").notNull(),
+});
+
+export const users = pgTable(
+  "users",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    email: text("email").notNull(),
+    emailVerified: boolean("email_verified").notNull().default(false),
+    image: text("image"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [uniqueIndex("users_email_unique").on(table.email)],
+);
+
+export const sessions = pgTable(
+  "sessions",
+  {
+    id: text("id").primaryKey(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    token: text("token").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+  },
+  (table) => [uniqueIndex("sessions_token_unique").on(table.token)],
+);
+
+export const accounts = pgTable("accounts", {
+  id: text("id").primaryKey(),
+  accountId: text("account_id").notNull(),
+  providerId: text("provider_id").notNull(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  accessToken: text("access_token"),
+  refreshToken: text("refresh_token"),
+  idToken: text("id_token"),
+  accessTokenExpiresAt: timestamp("access_token_expires_at", {
+    withTimezone: true,
+  }),
+  refreshTokenExpiresAt: timestamp("refresh_token_expires_at", {
+    withTimezone: true,
+  }),
+  scope: text("scope"),
+  password: text("password"),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+export const verifications = pgTable("verifications", {
+  id: text("id").primaryKey(),
+  identifier: text("identifier").notNull(),
+  value: text("value").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+export const twoFactors = pgTable("two_factors", {
+  id: text("id").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  secret: text("secret").notNull(),
+  backupCodes: text("backup_codes").notNull(),
+  verified: boolean("verified").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+export const admins = pgTable("admins", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  role: adminRoleEnum("role").notNull().default("editor"),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+export const auditLog = pgTable("audit_log", {
+  id: serial("id").primaryKey(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  adminId: text("admin_id").references(() => users.id, {
+    onDelete: "set null",
+  }),
+  action: text("action").notNull(),
+  entity: text("entity").notNull(),
+  entityId: text("entity_id").notNull(),
+  diff: jsonb("diff").$type<Record<string, unknown>>(),
+});

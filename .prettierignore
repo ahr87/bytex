@@ -1,0 +1,8 @@
+.cache/
+.config/
+.local/
+.next/
+.upm/
+attached_assets/
+drizzle/
+node_modules/

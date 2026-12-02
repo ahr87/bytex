@@ -1,0 +1,1 @@
+- [Next.js builds in Replit](nextjs-replit-builds.md) — Turbopack fails on external Nix paths here; use webpack unless retested.

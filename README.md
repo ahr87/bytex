@@ -1,6 +1,69 @@
 # BYTEX Website
 
-Marketing website for bytexiq.com, rebuilt on Replit (Next.js + PostgreSQL + Cloudflare R2).
-Build prompts: project doc `BYTEX_WEBSITE_REPLIT_PROMPTS.md` (v1.1).
+Arabic-first marketing website for BYTEX, an Iraqi company that builds and operates custom e-commerce stores for Instagram and WhatsApp sellers.
 
-The previous static landing page is archived in the branch `archive-static-landing`.
+Phase 1 establishes the application foundation: Next.js App Router, strict TypeScript, Tailwind CSS, PostgreSQL through Drizzle, validated section content, an idempotent Arabic seed, and a plain home page rendered from database content. The admin interface, authentication flows, lead submission, event collection, and R2 uploads are not implemented in this phase.
+
+## Requirements
+
+- Node.js 20.9 or later
+- PostgreSQL, supplied in Replit through `DATABASE_URL` or an external PostgreSQL connection string
+- Cloudflare R2 is not required for Phase 1
+
+## Run on Replit
+
+1. Configure `DATABASE_URL` in the Replit environment.
+2. Install dependencies with `npm ci`.
+3. Apply the schema with `npm run db:migrate`.
+4. Insert the starter content with `npm run db:seed`.
+5. Start the preview with `npm run dev`.
+
+The site is served on port `5000`. The R2 environment variables may remain unset until uploads are implemented.
+
+## Run with Docker
+
+Build the image:
+
+```sh
+docker build -t bytex-website .
+```
+
+Apply migrations and seed the same PostgreSQL database from the project checkout before the first request:
+
+```sh
+DATABASE_URL='postgresql://user:password@host:5432/bytex' npm run db:migrate
+DATABASE_URL='postgresql://user:password@host:5432/bytex' npm run db:seed
+```
+
+Run the image with that reachable database:
+
+```sh
+docker run --rm -p 5000:5000 \
+  -e DATABASE_URL='postgresql://user:password@host:5432/bytex' \
+  -e NEXT_PUBLIC_SITE_URL='https://bytexiq.com' \
+  bytex-website
+```
+
+## Database commands
+
+- `npm run db:generate` — generate a versioned migration after a schema change
+- `npm run db:migrate` — apply committed migrations
+- `npm run db:seed` — add initial content without replacing existing edits
+
+Drizzle schema definitions are in `src/db/schema.ts`; generated migrations are committed in `drizzle/`.
+
+## Environment
+
+Copy `.env.example` to `.env` for local development and replace the example PostgreSQL URL. In Replit, use the environment variables instead of committing `.env`.
+
+- `DATABASE_URL` — PostgreSQL connection string (required for content)
+- `SESSION_SECRET` — reserved for the admin-auth phase
+- `NEXT_PUBLIC_SITE_URL` — canonical site origin for metadata
+- `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PUBLIC_URL` — reserved for the R2 upload phase
+
+## Current scope limits
+
+- No admin UI or authentication flows yet
+- No public lead or analytics write routes yet
+- No R2 image upload implementation yet
+- The starter testimonial section is hidden until visible testimonials exist
