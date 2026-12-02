@@ -120,6 +120,12 @@ body.menu-locked {
   animation: hero-word-reveal 0.46s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 .hero-underline {
+  position: absolute;
+  inset-inline: 0;
+  bottom: -0.08em;
+  height: 0.08em;
+  border-radius: 999px;
+  background: #19b3a6;
   transform: scaleX(0);
   transform-origin: right center;
   animation: underline-reveal 0.56s 0.48s cubic-bezier(0.2, 0.7, 0.2, 1) both;
@@ -260,6 +266,26 @@ body.menu-locked {
 @media (hover: hover) and (min-width: 900px) {
   .tilt-card:hover {
     transform: perspective(900px) rotateX(1deg) rotateY(-1deg) translateY(-5px);
+  }
+}
+@media (max-width: 1023px) {
+  .hero-underline {
+    display: none;
+  }
+  .hero-highlight-word {
+    text-decoration-line: underline;
+    text-decoration-color: #19b3a6;
+    text-decoration-thickness: 0.08em;
+    text-underline-offset: 0.15em;
+  }
+}
+@media (max-width: 599px) {
+  .hero-badge {
+    top: -8%;
+    right: 2%;
+    left: auto;
+    width: 96px;
+    height: 96px;
   }
 }
 ::view-transition-old(root),

@@ -58,7 +58,7 @@ const homeSections = [
       subline:
         "نصمّم متجرك من الصفر، نربطه بإعلانات إنستغرام وفيسبوك لتعرف أي إعلان جاب كل طلب، ثم نتولّى تشغيله ومتابعته كل شهر.",
       badgeText: "متاجر إلكترونية بتصميم خاص، لا قوالب",
-      circleBadgeText: "تصميم خاص ✦ لا قوالب ✦ تصميم خاص ✦ لا قوالب ✦",
+      circleBadgeText: "CUSTOM DESIGN ✦ NO TEMPLATES ✦ ",
       primaryCta: { text: "اطلب عرض سعر", href: "#cta-band" },
       secondaryCta: { text: "استعرض الباقات", href: "#pricing" },
       highlights: [

@@ -171,6 +171,16 @@ function Hero({ content }: { content: Record<string, unknown> }) {
   const words = headlineParts.length
     ? headlineParts
     : [{ text: asText(content.headline), highlight: false }];
+  let wordSequence = 0;
+  const headlineGroups = words.map((part) => ({
+    highlight: Boolean(part.highlight),
+    words: asText(part.text)
+      .trim()
+      .split(/\s+/u)
+      .filter(Boolean)
+      .map((text) => ({ text, index: wordSequence++ })),
+  }));
+  const totalWords = wordSequence;
   useEffect(() => {
     const heading = headingRef.current;
     if (
@@ -231,22 +241,31 @@ function Hero({ content }: { content: Record<string, unknown> }) {
             ref={headingRef}
             className="max-w-4xl text-[clamp(2.7rem,7vw,5.75rem)] font-bold leading-[1.17] tracking-[-.045em]"
           >
-            {words.map((part, index) => (
-              <span
-                key={`${asText(part.text)}-${index}`}
-                style={{ animationDelay: `${120 + index * 70}ms` }}
-                className={`hero-word ${part.highlight ? "hero-highlight relative inline text-teal" : "inline-block"}`}
-              >
-                {asText(part.text)}
-                {index < words.length - 1 ? " " : ""}
-                {part.highlight ? (
-                  <span
-                    aria-hidden="true"
-                    className="hero-underline absolute -bottom-1 right-0 h-1 w-full rounded-full bg-teal"
-                  />
-                ) : null}
-              </span>
-            ))}
+            {headlineGroups.map((group, groupIndex) => {
+              const renderedWords = group.words.map((word) => (
+                <span
+                  key={word.index}
+                  style={{
+                    animationDelay: `${120 + word.index * 70}ms`,
+                    marginInlineEnd: word.index < totalWords - 1 ? "0.25em" : 0,
+                  }}
+                  className={`hero-word inline-block ${group.highlight ? "hero-highlight-word text-teal" : ""}`}
+                >
+                  {word.text}
+                </span>
+              ));
+              return group.highlight ? (
+                <span
+                  key={`highlight-${groupIndex}`}
+                  className="hero-highlight relative inline"
+                >
+                  {renderedWords}
+                  <span aria-hidden="true" className="hero-underline" />
+                </span>
+              ) : (
+                renderedWords
+              );
+            })}
           </h1>
           <p className="max-w-[590px] text-base leading-8 text-[#a9bfce] sm:text-lg sm:leading-9">
             {asText(content.subline)}
@@ -309,11 +328,11 @@ function Hero({ content }: { content: Record<string, unknown> }) {
 }
 
 function CircleBadge({ text }: { text: string }) {
-  const repeated = text;
+  const repeated = text.repeat(2);
   return (
     <div
       aria-hidden="true"
-      className="badge-spin absolute left-[1%] top-[3%] z-[2] flex h-28 w-28 items-center justify-center rounded-full bg-coral shadow-[0_16px_45px_rgba(228,72,58,.25)] sm:h-36 sm:w-36"
+      className="badge-spin hero-badge absolute left-[1%] top-[3%] z-[2] flex h-28 w-28 items-center justify-center rounded-full bg-coral shadow-[0_16px_45px_rgba(228,72,58,.25)] sm:h-36 sm:w-36"
     >
       <svg viewBox="0 0 200 200" className="absolute inset-0 h-full w-full">
         <defs>
@@ -324,11 +343,11 @@ function CircleBadge({ text }: { text: string }) {
         </defs>
         <text
           fill="white"
-          style={{ fontFamily: "var(--font-arabic)" }}
-          fontSize="17"
+          style={{ fontFamily: "var(--font-wordmark)" }}
+          fontSize="13"
           fontWeight="700"
-          direction="rtl"
-          unicodeBidi="plaintext"
+          letterSpacing="0.8"
+          direction="ltr"
         >
           <textPath
             href="#bytex-badge-circle"
@@ -656,11 +675,11 @@ function TechStack({ content }: { content: Record<string, unknown> }) {
             {lines.map((line, index) => (
               <p
                 key={`${line}-${index}`}
-                className={`terminal-line m-0 ${terminalEntered ? "terminal-enter" : ""}`}
+                className={`terminal-line m-0 ${terminalEntered ? "terminal-enter" : ""} ${index === lines.length - 1 ? "text-white" : ""}`}
                 style={{ animationDelay: `${index * 110}ms` }}
               >
                 <span className="me-2 text-teal">
-                  {index === 0 ? "$" : "✓"}
+                  {index === 0 ? "$" : index === lines.length - 1 ? "●" : "✓"}
                 </span>
                 {line}
               </p>
