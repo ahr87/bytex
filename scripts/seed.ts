@@ -216,7 +216,8 @@ const pageSeeds: Array<{
     slug: "pricing",
     title: "الباقات",
     seoTitle: "باقات المتاجر الإلكترونية | بايتكس",
-    seoDescription: "قارن باقات المتاجر الإلكترونية والخدمات الإضافية من بايتكس.",
+    seoDescription:
+      "قارن باقات المتاجر الإلكترونية والخدمات الإضافية من بايتكس.",
     sortOrder: 1,
     sections: [
       {
@@ -225,7 +226,8 @@ const pageSeeds: Array<{
         sortOrder: 0,
         content: {
           title: "باقات المتاجر",
-          description: "اختر الباقة المناسبة، ثم ناقش التفاصيل في عرض السعر المكتوب.",
+          description:
+            "اختر الباقة المناسبة، ثم ناقش التفاصيل في عرض السعر المكتوب.",
           setupLabel: "رسوم التأسيس",
           monthlyLabel: "الاشتراك الشهري",
           annualLabel: "الاشتراك السنوي",
@@ -239,7 +241,8 @@ const pageSeeds: Array<{
         sortOrder: 1,
         content: {
           title: "قدّر تكلفة الإضافات",
-          description: "اختر الخدمات الإضافية لمراجعة تقدير أولي قبل طلب العرض.",
+          description:
+            "اختر الخدمات الإضافية لمراجعة تقدير أولي قبل طلب العرض.",
           setupLabel: "رسوم التأسيس",
           monthlyLabel: "الاشتراك الشهري",
           addonsLabel: "الخدمات الإضافية",
@@ -327,7 +330,8 @@ const pageSeeds: Array<{
         sortOrder: 0,
         content: {
           title: "لنبدأ بتفاصيل نشاطك",
-          description: "أرسل المعلومات الأساسية، وسنتواصل معك لمناقشة نطاق العمل.",
+          description:
+            "أرسل المعلومات الأساسية، وسنتواصل معك لمناقشة نطاق العمل.",
           setupLabel: "رسوم التأسيس",
           monthlyLabel: "الاشتراك الشهري",
           addonsLabel: "الخدمات الإضافية",
@@ -346,10 +350,12 @@ const pageSeeds: Array<{
             addonsLabel: "خدمات إضافية",
             estimateLabel: "التقدير الأولي لرسوم التأسيس",
             consentLabel: "أوافق على استخدام بياناتي للرد على هذا الطلب.",
+            privacyLinkText: "سياسة الخصوصية",
             submitLabel: "إرسال طلب العرض",
             submittingLabel: "جارٍ إرسال الطلب",
             successTitle: "وصل طلبك",
-            successMessage: "سنراجع التفاصيل ونتواصل معك لمناقشة الخطوة التالية.",
+            successMessage:
+              "سنراجع التفاصيل ونتواصل معك لمناقشة الخطوة التالية.",
             errorMessage: "تعذّر إرسال الطلب الآن. حاول مرة أخرى لاحقًا.",
             invalidMessage: "راجع الحقول المطلوبة وتأكد من رقم الهاتف.",
           },
@@ -424,13 +430,15 @@ const pageSeeds: Array<{
 ];
 
 async function ensurePage(
-  values: (typeof pageSeeds)[number] | {
-    slug: "home";
-    title: string;
-    seoTitle: string;
-    seoDescription: string;
-    sortOrder: number;
-  },
+  values:
+    | (typeof pageSeeds)[number]
+    | {
+        slug: "home";
+        title: string;
+        seoTitle: string;
+        seoDescription: string;
+        sortOrder: number;
+      },
 ) {
   const [inserted] = await db
     .insert(pages)
@@ -451,7 +459,8 @@ async function ensurePage(
     .from(pages)
     .where(eq(pages.slug, values.slug))
     .limit(1);
-  if (!existing) throw new Error(`Could not create or load page: ${values.slug}`);
+  if (!existing)
+    throw new Error(`Could not create or load page: ${values.slug}`);
   return existing;
 }
 
@@ -480,7 +489,8 @@ async function ensureSection(
     .from(sections)
     .where(eq(sections.seedKey, seedKey))
     .limit(1);
-  if (!existing) throw new Error(`Could not create or load section: ${seedKey}`);
+  if (!existing)
+    throw new Error(`Could not create or load section: ${seedKey}`);
 
   const mergedContent = {
     ...(section.content as Record<string, unknown>),
@@ -517,12 +527,7 @@ async function seed() {
   await db
     .update(siteSettings)
     .set({ siteName: "BYTEX | بايتكس" })
-    .where(
-      and(
-        eq(siteSettings.id, 1),
-        eq(siteSettings.siteName, "بايتكس"),
-      ),
-    );
+    .where(and(eq(siteSettings.id, 1), eq(siteSettings.siteName, "بايتكس")));
 
   const existingHome = await ensurePage({
     slug: "home",

@@ -1,6 +1,6 @@
 import { unstable_cache } from "next/cache";
 import { asc, eq } from "drizzle-orm";
-import { db } from "@/db";
+import { db } from "@/db/client";
 import {
   addons,
   faqs,
@@ -54,7 +54,7 @@ async function queryPage(slug: string) {
     visiblePortfolio,
     visibleTestimonials,
   ] = await Promise.all([
-    visibleTypes.has("pricing")
+    visibleTypes.has("pricing") || visibleTypes.has("quote_calculator")
       ? db
           .select()
           .from(plans)

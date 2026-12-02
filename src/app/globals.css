@@ -13,6 +13,10 @@
   --radius-small: 8px;
   --radius-medium: 14px;
   --radius-large: 24px;
+  --spacing-page: clamp(1.25rem, 5vw, 4.5rem);
+  --spacing-section: clamp(4rem, 8vw, 7.5rem);
+  --spacing-section-compact: clamp(3rem, 6vw, 5rem);
+  --container-site: 90rem;
   --text-fluid-heading: clamp(2rem, 5vw, 3.5rem);
   --text-fluid-body: clamp(1rem, 1.2vw, 1.125rem);
 }
@@ -36,8 +40,21 @@ body {
   line-height: 1.7;
 }
 
-a {
-  color: #0a7c86;
+::selection {
+  background: #19b3a6;
+  color: #10233a;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid #0a7c86;
+  outline-offset: 3px;
 }
 
 img {

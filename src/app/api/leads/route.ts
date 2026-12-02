@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq, inArray } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { db } from "@/db";
+import { db } from "@/db/client";
 import { addons, events, leads, plans } from "@/db/schema";
 
 const quoteRequestSchema = z.object({
@@ -13,20 +13,16 @@ const quoteRequestSchema = z.object({
     .trim()
     .min(8)
     .max(24)
-    .regex(/^[0-9٠-٩+() -]+$/u),
+    .regex(/^[0-9٠-٩۰-۹+() -]+$/u),
   productsCount: z.number().int().min(0).max(100_000),
   currentChannel: z.string().trim().min(1).max(100),
   desiredDate: z
     .string()
     .trim()
     .optional()
-    .refine(
-      (value) =>
-        !value ||
-        (/^\d{4}-\d{2}-\d{2}$/.test(value) &&
-          !Number.isNaN(Date.parse(`${value}T00:00:00Z`))),
-    ),
+    .refine((value) => !value || isCalendarDate(value)),
   planSlug: z.string().trim().min(1).max(80),
+  consent: z.literal(true),
   addons: z
     .array(
       z.object({
@@ -38,6 +34,17 @@ const quoteRequestSchema = z.object({
     .default([]),
   website: z.string().max(0).optional(),
 });
+
+function isCalendarDate(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
 
 function collectUtm(url: URL) {
   const allowedKeys = [
@@ -58,17 +65,49 @@ function collectUtm(url: URL) {
 }
 
 function normalizePhone(phone: string) {
-  return phone.replace(/[٠-٩]/g, (digit) =>
-    String(digit.charCodeAt(0) - 0x0660),
+  return phone.replace(/[٠-٩۰-۹]/g, (digit) => {
+    const code = digit.charCodeAt(0);
+    return String(code - (code >= 0x06f0 ? 0x06f0 : 0x0660));
+  });
+}
+
+function invalidResponse(request: Request, isJson: boolean) {
+  if (isJson) {
+    return NextResponse.json({ ok: false, code: "invalid" }, { status: 400 });
+  }
+  return NextResponse.redirect(
+    new URL("/contact?lead=invalid#quote-calculator", request.url),
+    303,
   );
 }
 
 export async function POST(request: Request) {
+  const isJson =
+    request.headers.get("content-type")?.includes("application/json") ?? false;
   let body: unknown;
   try {
-    body = await request.json();
+    if (isJson) {
+      body = await request.json();
+    } else {
+      const formData = await request.formData();
+      body = {
+        name: formData.get("name")?.toString() ?? "",
+        businessType: formData.get("businessType")?.toString() ?? "",
+        phone: formData.get("phone")?.toString() ?? "",
+        productsCount: Number(formData.get("productsCount")),
+        currentChannel: formData.get("currentChannel")?.toString() ?? "",
+        desiredDate: formData.get("desiredDate")?.toString() || undefined,
+        planSlug: formData.get("planSlug")?.toString() ?? "",
+        consent: formData.get("consent") === "on",
+        addons: formData.getAll("addons").map((id) => ({
+          id: Number(id),
+          quantity: 1,
+        })),
+        website: formData.get("website")?.toString() ?? "",
+      };
+    }
   } catch {
-    return NextResponse.json({ ok: false, code: "invalid" }, { status: 400 });
+    return invalidResponse(request, isJson);
   }
 
   if (
@@ -78,12 +117,17 @@ export async function POST(request: Request) {
     typeof body.website === "string" &&
     body.website.trim()
   ) {
-    return NextResponse.json({ ok: true }, { status: 201 });
+    return isJson
+      ? NextResponse.json({ ok: true }, { status: 201 })
+      : NextResponse.redirect(
+          new URL("/contact?lead=sent#quote-calculator", request.url),
+          303,
+        );
   }
 
   const parsed = quoteRequestSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ ok: false, code: "invalid" }, { status: 400 });
+    return invalidResponse(request, isJson);
   }
 
   const input = parsed.data;
@@ -94,12 +138,12 @@ export async function POST(request: Request) {
     .limit(1);
 
   if (!plan) {
-    return NextResponse.json({ ok: false, code: "invalid" }, { status: 400 });
+    return invalidResponse(request, isJson);
   }
 
   const addonIds = input.addons.map((selection) => selection.id);
   if (new Set(addonIds).size !== addonIds.length) {
-    return NextResponse.json({ ok: false, code: "invalid" }, { status: 400 });
+    return invalidResponse(request, isJson);
   }
 
   const selectedAddons = addonIds.length
@@ -110,7 +154,7 @@ export async function POST(request: Request) {
     : [];
 
   if (selectedAddons.length !== addonIds.length) {
-    return NextResponse.json({ ok: false, code: "invalid" }, { status: 400 });
+    return invalidResponse(request, isJson);
   }
 
   const addonTotal = input.addons.reduce((total, selection) => {
@@ -123,7 +167,7 @@ export async function POST(request: Request) {
     !Number.isSafeInteger(estimatedTotalIqd) ||
     estimatedTotalIqd > 2_147_483_647
   ) {
-    return NextResponse.json({ ok: false, code: "invalid" }, { status: 400 });
+    return invalidResponse(request, isJson);
   }
 
   const notes = input.addons
@@ -137,29 +181,44 @@ export async function POST(request: Request) {
   const utm = collectUtm(url);
   const sessionId = randomUUID();
 
-  await db.transaction(async (tx) => {
-    await tx.insert(leads).values({
-      name: input.name,
-      businessType: input.businessType,
-      phone: normalizePhone(input.phone),
-      productsCount: input.productsCount,
-      currentChannel: input.currentChannel,
-      desiredDate: input.desiredDate || null,
-      planSlug: plan.slug,
-      estimatedTotalIqd,
-      sourcePage: "/contact",
-      utm,
-      notes,
-    });
+  try {
+    await db.transaction(async (tx) => {
+      await tx.insert(leads).values({
+        name: input.name,
+        businessType: input.businessType,
+        phone: normalizePhone(input.phone),
+        productsCount: input.productsCount,
+        currentChannel: input.currentChannel,
+        desiredDate: input.desiredDate || null,
+        planSlug: plan.slug,
+        estimatedTotalIqd,
+        sourcePage: "/contact",
+        utm,
+        notes,
+      });
 
-    await tx.insert(events).values({
-      type: "quote_submit",
-      path: "/contact",
-      referrer: null,
-      utm,
-      sessionId,
+      await tx.insert(events).values({
+        type: "quote_submit",
+        path: "/contact",
+        referrer: null,
+        utm,
+        sessionId,
+      });
     });
-  });
+  } catch {
+    if (isJson) {
+      return NextResponse.json({ ok: false, code: "error" }, { status: 500 });
+    }
+    return NextResponse.redirect(
+      new URL("/contact?lead=error#quote-calculator", request.url),
+      303,
+    );
+  }
 
-  return NextResponse.json({ ok: true, estimatedTotalIqd }, { status: 201 });
+  return isJson
+    ? NextResponse.json({ ok: true, estimatedTotalIqd }, { status: 201 })
+    : NextResponse.redirect(
+        new URL("/contact?lead=sent#quote-calculator", request.url),
+        303,
+      );
 }

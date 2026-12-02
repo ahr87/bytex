@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { PlainHomePage } from "@/components/plain-home-page";
+import { SitePage } from "@/components/site/site-page";
 import { getPage } from "@/lib/content/get-page";
 
 export const dynamic = "force-dynamic";
@@ -41,5 +41,5 @@ export default async function Home() {
     notFound();
   }
 
-  return <PlainHomePage data={data} />;
+  return <SitePage data={data} />;
 }

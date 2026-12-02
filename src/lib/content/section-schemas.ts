@@ -94,6 +94,7 @@ export const sectionContentSchemas = {
         addonsLabel: z.string().min(1),
         estimateLabel: z.string().min(1),
         consentLabel: z.string().min(1),
+        privacyLinkText: z.string().min(1).optional(),
         submitLabel: z.string().min(1),
         submittingLabel: z.string().min(1),
         successTitle: z.string().min(1),
