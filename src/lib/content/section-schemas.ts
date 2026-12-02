@@ -84,6 +84,7 @@ export const sectionContentSchemas = {
   why_bytex: z.object({
     title: z.string().min(1),
     navLabel: z.string().min(1).optional(),
+    eyebrow: z.string().min(1).optional(),
     items: z.array(bentoItemSchema),
   }),
   process_steps: z.object({
@@ -102,6 +103,9 @@ export const sectionContentSchemas = {
     featuresLabel: z.string().min(1),
     monthlyToggleLabel: z.string().min(1).optional(),
     annualToggleLabel: z.string().min(1).optional(),
+    monthlyPeriodLabel: z.string().min(1).optional(),
+    annualPeriodLabel: z.string().min(1).optional(),
+    planCtaLabel: z.string().min(1).optional(),
     foundingNote: z.string().min(1).optional(),
   }),
   quote_calculator: z.object({
@@ -177,6 +181,7 @@ export const sectionContentSchemas = {
   tech_stack: z.object({
     title: z.string().min(1),
     navLabel: z.string().min(1).optional(),
+    eyebrow: z.string().min(1).optional(),
     items: z
       .array(
         z.object({
@@ -200,6 +205,7 @@ export const sectionContentSchemas = {
   security: z.object({
     title: z.string().min(1),
     navLabel: z.string().min(1).optional(),
+    eyebrow: z.string().min(1).optional(),
     image_url: z.string().startsWith("/"),
     image_alt: z.string().min(1),
     protections: z.array(

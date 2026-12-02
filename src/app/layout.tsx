@@ -11,7 +11,7 @@ const arabicFont = IBM_Plex_Sans_Arabic({
 
 const wordmarkFont = Poppins({
   subsets: ["latin"],
-  weight: ["700"],
+  weight: ["700", "800"],
   display: "swap",
   variable: "--font-wordmark",
 });

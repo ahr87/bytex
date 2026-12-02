@@ -88,12 +88,12 @@ const homeSections = [
     sortOrder: 1,
     content: {
       items: [
-        "تصميم خاص لمتجرك ✦",
-        "دفع عند الاستلام ✦",
-        "Pixel + Conversions API ✦",
-        "تقرير شهري بالطلبات ✦",
-        "سريع على الجوال ✦",
-        "الدومين والبيانات باسمك ✦",
+        "تصميم خاص لمتجرك",
+        "دفع عند الاستلام",
+        "Pixel + Conversions API",
+        "تقرير شهري بالطلبات",
+        "سريع على الجوال",
+        "الدومين والبيانات باسمك",
       ],
     },
   },
@@ -104,6 +104,7 @@ const homeSections = [
     content: {
       title: "ليس قالبًا آخر. متجر مصمَّم ليبيع، ونبقى معك بعد الإطلاق.",
       navLabel: "لماذا BYTEX",
+      eyebrow: "WHY BYTEX",
       items: [
         {
           variant: "showcase",
@@ -172,6 +173,7 @@ const homeSections = [
     content: {
       title: "تقنيات حديثة، لا قوالب قديمة.",
       navLabel: "التقنيات",
+      eyebrow: "OUR STACK",
       items: [
         { icon: "cloudflare", label: "Cloudflare" },
         { icon: "nextjs", label: "Next.js" },
@@ -202,6 +204,7 @@ const homeSections = [
     content: {
       title: "حماية بطبقات، من الشبكة حتى قاعدة البيانات.",
       navLabel: "الحماية",
+      eyebrow: "SECURITY",
       image_url: "/brand/3d/security-shield.webp",
       image_alt: "درع حماية مع قفل",
       protections: [
@@ -243,6 +246,9 @@ const homeSections = [
       featuresLabel: "تتضمن",
       monthlyToggleLabel: "شهري",
       annualToggleLabel: "سنوي · شهران مجانًا",
+      monthlyPeriodLabel: "شهريًا",
+      annualPeriodLabel: "سنويًا",
+      planCtaLabel: "اطلب هذه الباقة",
       foundingNote: "أسعار المؤسسين لأول 10 عملاء، ثابتة لمدة 12 شهرًا.",
     },
   },
@@ -260,7 +266,7 @@ const homeSections = [
     sortOrder: 8,
     content: {
       title: "جاهز تحوّل رسائلك إلى طلبات؟",
-      cta: { text: "راسلنا على واتساب", href: "#hero" },
+      cta: { text: "راسلنا على واتساب", href: "#top" },
       supportHours: "الدعم من السبت إلى الخميس، 10 صباحًا – 9 مساءً",
     },
   },
@@ -277,9 +283,15 @@ const homeSections = [
       ],
       stages: [
         { title: "رسائل متفرقة", messages: ["بكم هذا المنتج؟"] },
-        { title: "واجهة متجر واضحة", storefrontLabel: "متجر إلكتروني خاص بنشاطك" },
+        {
+          title: "واجهة متجر واضحة",
+          storefrontLabel: "متجر إلكتروني خاص بنشاطك",
+        },
         { title: "الطلبات في مكان واحد", notification: "طلب جديد — البصرة" },
-        { title: "مصدر كل طلب معروف", sourceLabel: "مصدر الطلب: إعلان إنستغرام" },
+        {
+          title: "مصدر كل طلب معروف",
+          sourceLabel: "مصدر الطلب: إعلان إنستغرام",
+        },
       ],
     },
   },

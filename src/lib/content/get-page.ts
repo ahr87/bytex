@@ -1,5 +1,5 @@
 import { unstable_cache } from "next/cache";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db/client";
 import {
   addons,
@@ -27,7 +27,7 @@ async function queryPage(slug: string) {
     return null;
   }
 
-  const [pageSections, settings, navigation] = await Promise.all([
+  const [pageSections, settings, navigation, homePage] = await Promise.all([
     db
       .select()
       .from(sections)
@@ -43,9 +43,38 @@ async function queryPage(slug: string) {
       .from(pages)
       .where(eq(pages.published, true))
       .orderBy(asc(pages.sortOrder)),
+    db
+      .select({ id: pages.id })
+      .from(pages)
+      .where(eq(pages.slug, "home"))
+      .limit(1),
   ]);
 
+  const homeSections =
+    page.slug === "home"
+      ? pageSections
+      : homePage[0]
+        ? await db
+            .select()
+            .from(sections)
+            .where(
+              and(
+                eq(sections.pageId, homePage[0].id),
+                inArray(sections.type, ["hero", "cta_band"]),
+              ),
+            )
+            .orderBy(asc(sections.sortOrder), asc(sections.id))
+        : [];
   const visibleSections = pageSections.filter((section) => section.visible);
+  const homeChrome = homeSections
+    .filter((section) => section.visible)
+    .map((section) => ({
+      ...section,
+      content: parseSectionContent(section.type, section.content) as Record<
+        string,
+        unknown
+      >,
+    }));
   const visibleTypes = new Set(visibleSections.map((section) => section.type));
   const [
     visiblePlans,
@@ -109,6 +138,7 @@ async function queryPage(slug: string) {
     settings: settings[0] ?? null,
     navigation: navigation.filter((item) => item.slug !== "not-found"),
     sections: parsedSections,
+    homeChrome,
     plans: visiblePlans,
     addons: visibleAddons,
     faqs: visibleFaqs,
@@ -120,6 +150,6 @@ async function queryPage(slug: string) {
 export function getPage(slug: string) {
   return unstable_cache(() => queryPage(slug), ["page-content", slug], {
     revalidate: 3600,
-    tags: [`page:${slug}`],
+    tags: [`page:${slug}`, ...(slug === "home" ? [] : ["page:home"])],
   })();
 }
