@@ -14,6 +14,9 @@ export const sectionTypes = [
   "rich_text",
   "stats",
   "logos_marquee",
+  "benefits_marquee",
+  "tech_stack",
+  "security",
 ] as const;
 
 export type SectionType = (typeof sectionTypes)[number];

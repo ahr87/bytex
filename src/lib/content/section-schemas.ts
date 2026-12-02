@@ -22,12 +22,38 @@ const itemSchema = z.object({
   description: z.string().optional(),
 });
 
+const bentoItemSchema = itemSchema.extend({
+  variant: z
+    .enum(["showcase", "speed", "ads", "security", "report"])
+    .optional(),
+  image_url: z.string().startsWith("/").optional(),
+  image_alt: z.string().optional(),
+});
+
 export const sectionContentSchemas = {
   hero: z.object({
     headline: z.string().min(1),
+    headlineParts: z
+      .array(
+        z.object({
+          text: z.string().min(1),
+          highlight: z.boolean().optional(),
+        }),
+      )
+      .optional(),
     subline: z.string().min(1),
+    badgeText: z.string().min(1).optional(),
+    circleBadgeText: z.string().min(1).optional(),
     primaryCta: linkSchema,
     secondaryCta: linkSchema,
+    highlights: z.array(z.string().min(1)).optional(),
+    image_url: z.string().startsWith("/").optional(),
+    image_alt: z.string().optional(),
+    menuLabel: z.string().min(1).optional(),
+    menuOpenLabel: z.string().min(1).optional(),
+    menuCloseLabel: z.string().min(1).optional(),
+    mobileCtaText: z.string().min(1).optional(),
+    mobileMenuLinks: z.array(linkSchema).length(4).optional(),
     chatBubbles: z.array(z.string().min(1)).optional(),
     skipIntroLabel: z.string().min(1).optional(),
   }),
@@ -57,20 +83,26 @@ export const sectionContentSchemas = {
   }),
   why_bytex: z.object({
     title: z.string().min(1),
-    items: z.array(itemSchema),
+    navLabel: z.string().min(1).optional(),
+    items: z.array(bentoItemSchema),
   }),
   process_steps: z.object({
     title: z.string().min(1),
+    navLabel: z.string().min(1).optional(),
     steps: z.array(itemSchema),
   }),
   pricing: z.object({
     title: z.string().min(1),
-    description: z.string().min(1),
+    navLabel: z.string().min(1).optional(),
+    description: z.string().min(1).optional(),
     setupLabel: z.string().min(1),
     monthlyLabel: z.string().min(1),
     annualLabel: z.string().min(1),
     currencyLabel: z.string().min(1),
     featuresLabel: z.string().min(1),
+    monthlyToggleLabel: z.string().min(1).optional(),
+    annualToggleLabel: z.string().min(1).optional(),
+    foundingNote: z.string().min(1).optional(),
   }),
   quote_calculator: z.object({
     title: z.string().min(1),
@@ -114,11 +146,13 @@ export const sectionContentSchemas = {
   }),
   faq: z.object({
     title: z.string().min(1),
+    navLabel: z.string().min(1).optional(),
   }),
   cta_band: z.object({
     title: z.string().min(1),
-    description: z.string().min(1),
+    description: z.string().min(1).optional(),
     cta: linkSchema,
+    supportHours: z.string().min(1).optional(),
   }),
   rich_text: z.object({
     title: z.string().min(1),
@@ -136,6 +170,45 @@ export const sectionContentSchemas = {
   logos_marquee: z.object({
     title: z.string().min(1),
     items: z.array(z.string().min(1)),
+  }),
+  benefits_marquee: z.object({
+    items: z.array(z.string().min(1)).min(1),
+  }),
+  tech_stack: z.object({
+    title: z.string().min(1),
+    navLabel: z.string().min(1).optional(),
+    items: z
+      .array(
+        z.object({
+          icon: z.enum([
+            "cloudflare",
+            "nextjs",
+            "react",
+            "typescript",
+            "postgresql",
+            "meta",
+            "github",
+            "docker",
+          ]),
+          label: z.string().min(1),
+        }),
+      )
+      .length(8),
+    terminalTitle: z.string().min(1),
+    terminalLines: z.array(z.string().min(1)).min(1),
+  }),
+  security: z.object({
+    title: z.string().min(1),
+    navLabel: z.string().min(1).optional(),
+    image_url: z.string().startsWith("/"),
+    image_alt: z.string().min(1),
+    protections: z.array(
+      z.object({
+        risk: z.string().min(1),
+        response: z.string().min(1),
+      }),
+    ),
+    commitments: z.array(z.string().min(1)),
   }),
 } satisfies Record<SectionType, z.ZodType>;
 

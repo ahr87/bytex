@@ -30,6 +30,9 @@ export const sectionTypeEnum = pgEnum("section_type", [
   "rich_text",
   "stats",
   "logos_marquee",
+  "benefits_marquee",
+  "tech_stack",
+  "security",
 ]);
 
 export const leadStatusEnum = pgEnum("lead_status", [
