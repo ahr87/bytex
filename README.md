@@ -44,6 +44,17 @@ docker run --rm -p 5000:5000 \
   bytex-website
 ```
 
+### Build outside Replit
+
+The lockfile contains Replit's internal package mirror URLs, including a mirror-specific `/npm/` path prefix. The Docker dependency stage rewrites those resolved tarball URLs and uses the public npm registry before `npm ci`:
+
+```sh
+npm config set registry https://registry.npmjs.org/
+npm config set replace-registry-host always
+```
+
+These settings and the lockfile URL rewrite are applied only inside the Docker build. The committed lockfile stays unchanged and there is no project `.npmrc`, so installs in the Replit workspace continue using its configured package registry.
+
 ## Database commands
 
 - `npm run db:generate` — generate a versioned migration after a schema change

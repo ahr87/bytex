@@ -1,7 +1,10 @@
 FROM node:24-alpine AS dependencies
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN npm config set registry https://registry.npmjs.org/ \
+    && npm config set replace-registry-host always \
+    && sed -i 's|http://package-firewall.replit.internal/npm/|https://registry.npmjs.org/|g' package-lock.json \
+    && npm ci
 
 FROM node:24-alpine AS builder
 WORKDIR /app

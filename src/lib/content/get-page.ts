@@ -27,13 +27,22 @@ async function queryPage(slug: string) {
     return null;
   }
 
-  const [pageSections, settings] = await Promise.all([
+  const [pageSections, settings, navigation] = await Promise.all([
     db
       .select()
       .from(sections)
       .where(eq(sections.pageId, page.id))
       .orderBy(asc(sections.sortOrder), asc(sections.id)),
     db.select().from(siteSettings).where(eq(siteSettings.id, 1)).limit(1),
+    db
+      .select({
+        slug: pages.slug,
+        title: pages.title,
+        sortOrder: pages.sortOrder,
+      })
+      .from(pages)
+      .where(eq(pages.published, true))
+      .orderBy(asc(pages.sortOrder)),
   ]);
 
   const visibleSections = pageSections.filter((section) => section.visible);
@@ -98,6 +107,7 @@ async function queryPage(slug: string) {
   return {
     page,
     settings: settings[0] ?? null,
+    navigation: navigation.filter((item) => item.slug !== "not-found"),
     sections: parsedSections,
     plans: visiblePlans,
     addons: visibleAddons,
