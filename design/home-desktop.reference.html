@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>BYTEX — الصفحة الرئيسية</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#07131f}
+a{color:#19b3a6}a:hover{color:#5fe0d4}
+@keyframes rise{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
+@keyframes drift{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(60px,-40px) scale(1.15)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+@keyframes scrollShop{0%,12%{transform:translateY(0)}45%,60%{transform:translateY(-210px)}90%,100%{transform:translateY(0)}}
+@keyframes pop{0%,30%{opacity:0;transform:translateY(16px) scale(.9)}40%,85%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-10px)}}
+@keyframes marquee{from{transform:translateX(0)}to{transform:translateX(50%)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes needle{0%,100%{transform:rotate(-70deg)}50%{transform:rotate(55deg)}}
+@keyframes bar{0%,100%{transform:scaleY(.25)}50%{transform:scaleY(1)}}
+@keyframes underline{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes menuIn{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:none}}
+.w{display:inline-block;opacity:0;animation:rise .7s cubic-bezier(.2,.7,.2,1) forwards}
+.glass{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);backdrop-filter:blur(14px)}
+.card:hover{transform:translateY(-6px);border-color:rgba(25,179,166,.55)!important}
+.card{transition:transform .35s ease,border-color .35s ease}
+.burger{display:none}
+@media(max-width:900px){.nav{display:none!important}.burger{display:flex!important}.hero{grid-template-columns:1fr!important}.bento{grid-template-columns:1fr 1fr!important}.span2{grid-column:span 2!important}.prices{grid-template-columns:1fr!important}.steps{grid-template-columns:1fr!important}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;opacity:1!important}}
+</style>
+</helmet>
+<div style="font-family:'IBM Plex Sans Arabic',sans-serif;color:#e8f1f7;background:#07131f;min-height:100vh;overflow:hidden">
+
+<header style="position:relative;z-index:20;max-width:1240px;margin:0 auto;padding:22px 32px;display:flex;align-items:center;justify-content:space-between;gap:24px">
+<a href="#top" style="display:flex;align-items:center;gap:12px;text-decoration:none;color:#fff" aria-label="BYTEX الرئيسية">
+<svg width="40" height="40" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="116" fill="#10233a" stroke="#1e3a57" stroke-width="10"/><line x1="150" y1="150" x2="362" y2="362" stroke="#fff" stroke-width="58" stroke-linecap="round"/><line x1="150" y1="362" x2="338" y2="174" stroke="#19b3a6" stroke-width="58" stroke-linecap="round"/><path d="M262 132H380V250" fill="none" stroke="#19b3a6" stroke-width="58" stroke-linecap="round" stroke-linejoin="round"/><rect x="88" y="400" width="30" height="30" rx="7" fill="#e4483a"/><rect x="58" y="430" width="22" height="22" rx="5" fill="#e4483a" opacity=".6"/></svg>
+<span dir="ltr" style="font-family:Poppins,sans-serif;font-weight:800;font-size:24px;letter-spacing:3px">BYTE<span style="color:#19b3a6">X</span></span>
+</a>
+<nav class="nav glass" style="display:flex;gap:6px;padding:6px;border-radius:999px">
+<a href="#why" style="color:#cfe0ea;text-decoration:none;padding:10px 18px;border-radius:999px;font-size:15px">لماذا BYTEX</a>
+<a href="#how" style="color:#cfe0ea;text-decoration:none;padding:10px 18px;border-radius:999px;font-size:15px">آلية العمل</a>
+<a href="#tech" style="color:#cfe0ea;text-decoration:none;padding:10px 18px;border-radius:999px;font-size:15px">التقنيات</a>
+<a href="#security" style="color:#cfe0ea;text-decoration:none;padding:10px 18px;border-radius:999px;font-size:15px">الحماية</a>
+<a href="#pricing" style="color:#cfe0ea;text-decoration:none;padding:10px 18px;border-radius:999px;font-size:15px">الباقات</a>
+</nav>
+<div style="display:flex;align-items:center;gap:12px">
+<a class="nav" href="#quote" style="display:inline-flex;align-items:center;gap:8px;background:#19b3a6;color:#04201d;font-weight:700;text-decoration:none;padding:12px 22px;border-radius:999px;font-size:15px">اطلب عرض سعر</a>
+<button class="burger glass" onClick="{{toggleMenu}}" aria-label="فتح القائمة" style="width:48px;height:48px;border-radius:14px;align-items:center;justify-content:center;cursor:pointer;color:#fff">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h16"/></svg>
+</button>
+</div>
+</header>
+
+<sc-if value="{{menuOpen}}" hint-placeholder-val="{{false}}">
+<div style="position:fixed;inset:0;z-index:50;background:#07131f;display:flex;flex-direction:column;padding:28px 32px;gap:18px">
+<button onClick="{{toggleMenu}}" aria-label="إغلاق القائمة" style="align-self:flex-end;width:48px;height:48px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:#fff;cursor:pointer;font-size:22px">✕</button>
+<a href="#why" style="color:#fff;text-decoration:none;font-size:40px;font-weight:700;animation:menuIn .5s .05s both">لماذا BYTEX</a>
+<a href="#how" style="color:#fff;text-decoration:none;font-size:40px;font-weight:700;animation:menuIn .5s .12s both">آلية العمل</a>
+<a href="#tech" style="color:#fff;text-decoration:none;font-size:40px;font-weight:700;animation:menuIn .5s .19s both">التقنيات والحماية</a>
+<a href="#pricing" style="color:#fff;text-decoration:none;font-size:40px;font-weight:700;animation:menuIn .5s .26s both">الباقات</a>
+<a href="#quote" style="margin-top:auto;text-align:center;background:#19b3a6;color:#04201d;font-weight:700;text-decoration:none;padding:18px;border-radius:18px;font-size:18px;animation:menuIn .5s .33s both">اطلب عرض سعر عبر واتساب</a>
+</div>
+</sc-if>
+
+<section id="top" onMouseMove="{{onMove}}" style="position:relative;padding:40px 32px 110px;background:{{spot}}">
+<div aria-hidden="true" style="position:absolute;top:-160px;right:-120px;width:620px;height:620px;border-radius:50%;background:radial-gradient(circle,rgba(25,179,166,.45),transparent 65%);filter:blur(30px);animation:drift 14s ease-in-out infinite"></div>
+<div aria-hidden="true" style="position:absolute;bottom:-200px;left:-160px;width:560px;height:560px;border-radius:50%;background:radial-gradient(circle,rgba(228,72,58,.22),transparent 65%);filter:blur(40px);animation:drift 18s ease-in-out infinite reverse"></div>
+<div class="hero" style="position:relative;max-width:1240px;margin:0 auto;display:grid;grid-template-columns:1.15fr .85fr;gap:48px;align-items:center">
+<div style="display:flex;flex-direction:column;gap:28px">
+<span class="glass" style="align-self:flex-start;display:inline-flex;align-items:center;gap:10px;padding:8px 16px;border-radius:999px;font-size:14px;color:#9fe7df"><span style="width:8px;height:8px;border-radius:50%;background:#19b3a6;box-shadow:0 0 12px #19b3a6"></span>متاجر إلكترونية بتصميم خاص، لا قوالب</span>
+<h1 style="margin:0;font-size:clamp(44px,6.2vw,92px);line-height:1.08;font-weight:700;letter-spacing:-.5px">
+<span class="w" style="animation-delay:.05s">متجرك</span> <span class="w" style="animation-delay:.15s;position:relative;color:#19b3a6">يستقبل الطلبات<span aria-hidden="true" style="position:absolute;right:0;left:0;bottom:-6px;height:6px;border-radius:6px;background:#19b3a6;transform-origin:right;animation:underline .8s 1s both"></span></span><br>
+<span class="w" style="animation-delay:.3s">بدل</span> <span class="w" style="animation-delay:.4s">رسائل</span> <span class="w" style="animation-delay:.5s">تضيع</span> <span class="w" style="animation-delay:.6s;color:#8aa3b5">في الخاص</span>
+</h1>
+<p style="margin:0;max-width:560px;font-size:20px;line-height:1.8;color:#a9bfce;animation:rise .8s .8s both">نصمّم متجرك من الصفر، نربطه بإعلانات إنستغرام وفيسبوك لتعرف أي إعلان جاب كل طلب، ثم نتولّى تشغيله ومتابعته كل شهر.</p>
+<div style="display:flex;flex-wrap:wrap;gap:14px;animation:rise .8s 1s both">
+<a href="#quote" style="display:inline-flex;align-items:center;gap:10px;background:#19b3a6;color:#04201d;font-weight:700;text-decoration:none;padding:18px 30px;border-radius:999px;font-size:17px;box-shadow:0 18px 50px -12px rgba(25,179,166,.7)">اطلب عرض سعر <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a>
+<a href="#pricing" class="glass" style="display:inline-flex;align-items:center;color:#fff;text-decoration:none;padding:18px 30px;border-radius:999px;font-size:17px;font-weight:600">استعرض الباقات</a>
+</div>
+<div style="display:flex;gap:28px;flex-wrap:wrap;color:#7f98aa;font-size:14px;animation:rise .8s 1.2s both">
+<span>✓ دفع عند الاستلام</span><span>✓ Pixel + Conversions API</span><span>✓ الدومين باسمك</span>
+</div>
+</div>
+
+<div style="position:relative;height:620px;display:flex;align-items:center;justify-content:center">
+<svg width="150" height="150" viewBox="0 0 200 200" aria-hidden="true" style="position:absolute;top:-10px;left:10px;z-index:3;animation:spin 22s linear infinite"><defs><path id="ring" d="M100,100 m-78,0 a78,78 0 1,1 156,0 a78,78 0 1,1 -156,0"/></defs><circle cx="100" cy="100" r="96" fill="#e4483a"/><text font-family="IBM Plex Sans Arabic" font-size="19" font-weight="700" fill="#fff"><textPath href="#ring">تصميم خاص ✦ لا قوالب ✦ تصميم خاص ✦ لا قوالب ✦</textPath></text><g transform="translate(70 70) scale(.117)"><line x1="150" y1="150" x2="362" y2="362" stroke="#fff" stroke-width="58" stroke-linecap="round"/><line x1="150" y1="362" x2="338" y2="174" stroke="#10233a" stroke-width="58" stroke-linecap="round"/><path d="M262 132H380V250" fill="none" stroke="#10233a" stroke-width="58" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
+<div aria-hidden="true" style="position:absolute;inset:12% 10%;border-radius:50%;background:radial-gradient(circle,rgba(25,179,166,.35),transparent 65%);filter:blur(20px)"></div>
+<img src="/brand/3d/hero-phone.webp" alt="جوال يعرض متجرًا إلكترونيًا تصله إشعارات الطلبات بدل الرسائل" style="position:relative;width:110%;max-width:640px;height:auto;animation:float 6s ease-in-out infinite;filter:drop-shadow(0 40px 60px rgba(0,0,0,.45))">
+</div>
+</div>
+</section>
+
+<div style="background:#19b3a6;color:#04201d;padding:18px 0;overflow:hidden;transform:rotate(-1.2deg);margin:0 -20px">
+<div style="display:flex;gap:48px;white-space:nowrap;width:max-content;animation:marquee 26s linear infinite;font-weight:700;font-size:20px">
+<span>تصميم خاص لمتجرك ✦</span><span>دفع عند الاستلام ✦</span><span>Pixel + Conversions API ✦</span><span>تقرير شهري بالطلبات ✦</span><span>سريع على الجوال ✦</span><span>الدومين والبيانات باسمك ✦</span>
+<span>تصميم خاص لمتجرك ✦</span><span>دفع عند الاستلام ✦</span><span>Pixel + Conversions API ✦</span><span>تقرير شهري بالطلبات ✦</span><span>سريع على الجوال ✦</span><span>الدومين والبيانات باسمك ✦</span>
+</div>
+</div>
+
+<section id="why" style="background:#f4f8fb;color:#10233a;padding:120px 32px;margin-top:-10px">
+<div style="max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:48px">
+<div style="display:flex;flex-direction:column;gap:14px;max-width:720px">
+<span style="font-family:Poppins;font-weight:700;letter-spacing:4px;color:#0a7c86;font-size:13px" dir="ltr">WHY BYTEX</span>
+<h2 style="margin:0;font-size:clamp(34px,4.4vw,60px);line-height:1.15">ليس قالبًا آخر. متجر مصمَّم ليبيع، ونبقى معك بعد الإطلاق.</h2>
+</div>
+<div class="bento" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:240px;gap:18px">
+<div class="card span2" style="grid-column:span 2;grid-row:span 2;border-radius:28px;background:#10233a;color:#fff;padding:32px;display:flex;flex-direction:column;justify-content:space-between;border:1px solid #10233a;position:relative;overflow:hidden">
+<div aria-hidden="true" style="position:absolute;inset:auto -60px -80px auto;width:340px;height:340px;border-radius:50%;background:radial-gradient(circle,rgba(25,179,166,.5),transparent 65%)"></div>
+<img src="/brand/3d/custom-design.webp" alt="ثلاث واجهات متاجر بتصاميم مختلفة" style="position:relative;width:78%;max-width:420px;height:auto;align-self:center;animation:float 7s ease-in-out infinite">
+<div style="position:relative"><h3 style="margin:0 0 10px;font-size:30px">تصميم خاص لمتجرك، لا قالب مكرر</h3><p style="margin:0;color:#a9bfce;font-size:17px;line-height:1.7">هوية بصرية تناسب نشاطك وجمهورك. محرك المتجر نفسه مجرَّب ومستقر، والواجهة مختلفة لكل عميل.</p></div>
+</div>
+<div class="card" style="border-radius:28px;background:#fff;padding:26px;display:flex;flex-direction:column;justify-content:space-between;border:1px solid #e1e9ef">
+<svg width="120" height="70" viewBox="0 0 120 70" aria-hidden="true"><path d="M10 64a50 50 0 0 1 100 0" fill="none" stroke="#e1e9ef" stroke-width="10" stroke-linecap="round"/><path d="M10 64a50 50 0 0 1 80-40" fill="none" stroke="#19b3a6" stroke-width="10" stroke-linecap="round"/><line x1="60" y1="64" x2="60" y2="22" stroke="#10233a" stroke-width="5" stroke-linecap="round" style="transform-origin:60px 64px;animation:needle 4s ease-in-out infinite"/></svg>
+<div><h3 style="margin:0 0 6px;font-size:21px">سريع على الجوال</h3><p style="margin:0;color:#4b6475;font-size:15px">تقرير Google PageSpeed مع كل متجر.</p></div>
+</div>
+<div class="card" style="border-radius:28px;background:#fff;padding:26px;display:flex;flex-direction:column;justify-content:space-between;border:1px solid #e1e9ef">
+<img src="/brand/3d/ads-growth.webp" alt="" aria-hidden="true" style="width:104px;height:104px;object-fit:contain;animation:float 5s ease-in-out infinite">
+<div><h3 style="margin:0 0 6px;font-size:21px">مرتبط بإعلاناتك</h3><p style="margin:0;color:#4b6475;font-size:15px">تعرف أي إعلان جاب كل طلب.</p></div>
+</div>
+<div class="card" style="border-radius:28px;background:#e7f6f4;padding:26px;display:flex;flex-direction:column;justify-content:space-between;border:1px solid #c9ebe6">
+<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#0a7c86" stroke-width="1.6" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>
+<div><h3 style="margin:0 0 6px;font-size:21px">آمن ومحمي</h3><p style="margin:0;color:#365365;font-size:15px">HTTPS وحماية Cloudflare وتحقق ثنائي للإدارة.</p></div>
+</div>
+<div class="card" style="border-radius:28px;background:#fff;padding:26px;display:flex;flex-direction:column;justify-content:space-between;border:1px solid #e1e9ef">
+<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#10233a" stroke-width="1.6" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+<div><h3 style="margin:0 0 6px;font-size:21px">تقرير شهري</h3><p style="margin:0;color:#4b6475;font-size:15px">الطلبات حسب كل إعلان، والسرعة، والتشغيل.</p></div>
+</div>
+</div>
+</div>
+</section>
+
+<section id="how" style="padding:120px 32px;position:relative">
+<div style="max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:48px">
+<h2 style="margin:0;font-size:clamp(34px,4.4vw,60px);line-height:1.15;max-width:760px">من أول رسالة إلى أول طلب، في أربع خطوات.</h2>
+<div class="steps" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px">
+<div class="glass card" style="border-radius:24px;padding:28px;display:flex;flex-direction:column;gap:14px"><span dir="ltr" style="font-family:Poppins;font-weight:800;font-size:54px;color:transparent;-webkit-text-stroke:1.5px #19b3a6">01</span><h3 style="margin:0;font-size:21px">اختيار الباقة</h3><p style="margin:0;color:#a9bfce;font-size:15px;line-height:1.7">ست أسئلة، وعرض سعر مكتوب في اليوم نفسه.</p></div>
+<div class="glass card" style="border-radius:24px;padding:28px;display:flex;flex-direction:column;gap:14px"><span dir="ltr" style="font-family:Poppins;font-weight:800;font-size:54px;color:transparent;-webkit-text-stroke:1.5px #19b3a6">02</span><h3 style="margin:0;font-size:21px">إرسال المحتوى</h3><p style="margin:0;color:#a9bfce;font-size:15px;line-height:1.7">الشعار والصور والمنتجات وأجور التوصيل.</p></div>
+<div class="glass card" style="border-radius:24px;padding:28px;display:flex;flex-direction:column;gap:14px"><span dir="ltr" style="font-family:Poppins;font-weight:800;font-size:54px;color:transparent;-webkit-text-stroke:1.5px #19b3a6">03</span><h3 style="margin:0;font-size:21px">التصميم والمراجعة</h3><p style="margin:0;color:#a9bfce;font-size:15px;line-height:1.7">تجرّب متجرك قبل الإطلاق، مع جولتي تعديل.</p></div>
+<div class="glass card" style="border-radius:24px;padding:28px;display:flex;flex-direction:column;gap:14px"><span dir="ltr" style="font-family:Poppins;font-weight:800;font-size:54px;color:transparent;-webkit-text-stroke:1.5px #19b3a6">04</span><h3 style="margin:0;font-size:21px">الإطلاق والمتابعة</h3><p style="margin:0;color:#a9bfce;font-size:15px;line-height:1.7">طلب تجريبي حقيقي، ثم مراقبة وتقرير كل شهر.</p></div>
+</div>
+</div>
+</section>
+
+<section id="tech" style="padding:40px 32px 120px">
+<div style="max-width:1240px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center" class="hero">
+<div style="display:flex;flex-direction:column;gap:22px">
+<span style="font-family:Poppins;font-weight:700;letter-spacing:4px;color:#19b3a6;font-size:13px" dir="ltr">OUR STACK</span>
+<h2 style="margin:0;font-size:clamp(34px,4.4vw,60px);line-height:1.15">تقنيات حديثة،<br><span style="color:transparent;-webkit-text-stroke:1.5px #19b3a6">لا قوالب قديمة.</span></h2>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px"><div class="glass card" style="aspect-ratio:1;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border-style:dashed!important"><div style="width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.06)"></div></div><div class="glass card" style="aspect-ratio:1;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border-style:dashed!important"><div style="width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.06)"></div></div><div class="glass card" style="aspect-ratio:1;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border-style:dashed!important"><div style="width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.06)"></div></div><div class="glass card" style="aspect-ratio:1;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border-style:dashed!important"><div style="width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.06)"></div></div><div class="glass card" style="aspect-ratio:1;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border-style:dashed!important"><div style="width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.06)"></div></div><div class="glass card" style="aspect-ratio:1;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border-style:dashed!important"><div style="width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.06)"></div></div><div class="glass card" style="aspect-ratio:1;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border-style:dashed!important"><div style="width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.06)"></div></div><div class="glass card" style="aspect-ratio:1;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border-style:dashed!important"><div style="width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.06)"></div></div></div>
+</div>
+<div style="border-radius:24px;background:#030b13;border:1px solid rgba(255,255,255,.1);box-shadow:0 40px 100px -30px rgba(25,179,166,.35);overflow:hidden" dir="ltr">
+<div style="display:flex;gap:8px;padding:14px 18px;border-bottom:1px solid rgba(255,255,255,.08)"><span style="width:12px;height:12px;border-radius:50%;background:#e4483a"></span><span style="width:12px;height:12px;border-radius:50%;background:#f2b84b"></span><span style="width:12px;height:12px;border-radius:50%;background:#19b3a6"></span><span style="margin-left:auto;font-family:monospace;font-size:12px;color:#5c778a">bytex deploy — atoor-store</span></div>
+<div style="padding:24px 26px;font-family:ui-monospace,Menlo,monospace;font-size:15px;line-height:2;color:#9fb6c6">
+<div style="animation:rise .4s .2s both"><span style="color:#19b3a6">$</span> bytex deploy --store atoor</div>
+<div style="animation:rise .4s .7s both"><span style="color:#19b3a6">✓</span> Code checks passed</div>
+<div style="animation:rise .4s 1.1s both"><span style="color:#19b3a6">✓</span> Database ready</div>
+<div style="animation:rise .4s 1.5s both"><span style="color:#19b3a6">✓</span> Test order placed → COD confirmed</div>
+<div style="animation:rise .4s 1.9s both"><span style="color:#19b3a6">✓</span> Ads tracking verified</div>
+<div style="animation:rise .4s 2.3s both"><span style="color:#19b3a6">✓</span> Firewall + SSL active</div>
+<div style="animation:rise .4s 2.7s both"><span style="color:#19b3a6">✓</span> Daily backup scheduled</div>
+<div style="animation:rise .4s 3.1s both;color:#fff"><span style="color:#5fe0d4">●</span> Live at https://atoor.com</div>
+</div>
+</div>
+</div>
+</section>
+
+<section id="security" style="background:#f4f8fb;color:#10233a;padding:120px 32px">
+<div class="hero" style="max-width:1240px;margin:0 auto;display:grid;grid-template-columns:.9fr 1.1fr;gap:56px;align-items:center">
+<div style="position:relative;width:100%;max-width:480px;aspect-ratio:1;margin:0 auto" aria-hidden="true">
+<div style="position:absolute;inset:0;border-radius:50%;border:2px dashed #b9d7e0;animation:spin 40s linear infinite"></div>
+<img src="/brand/3d/security-shield.webp" alt="درع حماية مع قفل" style="position:absolute;inset:8%;width:84%;height:84%;object-fit:contain;animation:float 6s ease-in-out infinite">
+</div>
+<div style="display:flex;flex-direction:column;gap:22px">
+<span style="font-family:Poppins;font-weight:700;letter-spacing:4px;color:#0a7c86;font-size:13px" dir="ltr">SECURITY</span>
+<h2 style="margin:0;font-size:clamp(34px,4.4vw,56px);line-height:1.15">حماية بطبقات، من الشبكة حتى قاعدة البيانات.</h2>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+<div style="background:#fff;border:1px solid #e1e9ef;border-radius:18px;padding:18px"><b>كلمة مرور مسروقة؟</b><div style="color:#4b6475;font-size:15px;margin-top:6px">تحقق ثنائي إلزامي، وحدّ لمحاولات الدخول.</div></div>
+<div style="background:#fff;border:1px solid #e1e9ef;border-radius:18px;padding:18px"><b>تلاعب بالأسعار؟</b><div style="color:#4b6475;font-size:15px;margin-top:6px">الخادم يعيد حساب كل سعر ومجموع.</div></div>
+<div style="background:#fff;border:1px solid #e1e9ef;border-radius:18px;padding:18px"><b>هجمات وبوتات؟</b><div style="color:#4b6475;font-size:15px;margin-top:6px">Cloudflare وحدود طلبات وحماية النماذج.</div></div>
+<div style="background:#fff;border:1px solid #e1e9ef;border-radius:18px;padding:18px"><b>حقن SQL أو XSS؟</b><div style="color:#4b6475;font-size:15px;margin-top:6px">استعلامات محمية وسياسة CSP صارمة.</div></div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:10px">
+<span style="background:#10233a;color:#fff;padding:10px 16px;border-radius:999px;font-size:14px">فحص التشغيل كل 5 دقائق</span>
+<span style="background:#10233a;color:#fff;padding:10px 16px;border-radius:999px;font-size:14px">نسخة احتياطية يومية · 30 يومًا</span>
+<span style="background:#10233a;color:#fff;padding:10px 16px;border-radius:999px;font-size:14px">لا نخزّن بيانات البطاقات</span>
+</div>
+</div>
+</div>
+</section>
+
+<section id="pricing" style="padding:120px 32px 120px">
+<div style="max-width:1080px;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:36px">
+<h2 style="margin:0;font-size:clamp(34px,4.4vw,60px);text-align:center">باقات واضحة. بلا "السعر في الخاص".</h2>
+<div class="glass" style="display:flex;padding:6px;border-radius:999px">
+<button onClick="{{setMonthly}}" style="border:0;cursor:pointer;padding:12px 24px;border-radius:999px;font:600 15px 'IBM Plex Sans Arabic';background:{{monthlyBg}};color:{{monthlyFg}}">شهري</button>
+<button onClick="{{setAnnual}}" style="border:0;cursor:pointer;padding:12px 24px;border-radius:999px;font:600 15px 'IBM Plex Sans Arabic';background:{{annualBg}};color:{{annualFg}}">سنوي · شهران مجانًا</button>
+</div>
+<div class="prices" style="display:grid;grid-template-columns:1fr 1fr;gap:22px;width:100%">
+<div class="glass card" style="border-radius:30px;padding:36px;display:flex;flex-direction:column;gap:18px">
+<h3 style="margin:0;font-size:26px">متجر</h3>
+<div style="display:flex;align-items:baseline;gap:8px"><span dir="ltr" style="font-family:Poppins;font-weight:700;font-size:54px">{{storePrice}}</span><span style="color:#a9bfce">{{periodLabel}}</span></div>
+<div style="color:#7f98aa;font-size:15px">+ تأسيس <span dir="ltr">99,000</span> د.ع لمرة واحدة</div>
+<div style="height:1px;background:rgba(255,255,255,.1)"></div>
+<div style="display:flex;flex-direction:column;gap:10px;color:#cfe0ea;font-size:16px"><span>✓ تصميم خاص وسلة ودفع عند الاستلام</span><span>✓ أجور توصيل حسب المحافظة</span><span>✓ تعديلان شهريًا ومراقبة ونسخ احتياطي</span></div>
+<a href="#quote" class="glass" style="margin-top:auto;text-align:center;color:#fff;text-decoration:none;padding:16px;border-radius:16px;font-weight:700">اطلب هذه الباقة</a>
+</div>
+<div class="card" style="position:relative;border-radius:30px;padding:2px;overflow:hidden">
+<div aria-hidden="true" style="position:absolute;inset:-50%;background:conic-gradient(from 0deg,#19b3a6,transparent 30%,#e4483a 50%,transparent 70%,#19b3a6);animation:spin 6s linear infinite"></div>
+<div style="position:relative;height:100%;box-sizing:border-box;border-radius:28px;background:#0d2033;padding:34px;display:flex;flex-direction:column;gap:18px">
+<div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0;font-size:26px">متجر + نمو</h3><span style="background:#19b3a6;color:#04201d;font-weight:700;font-size:13px;padding:6px 14px;border-radius:999px">الأكثر طلبًا</span></div>
+<div style="display:flex;align-items:baseline;gap:8px"><span dir="ltr" style="font-family:Poppins;font-weight:700;font-size:54px;color:#5fe0d4">{{growthPrice}}</span><span style="color:#a9bfce">{{periodLabel}}</span></div>
+<div style="color:#7f98aa;font-size:15px">+ تأسيس <span dir="ltr">199,000</span> د.ع لمرة واحدة</div>
+<div style="height:1px;background:rgba(255,255,255,.1)"></div>
+<div style="display:flex;flex-direction:column;gap:10px;color:#cfe0ea;font-size:16px"><span>✓ كل مزايا المتجر</span><span>✓ كتالوج منتجاتك في إعلانات Meta</span><span>✓ تقرير شهري بالمبيعات من كل إعلان</span><span>✓ 4 تعديلات شهريًا وأولوية في الدعم</span></div>
+<a href="#quote" style="margin-top:auto;text-align:center;background:#19b3a6;color:#04201d;text-decoration:none;padding:16px;border-radius:16px;font-weight:700">اطلب هذه الباقة</a>
+</div>
+</div>
+</div>
+<p style="margin:0;color:#7f98aa;font-size:14px">أسعار المؤسسين لأول 10 عملاء، ثابتة لمدة 12 شهرًا.</p>
+</div>
+</section>
+
+<section id="faq" style="padding:0 32px 110px">
+<div style="max-width:900px;margin:0 auto;display:flex;flex-direction:column;gap:14px">
+<h2 style="margin:0 0 18px;font-size:clamp(32px,4vw,52px)">أسئلة تتكرر</h2>
+<sc-for list="{{faqs}}" as="f" hint-placeholder-count="5">
+<div class="glass" style="border-radius:20px;overflow:hidden">
+<button onClick="{{f.toggle}}" style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:22px 24px;background:transparent;border:0;color:#fff;cursor:pointer;font:600 18px 'IBM Plex Sans Arabic';text-align:right">{{f.q}}<span style="flex:none;width:34px;height:34px;border-radius:50%;background:{{f.dotBg}};color:{{f.dotFg}};display:flex;align-items:center;justify-content:center;font-size:20px">{{f.sign}}</span></button>
+<sc-if value="{{f.open}}" hint-placeholder-val="{{false}}"><p style="margin:0;padding:0 24px 22px;color:#a9bfce;font-size:16px;line-height:1.8;animation:rise .35s both">{{f.a}}</p></sc-if>
+</div>
+</sc-for>
+</div>
+</section>
+
+<section id="quote" style="padding:0 32px 80px">
+<div style="max-width:1240px;margin:0 auto;border-radius:36px;background:#19b3a6;color:#04201d;padding:72px 56px;display:flex;flex-wrap:wrap;gap:32px;align-items:center;justify-content:space-between;position:relative;overflow:hidden">
+<div aria-hidden="true" style="position:absolute;left:-60px;top:-60px;width:260px;height:260px;border-radius:60px;border:28px solid rgba(255,255,255,.18);transform:rotate(18deg)"></div>
+<h2 style="margin:0;font-size:clamp(32px,4vw,56px);line-height:1.15;max-width:640px;position:relative">جاهز تحوّل رسائلك إلى طلبات؟</h2>
+<a href="#top" style="position:relative;background:#04201d;color:#fff;text-decoration:none;padding:20px 34px;border-radius:999px;font-weight:700;font-size:18px">راسلنا على واتساب</a>
+</div>
+</section>
+
+<footer style="padding:40px 32px 50px;max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:30px">
+<div dir="ltr" style="font-family:Poppins;font-weight:800;font-size:clamp(80px,17vw,250px);line-height:.85;letter-spacing:6px;color:transparent;-webkit-text-stroke:1.5px rgba(255,255,255,.14);text-align:center">BYTE<span style="-webkit-text-stroke:1.5px rgba(25,179,166,.6)">X</span></div>
+<div style="display:flex;flex-wrap:wrap;gap:24px;justify-content:space-between;color:#7f98aa;font-size:14px"><span>الدعم من السبت إلى الخميس، 10 صباحًا – 9 مساءً</span><span><a href="#top">سياسة الخصوصية</a> · <a href="#top">الشروط</a></span><span dir="ltr">info@bytexiq.com</span></div>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":6300}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { menuOpen: false, annual: false, openFaq: 0, mx: 70, my: 30 }; }
+  renderVals() {
+    const a = this.state.annual;
+    const list = [
+      ['لماذا يوجد اشتراك شهري؟', 'يغطي الاستضافة والدومين والمراقبة والنسخ الاحتياطي والتعديلات وتقرير الإعلانات، فلا فواتير تجديد مفاجئة.'],
+      ['هل المتجر ملكي؟', 'الدومين والبيانات والتصميم باسمك. ويمكنك شراء الكود الكامل بسعر ثابت مكتوب في العقد.'],
+      ['هل متجري آمن؟', 'اتصال مشفّر، وحماية من الهجمات عبر Cloudflare، وتحقق ثنائي إلزامي للإدارة، ونسخة احتياطية يومية نحتفظ بها 30 يومًا.'],
+      ['كيف يدفع الزبون؟', 'الدفع عند الاستلام، وتُحتسب أجور التوصيل حسب المحافظة، ويصلك كل طلب على واتساب.'],
+      ['كم يستغرق التنفيذ؟', 'تُحدَّد المدة في العرض المكتوب حسب حجم المتجر، وتبدأ من اكتمال المحتوى لدينا.']
+    ];
+    const faqs = list.map((x, i) => {
+      const open = this.state.openFaq === i;
+      return { q: x[0], a: x[1], open, sign: open ? '−' : '+', dotBg: open ? '#19b3a6' : 'rgba(255,255,255,.08)', dotFg: open ? '#04201d' : '#fff', toggle: () => this.setState({ openFaq: open ? -1 : i }) };
+    });
+    const { mx, my } = this.state;
+    return {
+      faqs,
+      spot: `radial-gradient(600px circle at ${mx}% ${my}%, rgba(25,179,166,.16), transparent 60%)`,
+      onMove: (e) => { const r = e.currentTarget.getBoundingClientRect(); this.setState({ mx: Math.round((e.clientX - r.left) / r.width * 100), my: Math.round((e.clientY - r.top) / r.height * 100) }); },
+      menuOpen: this.state.menuOpen,
+      toggleMenu: () => this.setState({ menuOpen: !this.state.menuOpen }),
+      setMonthly: () => this.setState({ annual: false }),
+      setAnnual: () => this.setState({ annual: true }),
+      monthlyBg: a ? 'transparent' : '#19b3a6', monthlyFg: a ? '#cfe0ea' : '#04201d',
+      annualBg: a ? '#19b3a6' : 'transparent', annualFg: a ? '#04201d' : '#cfe0ea',
+      storePrice: a ? '290,000' : '29,000', growthPrice: a ? '590,000' : '59,000',
+      periodLabel: a ? 'د.ع / سنويًا' : 'د.ع / شهريًا'
+    };
+  }
+}
+</script>
+</body>
+</html>

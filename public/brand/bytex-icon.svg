@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="116" fill="#10233a"/>
+  <!-- falling bar -->
+  <line x1="150" y1="150" x2="362" y2="362" stroke="#ffffff" stroke-width="58" stroke-linecap="round"/>
+  <!-- rising bar with arrow -->
+  <line x1="150" y1="362" x2="338" y2="174" stroke="#19b3a6" stroke-width="58" stroke-linecap="round"/>
+  <path d="M262 132 H380 V250" fill="none" stroke="#19b3a6" stroke-width="58" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- byte pixels -->
+  <rect x="88"  y="400" width="30" height="30" rx="7" fill="#e4483a"/>
+  <rect x="58"  y="430" width="22" height="22" rx="5" fill="#e4483a" opacity=".6"/>
+</svg>
