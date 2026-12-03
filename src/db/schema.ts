@@ -116,6 +116,7 @@ export const sections = pgTable(
     type: sectionTypeEnum("type").notNull(),
     sortOrder: integer("sort_order").notNull().default(0),
     visible: boolean("visible").notNull().default(true),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
     content: jsonb("content").notNull().$type<Record<string, unknown>>(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
@@ -388,10 +389,11 @@ export const auditLog = pgTable("audit_log", {
 });
 
 export const rateLimits = pgTable("rate_limit", {
-  key: text("key").primaryKey(),
+  id: text("id").primaryKey(),
+  key: text("key").notNull(),
   count: integer("count").notNull(),
   lastRequest: bigint("last_request", { mode: "number" }).notNull(),
-});
+}, (table) => [uniqueIndex("rate_limit_key_unique").on(table.key)]);
 
 export const adminInvites = pgTable(
   "admin_invites",

@@ -8,6 +8,26 @@ import { MotionEnhancements, PageMotion } from "./motion-enhancements";
 
 export function SitePage({ data }: { data: SiteData }) {
   const displayData = westernizeDigits(data);
+  if (displayData.settings?.maintenanceMode) {
+    const english = displayData.locale === "en";
+    return (
+      <main className="grid min-h-[100dvh] place-items-center bg-[#07131f] px-6 text-center text-[#e8f1f7]">
+        <div className="max-w-xl">
+          <p className="font-brand text-sm font-bold tracking-[0.2em] text-teal">
+            BYTEX
+          </p>
+          <h1 className="mt-6 text-4xl font-bold leading-tight sm:text-6xl">
+            {english ? "Coming soon" : "قريبًا"}
+          </h1>
+          <p className="mt-4 text-base leading-8 text-paper/70">
+            {english
+              ? "We are updating the site. Please check back shortly."
+              : "نعمل على تحديث الموقع. يرجى العودة قريبًا."}
+          </p>
+        </div>
+      </main>
+    );
+  }
   if (displayData.page.slug === "home" && displayData.homeChrome.length > 0) {
     return (
       <PageMotion>

@@ -1,7 +1,7 @@
 import { and, eq, isNull, gt } from "drizzle-orm";
 import { toNextJsHandler } from "better-auth/next-js";
 import { db } from "@/db";
-import { adminInvites, admins, auditLog } from "@/db/schema";
+import { adminInvites, admins, auditLog, users } from "@/db/schema";
 import { getAuth } from "@/lib/auth";
 import { findUsableInvite } from "@/lib/admin/invites";
 import { hasOwner } from "@/lib/admin/auth";
@@ -46,6 +46,20 @@ async function authorizeSignup(
   if (!inviteToken) return null;
   const invite = await findUsableInvite(inviteToken, email);
   return invite ? { kind: "editor", email, inviteId: invite.id } : null;
+}
+
+async function normalizedSignupRequest(
+  request: Request,
+  email: string,
+) {
+  const body = (await request.clone().json()) as Record<string, unknown>;
+  const headers = new Headers(request.headers);
+  headers.delete("content-length");
+  return new Request(request.url, {
+    method: request.method,
+    headers,
+    body: JSON.stringify({ ...body, email }),
+  });
 }
 
 async function grantAdminRole(
@@ -121,7 +135,9 @@ async function runAuthHandler(request: Request) {
       );
     }
 
-    const response = await handlers.POST(request);
+    const response = await handlers.POST(
+      await normalizedSignupRequest(request, authorization.email),
+    );
     if (!response.ok) return response;
 
     const payload = (await response.clone().json().catch(() => null)) as
@@ -134,6 +150,7 @@ async function runAuthHandler(request: Request) {
       await grantAdminRole(authorization, userId);
       return response;
     } catch {
+      await db.delete(users).where(eq(users.id, userId)).catch(() => undefined);
       return Response.json(
         { message: "The admin account could not be activated. Contact the owner." },
         { status: 409 },

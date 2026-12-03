@@ -14,8 +14,10 @@ import {
   verifications,
 } from "@/db/schema";
 
-const productionUrl =
-  process.env.NEXT_PUBLIC_SITE_URL ?? "https://bytexiq.com";
+const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+const productionUrl = configuredSiteUrl
+  ? new URL(configuredSiteUrl).origin
+  : "https://bytexiq.com";
 const productionOrigin = new URL(productionUrl).origin;
 
 function allowedHosts() {

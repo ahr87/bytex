@@ -18,8 +18,14 @@ export default async function AdminPanelLayout({
         </div>
         <nav className="admin-nav" aria-label="التنقل الإداري">
           <Link href="/admin">الرئيسية</Link>
+          <Link href="/admin/pages">الصفحات</Link>
+          <Link href="/admin/catalog/plans">الباقات والمحتوى</Link>
+          <Link href="/admin/leads">الطلبات</Link>
           {identity.role === "owner" ? (
-            <Link href="/admin/users">المستخدمون والدعوات</Link>
+            <>
+              <Link href="/admin/settings">إعدادات الموقع</Link>
+              <Link href="/admin/users">المستخدمون والدعوات</Link>
+            </>
           ) : null}
           <Link href="/" target="_blank" rel="noreferrer">
             فتح الموقع

@@ -29,6 +29,20 @@
       "when": 1796298219580,
       "tag": "0003_yielding_groot",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796299007388,
+      "tag": "0004_unusual_black_crow",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796299458746,
+      "tag": "0005_talented_christian_walker",
+      "breakpoints": true
     }
   ]
 }

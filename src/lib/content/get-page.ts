@@ -34,7 +34,7 @@ async function queryPage(slug: string, locale: SiteLocale) {
     db
       .select()
       .from(sections)
-      .where(eq(sections.pageId, page.id))
+      .where(and(eq(sections.pageId, page.id), isNull(sections.deletedAt)))
       .orderBy(asc(sections.sortOrder), asc(sections.id)),
     db.select().from(siteSettings).where(eq(siteSettings.id, 1)).limit(1),
     db
@@ -76,6 +76,7 @@ async function queryPage(slug: string, locale: SiteLocale) {
               and(
                 eq(sections.pageId, homePage[0].id),
                 inArray(sections.type, ["hero", "cta_band"]),
+                isNull(sections.deletedAt),
               ),
             )
             .orderBy(asc(sections.sortOrder), asc(sections.id))

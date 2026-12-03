@@ -23,8 +23,12 @@ export function isTrustedMutationOrigin(request: Request) {
   const origin = request.headers.get("origin");
   if (!origin) return false;
 
+  const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  const productionOrigin = configuredSiteUrl
+    ? new URL(configuredSiteUrl).origin
+    : "https://bytexiq.com";
   const trusted = new Set([
-    new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://bytexiq.com").origin,
+    productionOrigin,
     ...(process.env.REPLIT_DEV_DOMAIN
       ? [`https://${process.env.REPLIT_DEV_DOMAIN}`]
       : []),
