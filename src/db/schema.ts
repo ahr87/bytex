@@ -1,4 +1,5 @@
 import {
+  bigint,
   boolean,
   check,
   date,
@@ -69,7 +70,15 @@ export const siteSettings = pgTable(
       .notNull()
       .default(""),
     ogImageUrl: text("og_image_url").notNull().default(""),
+    ogImageUrlEn: text("og_image_url_en").notNull().default(""),
     metaPixelId: text("meta_pixel_id"),
+    ecommerceLicenseNumber: text("ecommerce_license_number")
+      .notNull()
+      .default(""),
+    socialLinks: jsonb("social_links")
+      .$type<Record<string, string>>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
     primaryCtaText: text("primary_cta_text").notNull(),
     primaryCtaTextEn: text("primary_cta_text_en").notNull().default(""),
     maintenanceMode: boolean("maintenance_mode").notNull().default(false),
@@ -88,6 +97,7 @@ export const pages = pgTable(
     seoDescription: text("seo_description"),
     ogImageUrl: text("og_image_url"),
     published: boolean("published").notNull().default(false),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
     sortOrder: integer("sort_order").notNull().default(0),
   },
   (table) => [
@@ -212,6 +222,8 @@ export const media = pgTable("media", {
   id: serial("id").primaryKey(),
   url: text("url").notNull(),
   altAr: text("alt_ar").notNull(),
+  altEn: text("alt_en").notNull().default(""),
+  objectKey: text("object_key"),
   width: integer("width"),
   height: integer("height"),
   mime: text("mime").notNull(),
@@ -260,6 +272,7 @@ export const users = pgTable(
     email: text("email").notNull(),
     emailVerified: boolean("email_verified").notNull().default(false),
     image: text("image"),
+    twoFactorEnabled: boolean("two_factor_enabled").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -338,6 +351,10 @@ export const twoFactors = pgTable("two_factors", {
   secret: text("secret").notNull(),
   backupCodes: text("backup_codes").notNull(),
   verified: boolean("verified").notNull().default(false),
+  failedVerificationCount: integer("failed_verification_count")
+    .notNull()
+    .default(0),
+  lockedUntil: timestamp("locked_until", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
@@ -368,4 +385,62 @@ export const auditLog = pgTable("audit_log", {
   entity: text("entity").notNull(),
   entityId: text("entity_id").notNull(),
   diff: jsonb("diff").$type<Record<string, unknown>>(),
+});
+
+export const rateLimits = pgTable("rate_limit", {
+  key: text("key").primaryKey(),
+  count: integer("count").notNull(),
+  lastRequest: bigint("last_request", { mode: "number" }).notNull(),
+});
+
+export const adminInvites = pgTable(
+  "admin_invites",
+  {
+    id: serial("id").primaryKey(),
+    email: text("email").notNull(),
+    tokenHash: text("token_hash").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    consumedAt: timestamp("consumed_at", { withTimezone: true }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    createdBy: text("created_by").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [uniqueIndex("admin_invites_token_hash_unique").on(table.tokenHash)],
+);
+
+export const adminDrafts = pgTable("admin_drafts", {
+  draftKey: text("draft_key").primaryKey(),
+  entityType: text("entity_type").notNull(),
+  entityId: text("entity_id"),
+  locale: localeEnum("locale"),
+  operation: text("operation").notNull().default("upsert"),
+  payload: jsonb("payload").$type<Record<string, unknown>>().notNull(),
+  updatedBy: text("updated_by").references(() => users.id, {
+    onDelete: "set null",
+  }),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+export const sectionRevisions = pgTable("section_revisions", {
+  id: serial("id").primaryKey(),
+  sectionId: integer("section_id")
+    .notNull()
+    .references(() => sections.id, { onDelete: "cascade" }),
+  snapshot: jsonb("snapshot").$type<Record<string, unknown>>().notNull(),
+  action: text("action").notNull(),
+  createdBy: text("created_by").references(() => users.id, {
+    onDelete: "set null",
+  }),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
 });

@@ -1,5 +1,5 @@
 import { unstable_cache } from "next/cache";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "@/db/client";
 import {
   addons,
@@ -21,7 +21,9 @@ async function queryPage(slug: string, locale: SiteLocale) {
   const [page] = await db
     .select()
     .from(pages)
-    .where(and(eq(pages.slug, slug), eq(pages.locale, locale)))
+    .where(
+      and(eq(pages.slug, slug), eq(pages.locale, locale), isNull(pages.deletedAt)),
+    )
     .limit(1);
 
   if (!page || !page.published) {
@@ -42,12 +44,24 @@ async function queryPage(slug: string, locale: SiteLocale) {
         sortOrder: pages.sortOrder,
       })
       .from(pages)
-      .where(and(eq(pages.published, true), eq(pages.locale, locale)))
+      .where(
+        and(
+          eq(pages.published, true),
+          eq(pages.locale, locale),
+          isNull(pages.deletedAt),
+        ),
+      )
       .orderBy(asc(pages.sortOrder)),
     db
       .select({ id: pages.id })
       .from(pages)
-      .where(and(eq(pages.slug, "home"), eq(pages.locale, locale)))
+      .where(
+        and(
+          eq(pages.slug, "home"),
+          eq(pages.locale, locale),
+          isNull(pages.deletedAt),
+        ),
+      )
       .limit(1),
   ]);
 
