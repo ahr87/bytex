@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SitePage } from "@/components/site/site-page";
 import { getPage } from "@/lib/content/get-page";
+import { localizedAlternates, localizedOpenGraph } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +14,7 @@ export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const data = await getPage(slug);
+  const data = await getPage(slug, "ar");
   if (!data) return {};
 
   const title =
@@ -27,8 +28,9 @@ export async function generateMetadata({
   return {
     title,
     description,
-    alternates: { canonical: slug === "home" ? "/" : `/${slug}` },
+    alternates: localizedAlternates(slug, "ar"),
     openGraph: {
+      ...localizedOpenGraph("ar"),
       title,
       description,
       images: image ? [image] : undefined,
@@ -39,7 +41,7 @@ export async function generateMetadata({
 
 export default async function ContentPage({ params }: PageProps) {
   const { slug } = await params;
-  const data = await getPage(slug);
+  const data = await getPage(slug, "ar");
   if (!data) notFound();
 
   return <SitePage data={data} />;

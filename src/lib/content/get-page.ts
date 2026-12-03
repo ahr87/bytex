@@ -13,14 +13,15 @@ import {
 } from "@/db/schema";
 import { parseSectionContent } from "@/lib/content/section-schemas";
 import type { SectionType } from "@/lib/content/types";
+import type { SiteLocale } from "@/lib/site-locale";
 
 const testimonialType = "testimonials" satisfies SectionType;
 
-async function queryPage(slug: string) {
+async function queryPage(slug: string, locale: SiteLocale) {
   const [page] = await db
     .select()
     .from(pages)
-    .where(eq(pages.slug, slug))
+    .where(and(eq(pages.slug, slug), eq(pages.locale, locale)))
     .limit(1);
 
   if (!page || !page.published) {
@@ -41,12 +42,12 @@ async function queryPage(slug: string) {
         sortOrder: pages.sortOrder,
       })
       .from(pages)
-      .where(eq(pages.published, true))
+      .where(and(eq(pages.published, true), eq(pages.locale, locale)))
       .orderBy(asc(pages.sortOrder)),
     db
       .select({ id: pages.id })
       .from(pages)
-      .where(eq(pages.slug, "home"))
+      .where(and(eq(pages.slug, "home"), eq(pages.locale, locale)))
       .limit(1),
   ]);
 
@@ -101,21 +102,31 @@ async function queryPage(slug: string) {
       ? db
           .select()
           .from(faqs)
-          .where(eq(faqs.visible, true))
+          .where(and(eq(faqs.visible, true), eq(faqs.locale, locale)))
           .orderBy(asc(faqs.sortOrder))
       : Promise.resolve([]),
     visibleTypes.has("portfolio")
       ? db
           .select()
           .from(portfolioItems)
-          .where(eq(portfolioItems.visible, true))
+          .where(
+            and(
+              eq(portfolioItems.visible, true),
+              eq(portfolioItems.locale, locale),
+            ),
+          )
           .orderBy(asc(portfolioItems.sortOrder))
       : Promise.resolve([]),
     visibleTypes.has(testimonialType)
       ? db
           .select()
           .from(testimonials)
-          .where(eq(testimonials.visible, true))
+          .where(
+            and(
+              eq(testimonials.visible, true),
+              eq(testimonials.locale, locale),
+            ),
+          )
           .orderBy(asc(testimonials.sortOrder))
       : Promise.resolve([]),
   ]);
@@ -135,21 +146,62 @@ async function queryPage(slug: string) {
 
   return {
     page,
-    settings: settings[0] ?? null,
+    locale,
+    settings: settings[0]
+      ? {
+          ...settings[0],
+          siteName:
+            locale === "en"
+              ? settings[0].siteName.split("|")[0]?.trim() ||
+                settings[0].siteName
+              : settings[0].siteName,
+          defaultSeoTitle:
+            locale === "en" && settings[0].defaultSeoTitleEn
+              ? settings[0].defaultSeoTitleEn
+              : settings[0].defaultSeoTitle,
+          defaultSeoDescription:
+            locale === "en" && settings[0].defaultSeoDescriptionEn
+              ? settings[0].defaultSeoDescriptionEn
+              : settings[0].defaultSeoDescription,
+          primaryCtaText:
+            locale === "en" && settings[0].primaryCtaTextEn
+              ? settings[0].primaryCtaTextEn
+              : settings[0].primaryCtaText,
+        }
+      : null,
     navigation: navigation.filter((item) => item.slug !== "not-found"),
     sections: parsedSections,
     homeChrome,
-    plans: visiblePlans,
-    addons: visibleAddons,
+    plans: visiblePlans.map((plan) => ({
+      ...plan,
+      name: locale === "en" && plan.nameEn ? plan.nameEn : plan.name,
+      badge: locale === "en" && plan.badgeEn ? plan.badgeEn : plan.badge,
+      features:
+        locale === "en" && plan.featuresEn.length
+          ? plan.featuresEn
+          : plan.features,
+    })),
+    addons: visibleAddons.map((addon) => ({
+      ...addon,
+      name: locale === "en" && addon.nameEn ? addon.nameEn : addon.name,
+      unit: locale === "en" && addon.unitEn ? addon.unitEn : addon.unit,
+    })),
     faqs: visibleFaqs,
     portfolio: visiblePortfolio,
     testimonials: visibleTestimonials,
   };
 }
 
-export function getPage(slug: string) {
-  return unstable_cache(() => queryPage(slug), ["page-content", slug], {
-    revalidate: 3600,
-    tags: [`page:${slug}`, ...(slug === "home" ? [] : ["page:home"])],
-  })();
+export function getPage(slug: string, locale: SiteLocale = "ar") {
+  return unstable_cache(
+    () => queryPage(slug, locale),
+    ["page-content", locale, slug],
+    {
+      revalidate: 3600,
+      tags: [
+        `page:${locale}:${slug}`,
+        ...(slug === "home" ? [] : [`page:${locale}:home`]),
+      ],
+    },
+  )();
 }

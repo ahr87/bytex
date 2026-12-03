@@ -52,10 +52,7 @@ export function HomePage({ data }: { data: SiteData }) {
   const skipLabel = asText(heroContent.skipIntroLabel);
 
   return (
-    <div
-      className="site-shell min-h-[100dvh] bg-[#07131f] text-[#e8f1f7]"
-      dir="rtl"
-    >
+    <div className="site-shell min-h-[100dvh] bg-[#07131f] text-[#e8f1f7]">
       <HomeHeader data={homeData} />
       <main
         aria-label={data.page.title}
@@ -68,7 +65,7 @@ export function HomePage({ data }: { data: SiteData }) {
       <HomeFooter data={homeData} />
       <a
         href="#why"
-        className="sr-only focus:not-sr-only focus:fixed focus:right-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-teal focus:px-5 focus:py-3 focus:font-bold focus:text-[#04201d]"
+        className="sr-only focus:not-sr-only focus:fixed focus:end-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-teal focus:px-5 focus:py-3 focus:font-bold focus:text-[#04201d]"
       >
         {skipLabel}
       </a>
@@ -90,10 +87,10 @@ function HomeSectionView({
   let body: ReactNode;
   switch (section.type) {
     case "hero":
-      body = <Hero content={content} />;
+      body = <Hero content={content} locale={data.locale} />;
       break;
     case "benefits_marquee":
-      body = <Benefits content={content} />;
+      body = <Benefits content={content} locale={data.locale} />;
       break;
     case "why_bytex":
       body = <Why content={content} />;
@@ -156,10 +153,20 @@ function SectionReveal({ children }: { children: ReactNode }) {
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
-  return <div ref={ref}>{children}</div>;
+  return (
+    <div ref={ref} className="content-deferred">
+      {children}
+    </div>
+  );
 }
 
-function Hero({ content }: { content: Record<string, unknown> }) {
+function Hero({
+  content,
+  locale,
+}: {
+  content: Record<string, unknown>;
+  locale: SiteData["locale"];
+}) {
   const heroRef = useRef<HTMLElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const headlineParts = asRecordList(content.headlineParts);
@@ -223,11 +230,11 @@ function Hero({ content }: { content: Record<string, unknown> }) {
     >
       <div
         aria-hidden="true"
-        className="hero-glow glow-drift pointer-events-none absolute -right-36 -top-40 h-[34rem] w-[34rem] rounded-full bg-[radial-gradient(circle,rgba(25,179,166,.38),transparent_65%)] blur-2xl"
+        className="hero-glow glow-drift pointer-events-none absolute -end-36 -top-40 h-[34rem] w-[34rem] rounded-full bg-[radial-gradient(circle,rgba(25,179,166,.38),transparent_65%)] blur-2xl"
       />
       <div
         aria-hidden="true"
-        className="hero-glow pointer-events-none absolute -bottom-52 -left-40 h-[32rem] w-[32rem] rounded-full bg-[radial-gradient(circle,rgba(228,72,58,.18),transparent_66%)] blur-3xl"
+        className="hero-glow pointer-events-none absolute -bottom-52 -start-40 h-[32rem] w-[32rem] rounded-full bg-[radial-gradient(circle,rgba(228,72,58,.18),transparent_66%)] blur-3xl"
       />
       <div className="hero-grid relative mx-auto grid max-w-[1240px] items-center gap-8 lg:grid-cols-[1.15fr_.85fr] lg:gap-12">
         <div className="relative z-10 flex flex-col items-start gap-6 sm:gap-7">
@@ -249,7 +256,7 @@ function Hero({ content }: { content: Record<string, unknown> }) {
                     animationDelay: `${120 + word.index * 70}ms`,
                     marginInlineEnd: word.index < totalWords - 1 ? "0.25em" : 0,
                   }}
-                  className={`hero-word inline-block ${group.highlight ? "hero-highlight-word text-teal" : ""}`}
+                  className={`hero-word inline-block ${group.highlight ? "text-teal" : ""}`}
                 >
                   {word.text}
                 </span>
@@ -257,10 +264,17 @@ function Hero({ content }: { content: Record<string, unknown> }) {
               return group.highlight ? (
                 <span
                   key={`highlight-${groupIndex}`}
-                  className="hero-highlight relative inline"
+                  className="hero-highlight relative inline-block"
                 >
                   {renderedWords}
-                  <span aria-hidden="true" className="hero-underline" />
+                  <span
+                    aria-hidden="true"
+                    className="hero-underline"
+                    style={{
+                      transformOrigin:
+                        locale === "en" ? "left center" : "right center",
+                    }}
+                  />
                 </span>
               ) : (
                 renderedWords
@@ -276,7 +290,7 @@ function Hero({ content }: { content: Record<string, unknown> }) {
                 href={asText(primary.href)}
                 className="inline-flex min-h-14 items-center justify-center gap-3 rounded-full bg-teal px-7 font-bold text-[#04201d] no-underline shadow-[0_18px_50px_-16px_rgba(25,179,166,.72)] transition-transform hover:-translate-y-1"
               >
-                {asText(primary.text)} <ArrowIcon />
+                {asText(primary.text)} <ArrowIcon locale={locale} />
               </Link>
             ) : null}
             {asText(secondary.text) && asText(secondary.href) ? (
@@ -316,7 +330,9 @@ function Hero({ content }: { content: Record<string, unknown> }) {
               alt={imageAlt}
               width={900}
               height={900}
-              priority
+              fetchPriority="high"
+              loading="eager"
+              unoptimized
               sizes="(max-width: 768px) 90vw, (max-width: 1440px) 44vw, 640px"
               className="float-soft relative z-[1] h-auto w-[min(106%,640px)] drop-shadow-[0_40px_60px_rgba(0,0,0,.4)]"
             />
@@ -332,7 +348,7 @@ function CircleBadge({ text }: { text: string }) {
   return (
     <div
       aria-hidden="true"
-      className="badge-spin hero-badge absolute left-[1%] top-[3%] z-[2] flex h-28 w-28 items-center justify-center rounded-full bg-coral shadow-[0_16px_45px_rgba(228,72,58,.25)] sm:h-36 sm:w-36"
+      className="badge-spin hero-badge absolute end-[1%] top-[3%] z-[2] flex h-28 w-28 items-center justify-center rounded-full bg-coral shadow-[0_16px_45px_rgba(228,72,58,.25)] sm:h-36 sm:w-36"
     >
       <svg viewBox="0 0 200 200" className="absolute inset-0 h-full w-full">
         <defs>
@@ -369,13 +385,22 @@ function CircleBadge({ text }: { text: string }) {
   );
 }
 
-function Benefits({ content }: { content: Record<string, unknown> }) {
+function Benefits({
+  content,
+  locale,
+}: {
+  content: Record<string, unknown>;
+  locale: SiteData["locale"];
+}) {
   const items = asTextList(content.items);
   if (!items.length) return null;
   return (
     <div className="-rotate-[1.2deg] overflow-hidden bg-teal py-4 text-[#04201d]">
       <div
         className="marquee-track flex w-max gap-10 whitespace-nowrap font-bold sm:gap-12 sm:text-lg"
+        style={{
+          animationDirection: locale === "en" ? "reverse" : "normal",
+        }}
         aria-label={items.join(" · ")}
       >
         {[...items, ...items, ...items, ...items].map((item, index) => (
@@ -469,7 +494,7 @@ function WhyCard({
       {showcase ? (
         <div
           aria-hidden="true"
-          className="absolute -bottom-24 -right-20 h-80 w-80 rounded-full bg-[radial-gradient(circle,rgba(25,179,166,.4),transparent_68%)]"
+          className="absolute -bottom-24 -end-20 h-80 w-80 rounded-full bg-[radial-gradient(circle,rgba(25,179,166,.4),transparent_68%)]"
         />
       ) : null}
       {imageUrl ? (
@@ -698,7 +723,7 @@ function TechStackHeading({
   eyebrow: string;
   title: string;
 }) {
-  const separator = title.indexOf("،");
+  const separator = Math.max(title.indexOf("،"), title.indexOf(","));
   const firstLine = separator < 0 ? title : title.slice(0, separator + 1);
   const secondLine = separator < 0 ? "" : title.slice(separator + 1).trim();
   return (
@@ -857,16 +882,18 @@ function Pricing({
                 >
                   <PriceValue
                     value={annual ? plan.annualPriceIqd : plan.monthlyPriceIqd}
+                    locale={data.locale}
                   />
                 </span>
                 <span className="text-sm text-[#a9bfce]">
-                  / {annual ? annualPeriod : monthlyPeriod}
+                  {data.locale === "en" ? " / " : "/ "}
+                  {annual ? annualPeriod : monthlyPeriod}
                 </span>
               </div>
               <p className="m-0 text-sm text-[#7f98aa]">
                 + {asText(content.setupLabel)}{" "}
                 <bdi dir="ltr" className="font-semibold text-[#cfe0ea]">
-                  {formatIqd(plan.setupPriceIqd)}
+                  {formatIqd(plan.setupPriceIqd, data.locale)}
                 </bdi>
               </p>
               <div className="h-px bg-white/10" />
@@ -911,7 +938,13 @@ function Pricing({
   );
 }
 
-function PriceValue({ value }: { value: number }) {
+function PriceValue({
+  value,
+  locale,
+}: {
+  value: number;
+  locale: SiteData["locale"];
+}) {
   const [currentValue, setCurrentValue] = useState(value);
   const previousValue = useRef(value);
 
@@ -937,7 +970,7 @@ function PriceValue({ value }: { value: number }) {
     return () => cancelAnimationFrame(frame);
   }, [value]);
 
-  return formatIqd(currentValue);
+  return formatIqd(currentValue, locale);
 }
 
 function Faq({
@@ -1015,7 +1048,7 @@ function CtaBand({
       <div className="relative mx-auto flex max-w-[1240px] flex-col items-start justify-between gap-7 overflow-hidden rounded-[30px] bg-teal px-6 py-10 text-[#04201d] sm:rounded-[36px] sm:px-12 sm:py-16 lg:flex-row lg:items-center">
         <div
           aria-hidden="true"
-          className="absolute -left-12 -top-16 h-64 w-64 rotate-[18deg] rounded-[52px] border-[24px] border-white/15"
+          className="absolute -start-12 -top-16 h-64 w-64 rotate-[18deg] rounded-[52px] border-[24px] border-white/15"
         />
         <div className="relative max-w-[680px]">
           <h2 className="m-0 text-[clamp(2rem,4.5vw,3.5rem)] font-bold leading-[1.2]">
@@ -1042,13 +1075,15 @@ function CtaBand({
   );
 }
 
-function ArrowIcon() {
+function ArrowIcon({ locale }: { locale: SiteData["locale"] }) {
   return (
     <svg
       aria-hidden="true"
+      className="hero-arrow"
       width="18"
       height="18"
       viewBox="0 0 24 24"
+      style={locale === "en" ? { transform: "scaleX(-1)" } : undefined}
       fill="none"
       stroke="currentColor"
       strokeWidth="2.4"

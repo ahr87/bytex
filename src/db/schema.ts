@@ -52,6 +52,7 @@ export const eventTypeEnum = pgEnum("event_type", [
 ]);
 
 export const adminRoleEnum = pgEnum("admin_role", ["owner", "editor"]);
+export const localeEnum = pgEnum("site_locale", ["ar", "en"]);
 
 export const siteSettings = pgTable(
   "site_settings",
@@ -63,9 +64,14 @@ export const siteSettings = pgTable(
     instagramUrl: text("instagram_url").notNull().default(""),
     defaultSeoTitle: text("default_seo_title").notNull(),
     defaultSeoDescription: text("default_seo_description").notNull(),
+    defaultSeoTitleEn: text("default_seo_title_en").notNull().default(""),
+    defaultSeoDescriptionEn: text("default_seo_description_en")
+      .notNull()
+      .default(""),
     ogImageUrl: text("og_image_url").notNull().default(""),
     metaPixelId: text("meta_pixel_id"),
     primaryCtaText: text("primary_cta_text").notNull(),
+    primaryCtaTextEn: text("primary_cta_text_en").notNull().default(""),
     maintenanceMode: boolean("maintenance_mode").notNull().default(false),
   },
   (table) => [check("site_settings_singleton_id", sql`${table.id} = 1`)],
@@ -76,6 +82,7 @@ export const pages = pgTable(
   {
     id: serial("id").primaryKey(),
     slug: text("slug").notNull(),
+    locale: localeEnum("locale").notNull().default("ar"),
     title: text("title").notNull(),
     seoTitle: text("seo_title"),
     seoDescription: text("seo_description"),
@@ -83,7 +90,9 @@ export const pages = pgTable(
     published: boolean("published").notNull().default(false),
     sortOrder: integer("sort_order").notNull().default(0),
   },
-  (table) => [uniqueIndex("pages_slug_unique").on(table.slug)],
+  (table) => [
+    uniqueIndex("pages_slug_locale_unique").on(table.slug, table.locale),
+  ],
 );
 
 export const sections = pgTable(
@@ -110,12 +119,18 @@ export const plans = pgTable(
   {
     id: serial("id").primaryKey(),
     name: text("name").notNull(),
+    nameEn: text("name_en").notNull().default(""),
     slug: text("slug").notNull(),
     setupPriceIqd: integer("setup_price_iqd").notNull(),
     monthlyPriceIqd: integer("monthly_price_iqd").notNull(),
     annualPriceIqd: integer("annual_price_iqd").notNull(),
     badge: text("badge"),
+    badgeEn: text("badge_en"),
     features: text("features")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    featuresEn: text("features_en")
       .array()
       .notNull()
       .default(sql`'{}'::text[]`),
@@ -131,8 +146,10 @@ export const addons = pgTable(
   {
     id: serial("id").primaryKey(),
     name: text("name").notNull(),
+    nameEn: text("name_en").notNull().default(""),
     priceIqd: integer("price_iqd").notNull(),
     unit: text("unit").notNull().default(""),
+    unitEn: text("unit_en").notNull().default(""),
     visible: boolean("visible").notNull().default(true),
     sortOrder: integer("sort_order").notNull().default(0),
   },
@@ -143,18 +160,22 @@ export const faqs = pgTable(
   "faqs",
   {
     id: serial("id").primaryKey(),
+    locale: localeEnum("locale").notNull().default("ar"),
     question: text("question").notNull(),
     answer: text("answer").notNull(),
     visible: boolean("visible").notNull().default(true),
     sortOrder: integer("sort_order").notNull().default(0),
   },
-  (table) => [uniqueIndex("faqs_question_unique").on(table.question)],
+  (table) => [
+    uniqueIndex("faqs_question_locale_unique").on(table.question, table.locale),
+  ],
 );
 
 export const portfolioItems = pgTable(
   "portfolio_items",
   {
     id: serial("id").primaryKey(),
+    locale: localeEnum("locale").notNull().default("ar"),
     seedKey: text("seed_key"),
     title: text("title").notNull(),
     category: text("category").notNull(),
@@ -168,11 +189,17 @@ export const portfolioItems = pgTable(
     visible: boolean("visible").notNull().default(true),
     sortOrder: integer("sort_order").notNull().default(0),
   },
-  (table) => [uniqueIndex("portfolio_items_seed_key_unique").on(table.seedKey)],
+  (table) => [
+    uniqueIndex("portfolio_items_seed_key_locale_unique").on(
+      table.seedKey,
+      table.locale,
+    ),
+  ],
 );
 
 export const testimonials = pgTable("testimonials", {
   id: serial("id").primaryKey(),
+  locale: localeEnum("locale").notNull().default("ar"),
   name: text("name").notNull(),
   business: text("business").notNull(),
   quote: text("quote").notNull(),

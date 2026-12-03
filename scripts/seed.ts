@@ -68,7 +68,7 @@ const homeSections = [
       ],
       image_url: "/brand/3d/hero-phone.webp",
       image_alt: "جوال يعرض متجرًا إلكترونيًا تصله إشعارات الطلبات بدل الرسائل",
-      menuLabel: "MENU",
+      menuLabel: "القائمة",
       menuOpenLabel: "فتح القائمة",
       menuCloseLabel: "إغلاق القائمة",
       mobileCtaText: "اطلب عرض سعر عبر واتساب",
@@ -104,7 +104,7 @@ const homeSections = [
     content: {
       title: "ليس قالبًا آخر. متجر مصمَّم ليبيع، ونبقى معك بعد الإطلاق.",
       navLabel: "لماذا BYTEX",
-      eyebrow: "WHY BYTEX",
+      eyebrow: "لماذا BYTEX",
       items: [
         {
           variant: "showcase",
@@ -173,7 +173,7 @@ const homeSections = [
     content: {
       title: "تقنيات حديثة، لا قوالب قديمة.",
       navLabel: "التقنيات",
-      eyebrow: "OUR STACK",
+      eyebrow: "تقنياتنا",
       items: [
         { icon: "cloudflare", label: "Cloudflare" },
         { icon: "nextjs", label: "Next.js" },
@@ -204,7 +204,7 @@ const homeSections = [
     content: {
       title: "حماية بطبقات، من الشبكة حتى قاعدة البيانات.",
       navLabel: "الحماية",
-      eyebrow: "SECURITY",
+      eyebrow: "الحماية",
       image_url: "/brand/3d/security-shield.webp",
       image_alt: "درع حماية مع قفل",
       protections: [
@@ -352,6 +352,326 @@ const homeSections = [
   },
 ];
 
+const englishHomeSections = [
+  {
+    key: "hero",
+    type: "hero" as const,
+    sortOrder: 0,
+    content: {
+      headline: "Your store takes orders — not messages lost in DMs.",
+      headlineParts: [
+        { text: "Your store" },
+        { text: "takes orders", highlight: true },
+        { text: "— not messages lost in DMs." },
+      ],
+      subline:
+        "We design your online store from scratch, connect it to your Instagram and Facebook ads so you know which ad brought each order, then run it for you every month.",
+      badgeText: "Custom-designed online stores, not templates",
+      circleBadgeText: "CUSTOM DESIGN ✦ NO TEMPLATES ✦ ",
+      primaryCta: { text: "Get a quote", href: "#cta-band" },
+      secondaryCta: { text: "View plans", href: "#pricing" },
+      highlights: [
+        "Cash on delivery",
+        "Pixel + Conversions API",
+        "Your domain in your name",
+      ],
+      image_url: "/brand/3d/hero-phone.webp",
+      image_alt: "An online store receiving order notifications",
+      menuLabel: "MENU",
+      menuOpenLabel: "Open menu",
+      menuCloseLabel: "Close menu",
+      mobileCtaText: "Request a quote on WhatsApp",
+      mobileMenuLinks: [
+        { text: "Why BYTEX", href: "#why" },
+        { text: "How it works", href: "#how" },
+        { text: "Plans", href: "#pricing" },
+        { text: "Our work", href: "/en/work" },
+      ],
+      chatBubbles: [
+        "How much is this?",
+        "Do you deliver?",
+        "I want to order this",
+      ],
+      skipIntroLabel: "Skip intro",
+    },
+  },
+  {
+    key: "benefits_marquee",
+    type: "benefits_marquee" as const,
+    sortOrder: 1,
+    content: {
+      items: [
+        "Custom store design",
+        "Cash on delivery",
+        "Pixel + Conversions API",
+        "Monthly order reports",
+        "Fast on mobile",
+        "Your domain and data stay yours",
+      ],
+    },
+  },
+  {
+    key: "why_bytex",
+    type: "why_bytex" as const,
+    sortOrder: 2,
+    content: {
+      title:
+        "Not another template. A store designed to sell, with support after launch.",
+      navLabel: "Why BYTEX",
+      eyebrow: "WHY BYTEX",
+      items: [
+        {
+          variant: "showcase",
+          title: "A store designed for your business",
+          description:
+            "A visual identity that fits your business and audience. The store engine is proven and stable; the storefront is designed for each client.",
+          image_url: "/brand/3d/custom-design.webp",
+          image_alt: "Three storefronts with distinct visual designs",
+        },
+        {
+          variant: "speed",
+          title: "Fast on mobile",
+          description: "A Google PageSpeed report comes with every store.",
+        },
+        {
+          variant: "ads",
+          title: "Connected to your ads",
+          description: "See which ad brought each order.",
+          image_url: "/brand/3d/ads-growth.webp",
+          image_alt: "An illustration of ad campaign growth",
+        },
+        {
+          variant: "security",
+          title: "Protected and secure",
+          description:
+            "HTTPS, Cloudflare protection, and two-factor authentication for admin access.",
+        },
+        {
+          variant: "report",
+          title: "Monthly reporting",
+          description: "Orders by ad, site speed, and store operations.",
+        },
+      ],
+    },
+  },
+  {
+    key: "process_steps",
+    type: "process_steps" as const,
+    sortOrder: 3,
+    content: {
+      title: "From first conversation to first order, in four steps.",
+      navLabel: "How it works",
+      steps: [
+        {
+          title: "Choose a plan",
+          description: "Answer six questions and receive a written quote.",
+        },
+        {
+          title: "Share your content",
+          description: "Send your logo, photos, products, and delivery rates.",
+        },
+        {
+          title: "Design and review",
+          description:
+            "Try your store before launch, with two rounds of revisions.",
+        },
+        {
+          title: "Launch and support",
+          description:
+            "Place a real test order, then get monitoring and monthly reports.",
+        },
+      ],
+    },
+  },
+  {
+    key: "tech_stack",
+    type: "tech_stack" as const,
+    sortOrder: 4,
+    content: {
+      title: "Modern technology, not old templates.",
+      navLabel: "Technology",
+      eyebrow: "OUR STACK",
+      items: [
+        { icon: "cloudflare", label: "Cloudflare" },
+        { icon: "nextjs", label: "Next.js" },
+        { icon: "react", label: "React" },
+        { icon: "typescript", label: "TypeScript" },
+        { icon: "postgresql", label: "PostgreSQL" },
+        { icon: "meta", label: "Meta" },
+        { icon: "github", label: "GitHub" },
+        { icon: "docker", label: "Docker" },
+      ],
+      terminalTitle: "bytex deploy — atoor-store",
+      terminalLines: [
+        "bytex deploy --store atoor",
+        "Code checks passed",
+        "Database ready",
+        "Test order placed → COD confirmed",
+        "Ads tracking verified",
+        "Firewall + SSL active",
+        "Daily backup scheduled",
+        "Live at https://atoor.com",
+      ],
+    },
+  },
+  {
+    key: "security",
+    type: "security" as const,
+    sortOrder: 5,
+    content: {
+      title: "Layered protection, from the network to the database.",
+      navLabel: "Security",
+      eyebrow: "SECURITY",
+      image_url: "/brand/3d/security-shield.webp",
+      image_alt: "A shield and lock representing site security",
+      protections: [
+        {
+          risk: "A stolen password?",
+          response:
+            "Required two-factor authentication and login attempt limits.",
+        },
+        {
+          risk: "Price tampering?",
+          response: "The server recalculates every price and total.",
+        },
+        {
+          risk: "Attacks and bots?",
+          response: "Cloudflare, request limits, and form protection.",
+        },
+        {
+          risk: "SQL injection or XSS?",
+          response: "Protected queries and a strict Content Security Policy.",
+        },
+      ],
+      commitments: [
+        "Service checks every 5 minutes",
+        "Daily backups · 30-day retention",
+        "We do not store card details",
+      ],
+    },
+  },
+  {
+    key: "pricing",
+    type: "pricing" as const,
+    sortOrder: 6,
+    content: {
+      title: 'Clear plans. No "DM for price."',
+      navLabel: "Plans",
+      setupLabel: "Setup",
+      monthlyLabel: "Monthly subscription",
+      annualLabel: "Annual subscription",
+      currencyLabel: "IQD",
+      featuresLabel: "Includes",
+      monthlyToggleLabel: "Monthly",
+      annualToggleLabel: "Annual · 2 months free",
+      monthlyPeriodLabel: "month",
+      annualPeriodLabel: "year",
+      planCtaLabel: "Choose this plan",
+      foundingNote:
+        "Founding prices for the first 10 clients, fixed for 12 months.",
+    },
+  },
+  {
+    key: "faq",
+    type: "faq" as const,
+    sortOrder: 7,
+    content: { title: "Frequently asked questions" },
+  },
+  {
+    key: "cta_band",
+    type: "cta_band" as const,
+    sortOrder: 8,
+    content: {
+      title: "Ready to turn messages into orders?",
+      cta: { text: "Message us on WhatsApp", href: "#top" },
+      supportHours: "Support: Saturday–Thursday, 10 AM–9 PM",
+    },
+  },
+  {
+    key: "story_scroll",
+    type: "story_scroll" as const,
+    sortOrder: 90,
+    visible: false,
+    content: {
+      title: "From scattered chats to a clear storefront",
+      paragraphs: [
+        "BYTEX helps sellers on Instagram and WhatsApp create an online store for their business.",
+        "We bring ordering, ad measurement, and store support together in one service.",
+      ],
+      stages: [
+        {
+          title: "Scattered messages",
+          messages: ["How much is this product?"],
+        },
+        {
+          title: "A clear storefront",
+          storefrontLabel: "An online store for your business",
+        },
+        { title: "Orders in one place", notification: "New order — Basra" },
+        {
+          title: "Know where each order came from",
+          sourceLabel: "Order source: Instagram ad",
+        },
+      ],
+    },
+  },
+  {
+    key: "problem",
+    type: "problem" as const,
+    sortOrder: 91,
+    visible: false,
+    content: {
+      title: "When orders are scattered across messages",
+      items: [
+        "It is hard to track orders across multiple conversations.",
+        "You may not know which ad brought an actual order.",
+        "Managing products and orders manually takes time.",
+      ],
+    },
+  },
+  {
+    key: "quote_calculator",
+    type: "quote_calculator" as const,
+    sortOrder: 92,
+    visible: false,
+    content: {
+      title: "Estimate your add-ons",
+      description: "Review available add-on prices with your plan.",
+      setupLabel: "Setup fee",
+      monthlyLabel: "Monthly subscription",
+      addonsLabel: "Add-ons",
+      currencyLabel: "IQD",
+    },
+  },
+  {
+    key: "portfolio",
+    type: "portfolio" as const,
+    sortOrder: 93,
+    visible: false,
+    content: {
+      title: "Store examples",
+      description: "Demo examples of storefronts we can build for your brand.",
+      demoLabel: "Demo",
+    },
+  },
+  {
+    key: "logos_marquee",
+    type: "logos_marquee" as const,
+    sortOrder: 94,
+    visible: false,
+    content: {
+      title: "Everything your store needs in one place",
+      items: [
+        "Custom storefront design",
+        "A fast mobile experience",
+        "Ad tracking",
+        "Order management",
+        "Your store data stays yours",
+      ],
+    },
+  },
+];
+
 type SeedSection = {
   key: string;
   type: SectionType;
@@ -360,14 +680,17 @@ type SeedSection = {
   content: unknown;
 };
 
-const pageSeeds: Array<{
+type PageSeed = {
   slug: string;
+  locale?: "ar" | "en";
   title: string;
   seoTitle: string;
   seoDescription: string;
   sortOrder: number;
   sections: SeedSection[];
-}> = [
+};
+
+const pageSeeds: PageSeed[] = [
   {
     slug: "pricing",
     title: "الباقات",
@@ -498,6 +821,7 @@ const pageSeeds: Array<{
             businessTypeLabel: "نوع النشاط",
             businessTypeOptions: ["أزياء", "عطور", "مستحضرات تجميل", "أخرى"],
             phoneLabel: "رقم الهاتف أو واتساب",
+            phoneHelp: "استخدم رقم هاتف عراقيًا بصيغة محلية أو دولية.",
             productsCountLabel: "عدد المنتجات التقريبي",
             channelLabel: "قناة البيع الحالية",
             channelOptions: ["إنستغرام", "واتساب", "إنستغرام وواتساب", "أخرى"],
@@ -514,6 +838,16 @@ const pageSeeds: Array<{
               "سنراجع التفاصيل ونتواصل معك لمناقشة الخطوة التالية.",
             errorMessage: "تعذّر إرسال الطلب الآن. حاول مرة أخرى لاحقًا.",
             invalidMessage: "راجع الحقول المطلوبة وتأكد من رقم الهاتف.",
+            whatsappSummaryTitle: "طلب عرض سعر",
+            whatsappNameLabel: "الاسم",
+            whatsappBusinessLabel: "النشاط",
+            whatsappPhoneLabel: "الهاتف",
+            whatsappProductsLabel: "عدد المنتجات",
+            whatsappChannelLabel: "قناة البيع الحالية",
+            whatsappPlanLabel: "الباقة",
+            whatsappAddonsLabel: "الإضافات",
+            whatsappDateLabel: "موعد التواصل المناسب",
+            whatsappOpenLabel: "المتابعة عبر واتساب",
           },
         },
       },
@@ -585,38 +919,312 @@ const pageSeeds: Array<{
   },
 ];
 
-async function ensurePage(
-  values:
-    | (typeof pageSeeds)[number]
-    | {
-        slug: "home";
-        title: string;
-        seoTitle: string;
-        seoDescription: string;
-        sortOrder: number;
+const englishPageSeeds: PageSeed[] = [
+  {
+    locale: "en",
+    slug: "pricing",
+    title: "Plans",
+    seoTitle: "Online Store Plans | BYTEX",
+    seoDescription: "Compare BYTEX online store plans and available add-ons.",
+    sortOrder: 1,
+    sections: [
+      {
+        key: "pricing",
+        type: "pricing",
+        sortOrder: 0,
+        content: {
+          title: "Online store plans",
+          description:
+            "Choose a plan, then discuss the details in a written quote.",
+          setupLabel: "Setup fee",
+          monthlyLabel: "Monthly subscription",
+          annualLabel: "Annual subscription",
+          currencyLabel: "IQD",
+          featuresLabel: "Includes",
+          monthlyPeriodLabel: "month",
+          annualPeriodLabel: "year",
+        },
       },
-) {
+      {
+        key: "quote_calculator",
+        type: "quote_calculator",
+        sortOrder: 1,
+        content: {
+          title: "Estimate your add-ons",
+          description:
+            "Select add-ons to review an initial estimate before requesting a quote.",
+          setupLabel: "Setup fee",
+          monthlyLabel: "Monthly subscription",
+          addonsLabel: "Add-ons",
+          currencyLabel: "IQD",
+        },
+      },
+      {
+        key: "faq",
+        type: "faq",
+        sortOrder: 2,
+        content: { title: "Frequently asked questions" },
+      },
+    ],
+  },
+  {
+    locale: "en",
+    slug: "work",
+    title: "Our work",
+    seoTitle: "Online Store Examples | BYTEX",
+    seoDescription: "Explore demo storefronts built for different businesses.",
+    sortOrder: 2,
+    sections: [
+      {
+        key: "portfolio",
+        type: "portfolio",
+        sortOrder: 0,
+        content: {
+          title: "Store examples",
+          description:
+            "Demo examples that show the kinds of storefronts we can build.",
+          demoLabel: "Demo",
+        },
+      },
+    ],
+  },
+  {
+    locale: "en",
+    slug: "about",
+    title: "About BYTEX",
+    seoTitle: "About BYTEX",
+    seoDescription:
+      "Learn how BYTEX helps sellers on Instagram and WhatsApp build and operate online stores.",
+    sortOrder: 3,
+    sections: [
+      {
+        key: "about_intro",
+        type: "rich_text",
+        sortOrder: 0,
+        content: {
+          title: "A store built around the way you work",
+          body: "BYTEX helps sellers on Instagram and WhatsApp move from scattered conversations to a clear online shopping experience. We bring design, store setup, ad tracking, and ongoing support together within a scope agreed with you before work begins.",
+        },
+      },
+      {
+        key: "why_bytex",
+        type: "why_bytex",
+        sortOrder: 1,
+        content: {
+          title: "How we can help",
+          items: [
+            {
+              title: "A custom design for your store",
+              description:
+                "A storefront designed to fit your business and the way you present your products.",
+            },
+            {
+              title: "Fast on mobile",
+              description:
+                "We measure store performance with Google PageSpeed.",
+            },
+            {
+              title: "Protected and secure",
+              description: "HTTPS and Cloudflare protection.",
+            },
+            {
+              title: "Connected to your ads",
+              description: "Pixel + Conversions API.",
+            },
+            {
+              title: "Monthly order reports",
+              description: "See the orders brought in by each ad.",
+            },
+            {
+              title: "Your store stays yours",
+              description: "The domain and store data are in your name.",
+            },
+          ],
+        },
+      },
+      {
+        key: "process_steps",
+        type: "process_steps",
+        sortOrder: 2,
+        content: {
+          title: "How we work",
+          steps: [
+            { title: "We learn what your business needs" },
+            { title: "We agree on the scope and written quote" },
+            { title: "We design the store and review it with you" },
+            { title: "We launch it and provide the agreed support" },
+          ],
+        },
+      },
+    ],
+  },
+  {
+    locale: "en",
+    slug: "contact",
+    title: "Contact",
+    seoTitle: "Request a Store Quote | BYTEX",
+    seoDescription:
+      "Share a few details about your business to request a quote.",
+    sortOrder: 4,
+    sections: [
+      {
+        key: "quote_form",
+        type: "quote_calculator",
+        sortOrder: 0,
+        content: {
+          title: "Tell us about your business",
+          description:
+            "Share the basics and we will contact you to discuss the scope.",
+          setupLabel: "Setup fee",
+          monthlyLabel: "Monthly subscription",
+          addonsLabel: "Add-ons",
+          currencyLabel: "IQD",
+          form: {
+            title: "Request a quote",
+            nameLabel: "Your name",
+            businessTypeLabel: "Business type",
+            businessTypeOptions: [
+              "Apparel",
+              "Fragrance",
+              "Beauty products",
+              "Other",
+            ],
+            phoneLabel: "Iraqi phone or WhatsApp number",
+            phoneHelp: "Use an Iraqi mobile number, such as 07xx or +964 7xx.",
+            productsCountLabel: "Approximate number of products",
+            channelLabel: "Current sales channel",
+            channelOptions: [
+              "Instagram",
+              "WhatsApp",
+              "Instagram and WhatsApp",
+              "Other",
+            ],
+            desiredDateLabel: "A convenient time to contact you",
+            planLabel: "Plan you are interested in",
+            addonsLabel: "Add-ons",
+            estimateLabel: "Initial setup fee estimate",
+            consentLabel:
+              "I agree that my information may be used to respond to this request.",
+            privacyLinkText: "Privacy policy",
+            submitLabel: "Send quote request",
+            submittingLabel: "Sending your request…",
+            successTitle: "Request received",
+            successMessage:
+              "We will review the details and contact you about the next step.",
+            errorMessage:
+              "We could not send your request right now. Please try again later.",
+            invalidMessage:
+              "Check the required fields and enter a valid Iraqi phone number.",
+            whatsappSummaryTitle: "Quote request",
+            whatsappNameLabel: "Name",
+            whatsappBusinessLabel: "Business",
+            whatsappPhoneLabel: "Phone",
+            whatsappProductsLabel: "Products",
+            whatsappChannelLabel: "Current channel",
+            whatsappPlanLabel: "Plan",
+            whatsappAddonsLabel: "Add-ons",
+            whatsappDateLabel: "Preferred contact time",
+            whatsappOpenLabel: "Continue on WhatsApp",
+          },
+        },
+      },
+    ],
+  },
+  {
+    locale: "en",
+    slug: "privacy",
+    title: "Privacy policy",
+    seoTitle: "Privacy Policy | BYTEX",
+    seoDescription:
+      "A draft privacy policy for review and approval before publication.",
+    sortOrder: 5,
+    sections: [
+      {
+        key: "privacy_draft",
+        type: "rich_text",
+        sortOrder: 0,
+        content: {
+          title: "Draft for review",
+          body: "This is an initial draft, not a final legal policy. Information submitted through the contact form is used to respond to your request and discuss your store needs. Do not submit passwords or payment details through the form. Before publication, review the analytics and tracking actually in use, service providers, data retention periods, data-subject rights, and privacy contact channels. The final text should be approved for the laws that apply.",
+        },
+      },
+    ],
+  },
+  {
+    locale: "en",
+    slug: "terms",
+    title: "Terms and conditions",
+    seoTitle: "Terms and Conditions | BYTEX",
+    seoDescription:
+      "A draft of the service terms for review and approval before publication.",
+    sortOrder: 6,
+    sections: [
+      {
+        key: "terms_draft",
+        type: "rich_text",
+        sortOrder: 0,
+        content: {
+          title: "Draft for review",
+          body: "This is an initial draft, not final legal terms. Sending a contact form does not create a contract or require either party to start work. The written quote and agreement should define the scope, prices, hosting, maintenance, ownership, delivery timeline, revisions, and cancellation terms. Have the final text reviewed and approved before publishing or relying on it.",
+        },
+      },
+    ],
+  },
+  {
+    locale: "en",
+    slug: "not-found",
+    title: "Page not found",
+    seoTitle: "Page Not Found | BYTEX",
+    seoDescription: "The requested page could not be found.",
+    sortOrder: 7,
+    sections: [
+      {
+        key: "lost_page",
+        type: "rich_text",
+        sortOrder: 0,
+        content: {
+          title: "This page is unavailable",
+          body: "The page you are looking for could not be found. You can return to the home page and continue exploring.",
+        },
+      },
+      {
+        key: "home_link",
+        type: "cta_band",
+        sortOrder: 1,
+        content: {
+          title: "Start again",
+          description: "Go back to the home page.",
+          cta: { text: "Back to home", href: "/en" },
+        },
+      },
+    ],
+  },
+];
+
+async function ensurePage(values: PageSeed) {
+  const locale = values.locale ?? "ar";
   const [inserted] = await db
     .insert(pages)
     .values({
       slug: values.slug,
+      locale,
       title: values.title,
       seoTitle: values.seoTitle,
       seoDescription: values.seoDescription,
       published: true,
       sortOrder: values.sortOrder,
     })
-    .onConflictDoNothing({ target: pages.slug })
+    .onConflictDoNothing({ target: [pages.slug, pages.locale] })
     .returning();
 
   if (inserted) return inserted;
   const [existing] = await db
     .select()
     .from(pages)
-    .where(eq(pages.slug, values.slug))
+    .where(and(eq(pages.slug, values.slug), eq(pages.locale, locale)))
     .limit(1);
   if (!existing)
-    throw new Error(`Could not create or load page: ${values.slug}`);
+    throw new Error(`Could not create or load page: ${locale}/${values.slug}`);
   return existing;
 }
 
@@ -625,8 +1233,12 @@ async function ensureSection(
   section: SeedSection,
   seedPrefix: string,
   replaceExisting = false,
+  locale: "ar" | "en" = "ar",
 ) {
-  const seedKey = `${seedPrefix}:${section.key}`;
+  const seedKey =
+    locale === "ar"
+      ? `${seedPrefix}:${section.key}`
+      : `en:${seedPrefix}:${section.key}`;
   const [inserted] = await db
     .insert(sections)
     .values({
@@ -688,9 +1300,13 @@ async function seed() {
       defaultSeoTitle: "بايتكس | متجرك الإلكتروني في العراق",
       defaultSeoDescription:
         "متاجر إلكترونية مخصصة للبائعين عبر إنستغرام وواتساب، مع ربط الإعلانات ومتابعة المتجر.",
+      defaultSeoTitleEn: "BYTEX | Online stores in Iraq",
+      defaultSeoDescriptionEn:
+        "Custom online stores for sellers on Instagram and WhatsApp, with ad tracking and ongoing store support.",
       ogImageUrl: "",
       metaPixelId: null,
       primaryCtaText: "اطلب عرض سعر",
+      primaryCtaTextEn: "Get a quote",
       maintenanceMode: false,
     })
     .onConflictDoNothing();
@@ -703,6 +1319,22 @@ async function seed() {
     .update(siteSettings)
     .set({ instagramUrl: "https://www.instagram.com/bytex.iq/" })
     .where(and(eq(siteSettings.id, 1), eq(siteSettings.instagramUrl, "")));
+  await db
+    .update(siteSettings)
+    .set({
+      defaultSeoTitleEn: "BYTEX | Online stores in Iraq",
+      defaultSeoDescriptionEn:
+        "Custom online stores for sellers on Instagram and WhatsApp, with ad tracking and ongoing store support.",
+      primaryCtaTextEn: "Get a quote",
+    })
+    .where(
+      and(
+        eq(siteSettings.id, 1),
+        eq(siteSettings.defaultSeoTitleEn, ""),
+        eq(siteSettings.defaultSeoDescriptionEn, ""),
+        eq(siteSettings.primaryCtaTextEn, ""),
+      ),
+    );
 
   const existingHome = await ensurePage({
     slug: "home",
@@ -711,10 +1343,24 @@ async function seed() {
     seoDescription:
       "متاجر إلكترونية مخصصة للبائعين عبر إنستغرام وواتساب، مع ربط الإعلانات ومتابعة المتجر.",
     sortOrder: 0,
+    sections: [],
   });
 
   for (const section of homeSections) {
     await ensureSection(existingHome.id, section, "home", true);
+  }
+  const existingEnglishHome = await ensurePage({
+    locale: "en",
+    slug: "home",
+    title: "BYTEX",
+    seoTitle: "BYTEX | Online stores in Iraq",
+    seoDescription:
+      "Custom online stores for sellers on Instagram and WhatsApp, with ad tracking and ongoing store support.",
+    sortOrder: 0,
+    sections: [],
+  });
+  for (const section of englishHomeSections) {
+    await ensureSection(existingEnglishHome.id, section, "home", false, "en");
   }
 
   for (const pageSeed of pageSeeds) {
@@ -723,21 +1369,34 @@ async function seed() {
       await ensureSection(page.id, section, pageSeed.slug);
     }
   }
+  for (const pageSeed of englishPageSeeds) {
+    const page = await ensurePage(pageSeed);
+    for (const section of pageSeed.sections) {
+      await ensureSection(page.id, section, pageSeed.slug, false, "en");
+    }
+  }
 
   await db
     .insert(plans)
     .values([
       {
         name: "متجر",
+        nameEn: "Store",
         slug: "store",
         setupPriceIqd: 99000,
         monthlyPriceIqd: 29000,
         annualPriceIqd: 290000,
         badge: null,
+        badgeEn: null,
         features: [
           "تصميم خاص وسلة ودفع عند الاستلام",
           "أجور توصيل حسب المحافظة",
           "تعديلان شهريًا ومراقبة ونسخ احتياطي",
+        ],
+        featuresEn: [
+          "Custom design, shopping cart, and cash on delivery",
+          "Delivery rates by governorate",
+          "Two monthly revisions, monitoring, and backups",
         ],
         highlighted: false,
         visible: true,
@@ -745,16 +1404,24 @@ async function seed() {
       },
       {
         name: "متجر + نمو",
+        nameEn: "Store + Growth",
         slug: "store-growth",
         setupPriceIqd: 199000,
         monthlyPriceIqd: 59000,
         annualPriceIqd: 590000,
         badge: "الأكثر طلبًا",
+        badgeEn: "Most popular",
         features: [
           "كل مزايا المتجر",
           "كتالوج منتجاتك في إعلانات Meta",
           "تقرير شهري بالمبيعات من كل إعلان",
           "4 تعديلات شهريًا وأولوية في الدعم",
+        ],
+        featuresEn: [
+          "Everything in Store",
+          "Your product catalog in Meta ads",
+          "Monthly sales report by ad",
+          "Four monthly revisions and priority support",
         ],
         highlighted: true,
         visible: true,
@@ -763,35 +1430,70 @@ async function seed() {
     ])
     .onConflictDoUpdate({
       target: plans.slug,
-      set: { features: sql`excluded.features` },
+      set: {
+        features: sql`excluded.features`,
+        nameEn: sql`case when ${plans.nameEn} = '' then excluded.name_en else ${plans.nameEn} end`,
+        badgeEn: sql`case when ${plans.badgeEn} is null or ${plans.badgeEn} = '' then excluded.badge_en else ${plans.badgeEn} end`,
+        featuresEn: sql`case when cardinality(${plans.featuresEn}) = 0 then excluded.features_en else ${plans.featuresEn} end`,
+      },
     });
 
   await db
     .insert(addons)
     .values([
-      { name: "رفع منتج إضافي", priceIqd: 1500, unit: "للمنتج", sortOrder: 0 },
-      { name: "صفحة إضافية", priceIqd: 25000, unit: "للصفحة", sortOrder: 1 },
-      { name: "نسخة إنجليزية", priceIqd: 100000, unit: "للمتجر", sortOrder: 2 },
+      {
+        name: "رفع منتج إضافي",
+        nameEn: "Additional product upload",
+        priceIqd: 1500,
+        unit: "للمنتج",
+        unitEn: "per product",
+        sortOrder: 0,
+      },
+      {
+        name: "صفحة إضافية",
+        nameEn: "Additional page",
+        priceIqd: 25000,
+        unit: "للصفحة",
+        unitEn: "per page",
+        sortOrder: 1,
+      },
+      {
+        name: "نسخة إنجليزية",
+        nameEn: "English-language version",
+        priceIqd: 100000,
+        unit: "للمتجر",
+        unitEn: "per store",
+        sortOrder: 2,
+      },
     ])
-    .onConflictDoNothing({ target: addons.name });
+    .onConflictDoUpdate({
+      target: addons.name,
+      set: {
+        nameEn: sql`case when ${addons.nameEn} = '' then excluded.name_en else ${addons.nameEn} end`,
+        unitEn: sql`case when ${addons.unitEn} = '' then excluded.unit_en else ${addons.unitEn} end`,
+      },
+    });
 
   await db
     .update(faqs)
     .set({ visible: false })
     .where(
-      or(
-        inArray(faqs.question, [
-          "لماذا يوجد اشتراك شهري؟",
-          "ما طرق الدفع المتاحة؟",
-          "كيف يطلب الزبون ويدفع؟",
-          "هل يمكنني إيقاف الاشتراك؟",
-          "من يتولى رفع المنتجات؟",
-          "كم يستغرق التنفيذ؟",
-        ]),
-        ilike(faqs.question, "%Cloudflare%"),
-        ilike(faqs.question, "%Meta%"),
-        ilike(faqs.question, "%تقنيات%"),
-        ilike(faqs.question, "%تكنولوجيا%"),
+      and(
+        eq(faqs.locale, "ar"),
+        or(
+          inArray(faqs.question, [
+            "لماذا يوجد اشتراك شهري؟",
+            "ما طرق الدفع المتاحة؟",
+            "كيف يطلب الزبون ويدفع؟",
+            "هل يمكنني إيقاف الاشتراك؟",
+            "من يتولى رفع المنتجات؟",
+            "كم يستغرق التنفيذ؟",
+          ]),
+          ilike(faqs.question, "%Cloudflare%"),
+          ilike(faqs.question, "%Meta%"),
+          ilike(faqs.question, "%تقنيات%"),
+          ilike(faqs.question, "%تكنولوجيا%"),
+        ),
       ),
     );
 
@@ -830,7 +1532,54 @@ async function seed() {
       },
     ])
     .onConflictDoUpdate({
-      target: faqs.question,
+      target: [faqs.question, faqs.locale],
+      set: {
+        answer: sql`excluded.answer`,
+        sortOrder: sql`excluded.sort_order`,
+        visible: true,
+      },
+    });
+  await db
+    .insert(faqs)
+    .values([
+      {
+        locale: "en",
+        question: "Why is there a monthly subscription?",
+        answer:
+          "It covers hosting, the domain, monitoring, backups, revisions, and ad reports, so there are no surprise renewal invoices.",
+        sortOrder: 0,
+      },
+      {
+        locale: "en",
+        question: "Do I own the store?",
+        answer:
+          "The domain, data, and design are in your name. The written agreement explains the option to purchase the complete code.",
+        sortOrder: 1,
+      },
+      {
+        locale: "en",
+        question: "Is my store secure?",
+        answer:
+          "The store uses an encrypted connection, Cloudflare protection, required two-factor authentication for admin access, and daily backups retained for 30 days.",
+        sortOrder: 2,
+      },
+      {
+        locale: "en",
+        question: "How do customers pay?",
+        answer:
+          "Customers pay on delivery. Delivery rates depend on the governorate, and each order is sent to you on WhatsApp.",
+        sortOrder: 3,
+      },
+      {
+        locale: "en",
+        question: "How long does setup take?",
+        answer:
+          "The written quote sets the timeline based on store size. Work starts after we receive the required content.",
+        sortOrder: 4,
+      },
+    ])
+    .onConflictDoUpdate({
+      target: [faqs.question, faqs.locale],
       set: {
         answer: sql`excluded.answer`,
         sortOrder: sql`excluded.sort_order`,
@@ -843,6 +1592,7 @@ async function seed() {
     .values([
       {
         seedKey: "demo:perfume",
+        locale: "ar",
         title: "متجر عطور تجريبي",
         category: "العطور",
         coverImageUrl: "/demo-perfume.svg",
@@ -854,6 +1604,7 @@ async function seed() {
       },
       {
         seedKey: "demo:clothing",
+        locale: "ar",
         title: "متجر أزياء تجريبي",
         category: "الأزياء",
         coverImageUrl: "/demo-clothing.svg",
@@ -864,7 +1615,41 @@ async function seed() {
         sortOrder: 1,
       },
     ])
-    .onConflictDoNothing({ target: portfolioItems.seedKey });
+    .onConflictDoNothing({
+      target: [portfolioItems.seedKey, portfolioItems.locale],
+    });
+
+  await db
+    .insert(portfolioItems)
+    .values([
+      {
+        seedKey: "demo:perfume",
+        locale: "en",
+        title: "Demo fragrance store",
+        category: "Fragrance",
+        coverImageUrl: "/demo-perfume.svg",
+        gallery: ["/demo-perfume.svg"],
+        url: null,
+        isDemo: true,
+        visible: true,
+        sortOrder: 0,
+      },
+      {
+        seedKey: "demo:clothing",
+        locale: "en",
+        title: "Demo apparel store",
+        category: "Apparel",
+        coverImageUrl: "/demo-clothing.svg",
+        gallery: ["/demo-clothing.svg"],
+        url: null,
+        isDemo: true,
+        visible: true,
+        sortOrder: 1,
+      },
+    ])
+    .onConflictDoNothing({
+      target: [portfolioItems.seedKey, portfolioItems.locale],
+    });
 }
 
 seed()

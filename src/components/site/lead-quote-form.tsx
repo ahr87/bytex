@@ -1,4 +1,8 @@
+"use client";
+
 import Link from "next/link";
+import { useState, type FormEvent } from "react";
+import type { SiteLocale } from "@/lib/site-locale";
 import {
   asText,
   asTextList,
@@ -19,11 +23,113 @@ export function LeadQuoteForm({
   form,
   plans,
   addons,
+  locale,
+  whatsappNumber,
 }: {
   form: SectionContent;
   plans: SiteData["plans"];
   addons: SiteData["addons"];
+  locale: SiteLocale;
+  whatsappNumber: string;
 }) {
+  const [status, setStatus] = useState<
+    "idle" | "sending" | "success" | "error"
+  >("idle");
+  const [whatsappSummary, setWhatsappSummary] = useState("");
+
+  const label = (key: string) => asText(form[key]);
+  const submitForm = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setStatus("sending");
+    setWhatsappSummary("");
+    const formData = new FormData(event.currentTarget);
+    const rawPhone = String(formData.get("phone") ?? "").trim();
+    const phoneDigits = rawPhone
+      .replace(/[٠-٩۰-۹]/g, (digit) => {
+        const code = digit.charCodeAt(0);
+        return String(code - (code >= 0x06f0 ? 0x06f0 : 0x0660));
+      })
+      .replace(/[\s()-]/g, "");
+    const name = String(formData.get("name") ?? "").trim();
+    const businessType = String(formData.get("businessType") ?? "").trim();
+    const productsCountText = String(
+      formData.get("productsCount") ?? "",
+    ).trim();
+    const productsCount = Number(productsCountText);
+    const currentChannel = String(formData.get("currentChannel") ?? "").trim();
+    const planSlug = String(formData.get("planSlug") ?? "").trim();
+    const desiredDate = String(formData.get("desiredDate") ?? "").trim();
+    const consent = formData.get("consent") === "on";
+
+    if (
+      name.length < 2 ||
+      !businessType ||
+      !/^(?:(?:\+?964)|0)?7[0-9]{9}$/u.test(phoneDigits) ||
+      !productsCountText ||
+      !Number.isInteger(productsCount) ||
+      productsCount < 0 ||
+      !currentChannel ||
+      !plans.some((plan) => plan.slug === planSlug) ||
+      !consent
+    ) {
+      setStatus("error");
+      return;
+    }
+
+    const selectedAddons = addons
+      .filter((addon) => formData.get(`addon-${addon.id}`) === "on")
+      .map((addon) => ({ id: addon.id, quantity: 1 }));
+
+    try {
+      const response = await fetch("/api/leads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          locale,
+          name,
+          businessType,
+          phone: rawPhone,
+          productsCount,
+          currentChannel,
+          desiredDate: desiredDate || undefined,
+          planSlug,
+          consent,
+          addons: selectedAddons,
+        }),
+      });
+      const result: { ok?: boolean; code?: string } = await response.json();
+      if (!response.ok || !result.ok) {
+        setStatus("error");
+        return;
+      }
+
+      const plan = plans.find((item) => item.slug === planSlug);
+      const selectedAddonNames = addons
+        .filter((addon) => selectedAddons.some((item) => item.id === addon.id))
+        .map((addon) => addon.name);
+      const lines = [
+        label("whatsappSummaryTitle"),
+        `${label("whatsappNameLabel")}: ${name}`,
+        `${label("whatsappBusinessLabel")}: ${businessType}`,
+        `${label("whatsappPhoneLabel")}: ${rawPhone}`,
+        `${label("whatsappProductsLabel")}: ${productsCount}`,
+        `${label("whatsappChannelLabel")}: ${currentChannel}`,
+        `${label("whatsappPlanLabel")}: ${plan?.name ?? planSlug}`,
+        `${label("whatsappAddonsLabel")}: ${selectedAddonNames.join(", ") || "—"}`,
+        ...(desiredDate
+          ? [`${label("whatsappDateLabel")}: ${desiredDate}`]
+          : []),
+      ].filter((line) => !line.startsWith(": "));
+      setWhatsappSummary(
+        whatsappNumber
+          ? `https://wa.me/${whatsappNumber.replace(/\D/g, "")}?text=${encodeURIComponent(lines.join("\n"))}`
+          : "",
+      );
+      setStatus("success");
+    } catch {
+      setStatus("error");
+    }
+  };
   const fields = (
     [
       {
@@ -64,7 +170,11 @@ export function LeadQuoteForm({
   ).filter((field) => field.name);
 
   return (
-    <div className="rounded-[1.75rem] bg-paper p-6 sm:p-9">
+    <form
+      className="rounded-[1.75rem] bg-paper p-6 sm:p-9"
+      onSubmit={submitForm}
+      noValidate
+    >
       <h3 className="text-2xl font-bold text-ink">{asText(form.title)}</h3>
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
         {fields.map((field) => (
@@ -80,6 +190,7 @@ export function LeadQuoteForm({
                 defaultValue=""
                 id={`quote-${field.key}`}
                 name={field.key}
+                required
               >
                 <option disabled value="">
                   {field.name}
@@ -91,16 +202,24 @@ export function LeadQuoteForm({
                 ))}
               </select>
             ) : (
-              <input
-                autoComplete={field.autocomplete}
-                className="min-h-12 w-full rounded-xl border border-ink/15 bg-paper px-3 text-ink"
-                dir={field.type === "text" ? "rtl" : "ltr"}
-                id={`quote-${field.key}`}
-                inputMode={field.type === "number" ? "numeric" : undefined}
-                min={field.type === "number" ? 0 : undefined}
-                name={field.key}
-                type={field.type}
-              />
+              <>
+                <input
+                  autoComplete={field.autocomplete}
+                  className="min-h-12 w-full rounded-xl border border-ink/15 bg-paper px-3 text-ink"
+                  dir={field.type === "text" && locale === "ar" ? "rtl" : "ltr"}
+                  id={`quote-${field.key}`}
+                  inputMode={field.type === "number" ? "numeric" : undefined}
+                  min={field.type === "number" ? 0 : undefined}
+                  name={field.key}
+                  required={field.key !== "desiredDate"}
+                  type={field.type}
+                />
+                {field.key === "phone" && asText(form.phoneHelp) ? (
+                  <span className="block text-xs text-ink/55">
+                    {asText(form.phoneHelp)}
+                  </span>
+                ) : null}
+              </>
             )}
           </label>
         ))}
@@ -126,13 +245,14 @@ export function LeadQuoteForm({
                   <input
                     className="h-4 w-4 accent-teal-deep"
                     name="planSlug"
+                    required
                     type="radio"
                     value={plan.slug}
                   />
                   <span className="font-semibold text-ink">{plan.name}</span>
                 </span>
                 <bdi className="text-sm font-bold tabular-nums" dir="ltr">
-                  {formatIqd(plan.setupPriceIqd)}
+                  {formatIqd(plan.setupPriceIqd, locale)}
                 </bdi>
               </label>
             ))}
@@ -154,7 +274,7 @@ export function LeadQuoteForm({
                 <span className="flex items-center gap-3">
                   <input
                     className="h-4 w-4 accent-teal-deep"
-                    name="addons"
+                    name={`addon-${addon.id}`}
                     type="checkbox"
                     value={addon.id}
                   />
@@ -164,7 +284,7 @@ export function LeadQuoteForm({
                   </span>
                 </span>
                 <bdi className="shrink-0 font-semibold tabular-nums" dir="ltr">
-                  {formatIqd(addon.priceIqd)}
+                  {formatIqd(addon.priceIqd, locale)}
                 </bdi>
               </label>
             ))}
@@ -176,6 +296,7 @@ export function LeadQuoteForm({
         <input
           className="mt-1 h-4 w-4 accent-teal-deep"
           name="consent"
+          required
           type="checkbox"
         />
         <span>
@@ -183,7 +304,7 @@ export function LeadQuoteForm({
           {asText(form.privacyLinkText) ? (
             <Link
               className="font-semibold text-teal-deep underline underline-offset-4"
-              href="/privacy"
+              href={`/${locale === "en" ? "en/" : ""}privacy`}
             >
               {asText(form.privacyLinkText)}
             </Link>
@@ -191,13 +312,36 @@ export function LeadQuoteForm({
         </span>
       </label>
 
+      {status === "error" ? (
+        <p className="mt-4 text-sm font-medium text-red-700" role="alert">
+          {label("invalidMessage") || label("errorMessage")}
+        </p>
+      ) : null}
+      {status === "success" ? (
+        <div className="mt-4 space-y-2" role="status">
+          <p className="font-semibold text-ink">{label("successTitle")}</p>
+          <p className="text-sm text-ink/70">{label("successMessage")}</p>
+          {whatsappSummary && label("whatsappOpenLabel") ? (
+            <a
+              className="inline-flex min-h-11 items-center rounded-full bg-teal-deep px-5 font-semibold text-white no-underline"
+              href={whatsappSummary}
+              rel="noreferrer"
+              target="_blank"
+            >
+              {label("whatsappOpenLabel")}
+            </a>
+          ) : null}
+        </div>
+      ) : null}
       <button
         className="mt-6 inline-flex min-h-12 items-center justify-center rounded-full bg-ink px-6 font-semibold text-paper disabled:cursor-not-allowed disabled:opacity-80"
-        disabled
-        type="button"
+        disabled={status === "sending"}
+        type="submit"
       >
-        {asText(form.submitLabel)}
+        {status === "sending"
+          ? label("submittingLabel") || label("submitLabel")
+          : label("submitLabel")}
       </button>
-    </div>
+    </form>
   );
 }

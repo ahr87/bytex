@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Sans_Arabic, Poppins } from "next/font/google";
+import { headers } from "next/headers";
+import { IBM_Plex_Sans_Arabic, Inter, Poppins } from "next/font/google";
 import "./globals.css";
 
 const arabicFont = IBM_Plex_Sans_Arabic({
@@ -7,6 +8,15 @@ const arabicFont = IBM_Plex_Sans_Arabic({
   weight: ["400", "500", "700"],
   display: "swap",
   variable: "--font-arabic",
+  preload: false,
+});
+
+const englishFont = Inter({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+  variable: "--font-inter",
+  preload: false,
 });
 
 const wordmarkFont = Poppins({
@@ -14,6 +24,7 @@ const wordmarkFont = Poppins({
   weight: ["700", "800"],
   display: "swap",
   variable: "--font-wordmark",
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -22,18 +33,29 @@ export const metadata: Metadata = {
   ),
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const locale = (await headers()).get("x-bytex-locale") === "en" ? "en" : "ar";
   return (
     <html
-      className={`${arabicFont.variable} ${wordmarkFont.variable}`}
-      dir="rtl"
-      lang="ar"
+      className={`${arabicFont.variable} ${englishFont.variable} ${wordmarkFont.variable}`}
+      dir={locale === "en" ? "ltr" : "rtl"}
+      data-scroll-behavior="smooth"
+      lang={locale}
     >
-      <body>{children}</body>
+      <body
+        style={{
+          fontFamily:
+            locale === "en"
+              ? englishFont.style.fontFamily
+              : arabicFont.style.fontFamily,
+        }}
+      >
+        {children}
+      </body>
     </html>
   );
 }

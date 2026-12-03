@@ -159,7 +159,7 @@ function Story({ content }: { content: Record<string, unknown> }) {
               >
                 <div className="flex items-center justify-between">
                   <span
-                    className="font-sans text-sm font-bold tracking-wider text-teal-deep"
+                    className="text-sm font-bold tracking-wider text-teal-deep"
                     dir="ltr"
                   >
                     0{index + 1}
@@ -217,10 +217,7 @@ function Problem({ content }: { content: Record<string, unknown> }) {
         <div className="grid gap-x-8 sm:grid-cols-2">
           {items.map((item, index) => (
             <div key={item} className="flex gap-4 border-t border-ink/20 py-5">
-              <span
-                className="font-sans text-sm font-bold text-coral"
-                dir="ltr"
-              >
+              <span className="text-sm font-bold text-coral" dir="ltr">
                 0{index + 1}
               </span>
               <p className="max-w-lg text-base leading-7 text-ink/80">{item}</p>
@@ -251,10 +248,7 @@ function FeatureSection({
               className="group border-t border-ink/15 py-6 sm:py-8"
             >
               <div className="mb-7 flex items-center justify-between">
-                <span
-                  className="font-sans text-sm font-bold text-teal-deep"
-                  dir="ltr"
-                >
+                <span className="text-sm font-bold text-teal-deep" dir="ltr">
                   {numbered ? `0${index + 1}` : "—"}
                 </span>
                 <span className="h-3 w-3 rounded-full border border-teal-deep" />
@@ -288,7 +282,7 @@ function Process({ content }: { content: Record<string, unknown> }) {
               className="border-t border-paper/25 pt-5"
             >
               <span
-                className="font-sans text-4xl font-bold tracking-[-0.06em] text-teal"
+                className="text-4xl font-bold tracking-[-0.06em] text-teal"
                 dir="ltr"
               >
                 0{index + 1}
@@ -343,14 +337,19 @@ function Pricing({
                 <Price
                   label={asText(content.setupLabel)}
                   value={plan.setupPriceIqd}
+                  locale={data.locale}
                 />
                 <Price
                   label={asText(content.monthlyLabel)}
                   value={plan.monthlyPriceIqd}
+                  locale={data.locale}
+                  period={data.locale === "en" ? " / month" : undefined}
                 />
                 <Price
                   label={asText(content.annualLabel)}
                   value={plan.annualPriceIqd}
+                  locale={data.locale}
+                  period={data.locale === "en" ? " / year" : undefined}
                 />
               </div>
               <p className="mt-6 text-sm font-semibold text-current/70">
@@ -372,12 +371,25 @@ function Pricing({
   );
 }
 
-function Price({ label, value }: { label: string; value: number }) {
+function Price({
+  label,
+  value,
+  locale,
+  period,
+}: {
+  label: string;
+  value: number;
+  locale: SiteData["locale"];
+  period?: string;
+}) {
   return (
     <div>
       <p className="text-sm text-current/60">{label}</p>
       <p className="mt-1 text-lg font-bold tabular-nums" dir="ltr">
-        <bdi dir="ltr">{formatIqd(value)}</bdi>
+        <bdi dir="ltr">
+          {formatIqd(value, locale)}
+          {period}
+        </bdi>
       </p>
     </div>
   );
@@ -410,6 +422,8 @@ function QuoteCalculator({
               form={form}
               plans={data.plans}
               addons={data.addons}
+              locale={data.locale}
+              whatsappNumber={data.settings?.whatsappNumber ?? ""}
             />
           </div>
         </div>
@@ -443,7 +457,7 @@ function QuoteCalculator({
                     className="shrink-0 font-semibold tabular-nums"
                     dir="ltr"
                   >
-                    {formatIqd(addon.priceIqd)}
+                    {formatIqd(addon.priceIqd, data.locale)}
                   </bdi>
                 </li>
               ))}
@@ -460,7 +474,7 @@ function QuoteCalculator({
               >
                 <span className="font-semibold">{plan.name}</span>
                 <bdi className="font-bold tabular-nums" dir="ltr">
-                  {formatIqd(plan.setupPriceIqd)}
+                  {formatIqd(plan.setupPriceIqd, data.locale)}
                 </bdi>
               </div>
             ))}
@@ -579,7 +593,7 @@ function Faq({
                 <span>{faq.question}</span>
                 <span
                   aria-hidden="true"
-                  className="font-sans text-xl font-normal text-teal-deep"
+                  className="text-xl font-normal text-teal-deep"
                 >
                   +
                 </span>
@@ -654,7 +668,7 @@ function Stats({ content }: { content: Record<string, unknown> }) {
               className="border-t border-ink/20 pt-4"
             >
               <p
-                className="font-sans text-4xl font-bold tracking-[-0.06em] text-teal-deep"
+                className="text-4xl font-bold tracking-[-0.06em] text-teal-deep"
                 dir="ltr"
               >
                 {asText(item.value)}

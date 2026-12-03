@@ -1,4 +1,5 @@
 import type { getPage } from "@/lib/content/get-page";
+import { localizedPagePath, type SiteLocale } from "@/lib/site-locale";
 
 export type SiteData = NonNullable<Awaited<ReturnType<typeof getPage>>>;
 export type SiteSection = SiteData["sections"][number];
@@ -45,10 +46,13 @@ export function westernizeDigits<T>(value: T): T {
   ) as T;
 }
 
-export function formatIqd(value: number): string {
-  return `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(value)} د.ع`;
+export function formatIqd(value: number, locale: SiteLocale = "ar"): string {
+  const amount = new Intl.NumberFormat("en-US", {
+    maximumFractionDigits: 0,
+  }).format(value);
+  return locale === "en" ? `IQD ${amount}` : `${amount} د.ع`;
 }
 
-export function pageHref(slug: string): string {
-  return slug === "home" ? "/" : `/${slug}`;
+export function pageHref(slug: string, locale: SiteLocale = "ar"): string {
+  return localizedPagePath(slug, locale);
 }

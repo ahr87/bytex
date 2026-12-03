@@ -95,6 +95,10 @@ body.menu-locked {
   opacity: 1;
   transform: none;
 }
+.content-deferred {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 900px;
+}
 .stack-icon {
   color: rgba(207, 224, 234, 0.72);
 }
@@ -144,6 +148,10 @@ body.menu-locked {
 }
 .marquee-track {
   animation: marquee 28s linear infinite;
+}
+[data-preferred="true"] {
+  border-color: #19b3a6;
+  color: #5fe0d4;
 }
 .pricing-orbit {
   animation: badge-spin 7s linear infinite;
@@ -238,11 +246,21 @@ body.menu-locked {
 @keyframes menu-link-in {
   from {
     opacity: 0;
-    transform: translateY(24px);
+    transform: translateX(24px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateX(0);
+  }
+}
+@keyframes menu-link-in-ltr {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
   }
 }
 @keyframes hero-word-reveal {
@@ -269,21 +287,24 @@ body.menu-locked {
   }
 }
 @media (max-width: 1023px) {
-  .hero-underline {
-    display: none;
+  .hero-highlight {
+    display: inline;
   }
-  .hero-highlight-word {
+  .hero-highlight .hero-word {
     text-decoration-line: underline;
     text-decoration-color: #19b3a6;
     text-decoration-thickness: 0.08em;
     text-underline-offset: 0.15em;
   }
+  .hero-underline {
+    display: none;
+  }
 }
 @media (max-width: 599px) {
   .hero-badge {
     top: -8%;
-    right: 2%;
-    left: auto;
+    right: auto;
+    left: 2%;
     width: 96px;
     height: 96px;
   }

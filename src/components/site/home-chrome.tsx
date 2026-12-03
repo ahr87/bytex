@@ -2,14 +2,26 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import {
+  localizedPagePath,
+  otherLocale,
+  type SiteLocale,
+} from "@/lib/site-locale";
 import type { SiteData } from "./types";
-import { asRecord, asText } from "./types";
+import { asRecord, asText, pageHref } from "./types";
 
 export function HomeHeader({ data }: { data: SiteData }) {
   const hero = data.homeChrome.find((section) => section.type === "hero");
   const heroContent = asRecord(hero?.content);
   const isHome = data.page.slug === "home";
+  const homePath = localizedPagePath("home", data.locale);
   const navItems = [
     ["why_bytex", "why"],
     ["process_steps", "how"],
@@ -20,7 +32,9 @@ export function HomeHeader({ data }: { data: SiteData }) {
     const section = data.homeChrome.find((item) => item.type === type);
     const content = asRecord(section?.content);
     const label = asText(content.navLabel);
-    return label ? [{ label, href: isHome ? `#${id}` : `/#${id}` }] : [];
+    return label
+      ? [{ label, href: isHome ? `#${id}` : `${homePath}#${id}` }]
+      : [];
   });
   const menuLinks = Array.isArray(heroContent.mobileMenuLinks)
     ? heroContent.mobileMenuLinks
@@ -28,9 +42,17 @@ export function HomeHeader({ data }: { data: SiteData }) {
         .filter((item) => asText(item.text) && asText(item.href))
         .map((item) => {
           const href = asText(item.href);
+          const homePath = localizedPagePath("home", data.locale);
+          const routeSlug = href.replace(/^\/(?:en\/)?/, "").split("/")[0];
           return {
             label: asText(item.text),
-            href: !isHome && href.startsWith("#") ? `/${href}` : href,
+            href: href.startsWith("#")
+              ? isHome
+                ? href
+                : `${homePath}${href}`
+              : href.startsWith("/")
+                ? pageHref(routeSlug || "home", data.locale)
+                : href,
           };
         })
     : [];
@@ -62,6 +84,10 @@ export function HomeHeader({ data }: { data: SiteData }) {
   const instagramHandle = instagramUrl
     ? instagramUrl.match(/instagram\.com\/([^/?#]+)/i)?.[1]
     : undefined;
+
+  useEffect(() => {
+    setDocumentLocale(data.locale);
+  }, [data.locale]);
 
   useEffect(() => {
     if (
@@ -127,7 +153,7 @@ export function HomeHeader({ data }: { data: SiteData }) {
       <header className="relative z-30 mx-auto flex max-w-[1304px] items-center justify-between gap-5 px-5 py-4 sm:px-8 sm:py-5">
         <div className="relative flex shrink-0 items-center gap-3">
           <Link
-            href="/"
+            href={homePath}
             aria-label={data.settings?.siteName ?? data.page.title}
             className="flex items-center gap-3 text-paper no-underline"
           >
@@ -144,7 +170,7 @@ export function HomeHeader({ data }: { data: SiteData }) {
             <button
               type="button"
               onClick={() => setIntroActive(false)}
-              className="intro-skip absolute right-0 top-full z-20 mt-1 whitespace-nowrap rounded-full border border-white/15 bg-[#07131f]/90 px-3 py-1 text-xs text-[#cfe0ea]"
+              className="intro-skip absolute end-0 top-full z-20 mt-1 whitespace-nowrap rounded-full border border-white/15 bg-[#07131f]/90 px-3 py-1 text-xs text-[#cfe0ea]"
             >
               {skipIntroLabel}
             </button>
@@ -165,6 +191,11 @@ export function HomeHeader({ data }: { data: SiteData }) {
           ))}
         </nav>
         <div className="flex shrink-0 items-center gap-3">
+          <LanguageSwitch
+            className="hidden min-h-9 min-w-10 items-center justify-center rounded-full border border-white/15 px-3 text-xs font-bold text-[#cfe0ea] no-underline hover:border-teal hover:text-white min-[900px]:inline-flex"
+            locale={data.locale}
+            slug={data.page.slug}
+          />
           {asText(cta.text) && asText(cta.href) ? (
             <a
               href={whatsappHref(asText(cta.text))}
@@ -199,7 +230,7 @@ export function HomeHeader({ data }: { data: SiteData }) {
         >
           <div
             aria-hidden="true"
-            className="hero-glow glow-drift pointer-events-none absolute -left-32 -top-28 h-80 w-80 rounded-full bg-[radial-gradient(circle,rgba(25,179,166,.35),transparent_66%)]"
+            className="hero-glow glow-drift pointer-events-none absolute -start-32 -top-28 h-80 w-80 rounded-full bg-[radial-gradient(circle,rgba(25,179,166,.35),transparent_66%)]"
           />
           <div className="relative flex items-center justify-between">
             <BrandWordmark name={brandName} className="text-xl" />
@@ -218,8 +249,8 @@ export function HomeHeader({ data }: { data: SiteData }) {
             className="relative flex flex-col gap-1 pt-8"
           >
             <span
-              dir="ltr"
-              className="mb-3 font-brand text-xs font-bold tracking-[.35em] text-teal"
+              dir={data.locale === "en" ? "ltr" : "rtl"}
+              className="mb-3 text-xs font-bold tracking-[.12em] text-teal"
             >
               {asText(heroContent.menuLabel)}
             </span>
@@ -228,7 +259,11 @@ export function HomeHeader({ data }: { data: SiteData }) {
                 key={`${item.href}-${item.label}`}
                 href={item.href}
                 onClick={closeForNavigation}
-                style={{ animationDelay: `${index * 70}ms` }}
+                style={{
+                  animationDelay: `${index * 70}ms`,
+                  animationName:
+                    data.locale === "en" ? "menu-link-in-ltr" : "menu-link-in",
+                }}
                 className="menu-link-in flex min-h-[68px] items-center justify-between border-b border-white/[.08] py-3 text-[clamp(1.8rem,8vw,2.35rem)] font-bold text-white no-underline"
               >
                 <span>{item.label}</span>
@@ -241,13 +276,21 @@ export function HomeHeader({ data }: { data: SiteData }) {
               </a>
             ))}
           </nav>
+          <div className="relative mt-auto flex justify-center">
+            <LanguageSwitch
+              className="inline-flex min-h-10 min-w-12 items-center justify-center rounded-full border border-white/15 px-4 text-xs font-bold text-[#cfe0ea] no-underline"
+              locale={data.locale}
+              slug={data.page.slug}
+              onNavigate={closeForNavigation}
+            />
+          </div>
           {whatsappNumber && mobileCtaText ? (
             <a
               href={whatsappHref(mobileCtaText)}
               onClick={closeForNavigation}
               target="_blank"
               rel="noreferrer"
-              className="relative mt-auto block rounded-2xl bg-teal px-5 py-4 text-center font-bold text-[#04201d] no-underline"
+              className="relative mt-3 block rounded-2xl bg-teal px-5 py-4 text-center font-bold text-[#04201d] no-underline"
             >
               {mobileCtaText}
             </a>
@@ -296,7 +339,7 @@ export function HomeFooter({ data }: { data: SiteData }) {
   return (
     <footer className="mx-auto flex max-w-[1240px] flex-col gap-7 px-6 pb-8 pt-10 text-[#8aa3b5] sm:px-8 sm:pt-12">
       <Link
-        href="/"
+        href={localizedPagePath("home", data.locale)}
         aria-label={data.settings?.siteName ?? data.page.title}
         className="block text-center no-underline"
         dir="ltr"
@@ -317,7 +360,7 @@ export function HomeFooter({ data }: { data: SiteData }) {
             <span key={item.slug} className="inline-flex gap-2">
               {index ? <span aria-hidden="true">·</span> : null}
               <Link
-                href={`/${item.slug}`}
+                href={pageHref(item.slug, data.locale)}
                 className="text-inherit no-underline hover:text-teal"
               >
                 {item.title}
@@ -325,6 +368,11 @@ export function HomeFooter({ data }: { data: SiteData }) {
             </span>
           ))}
         </nav>
+        <LanguageSwitch
+          className="inline-flex min-h-9 min-w-12 items-center justify-center rounded-full border border-white/15 px-3 text-xs font-bold text-[#cfe0ea] no-underline hover:border-teal hover:text-white"
+          locale={data.locale}
+          slug={data.page.slug}
+        />
         {data.settings?.email ? (
           <a
             dir="ltr"
@@ -337,6 +385,72 @@ export function HomeFooter({ data }: { data: SiteData }) {
       </div>
     </footer>
   );
+}
+
+function LanguageSwitch({
+  locale,
+  slug,
+  className,
+  onNavigate,
+}: {
+  locale: SiteLocale;
+  slug: string;
+  className: string;
+  onNavigate?: () => void;
+}) {
+  const targetLocale = otherLocale(locale);
+  const preferredLocale = useSyncExternalStore(
+    subscribePreferredLocale,
+    readPreferredLocale,
+    () => null,
+  );
+
+  const rememberChoice = () => {
+    setDocumentLocale(targetLocale);
+    rememberLocaleChoice(targetLocale);
+    onNavigate?.();
+  };
+
+  return (
+    <Link
+      href={localizedPagePath(slug, targetLocale)}
+      lang={targetLocale}
+      onClick={rememberChoice}
+      data-preferred={preferredLocale === targetLocale ? "true" : undefined}
+      aria-label={`Switch to ${targetLocale === "en" ? "English" : "Arabic"}`}
+      className={className}
+    >
+      {locale === "ar" ? "EN" : "عربي"}
+    </Link>
+  );
+}
+
+function setDocumentLocale(locale: SiteLocale) {
+  const root = document.documentElement;
+  root.lang = locale;
+  root.dir = locale === "en" ? "ltr" : "rtl";
+  const fontVariable = locale === "en" ? "--font-inter" : "--font-arabic";
+  const fontFamily = getComputedStyle(root).getPropertyValue(fontVariable);
+  if (fontFamily) document.body.style.fontFamily = fontFamily;
+}
+
+function rememberLocaleChoice(locale: SiteLocale) {
+  const secure = window.location.protocol === "https:" ? "; Secure" : "";
+  document.cookie = `bytex_locale=${locale}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
+  window.dispatchEvent(new Event("bytex-locale-change"));
+}
+
+function readPreferredLocale(): SiteLocale | null {
+  const saved = document.cookie
+    .split("; ")
+    .find((entry) => entry.startsWith("bytex_locale="))
+    ?.split("=")[1];
+  return saved === "ar" || saved === "en" ? saved : null;
+}
+
+function subscribePreferredLocale(onChange: () => void) {
+  window.addEventListener("bytex-locale-change", onChange);
+  return () => window.removeEventListener("bytex-locale-change", onChange);
 }
 
 function BrandWordmark({

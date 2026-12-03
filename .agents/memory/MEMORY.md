@@ -1,2 +1,3 @@
 - [Next.js builds in Replit](nextjs-replit-builds.md) — use webpack, and clear shared `.next` output before switching from build to dev.
 - [BYTEX number formatting](bytex-number-formatting.md) — all visible numbers use Western digits; Iraqi dinars display as `99,000 د.ع`.
+- [Locale-specific fonts](locale-fonts.md) — set the body font directly per language; Tailwind v4 can resolve `@theme inline` font aliases to the wrong locale.

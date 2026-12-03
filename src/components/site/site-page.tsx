@@ -21,10 +21,7 @@ export function SitePage({ data }: { data: SiteData }) {
     firstSection?.type === "hero" || firstSection?.type === "rich_text";
   return (
     <PageMotion>
-      <div
-        className="site-shell min-h-[100dvh] bg-[#07131f] text-[#e8f1f7]"
-        dir="rtl"
-      >
+      <div className="site-shell min-h-[100dvh] bg-[#07131f] text-[#e8f1f7]">
         <MotionEnhancements />
         <HomeHeader data={displayData} />
         <main aria-label={displayData.page.title}>

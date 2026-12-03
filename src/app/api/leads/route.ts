@@ -6,6 +6,7 @@ import { db } from "@/db/client";
 import { addons, events, leads, plans } from "@/db/schema";
 
 const quoteRequestSchema = z.object({
+  locale: z.enum(["ar", "en"]).default("ar"),
   name: z.string().trim().min(2).max(120),
   businessType: z.string().trim().min(1).max(100),
   phone: z
@@ -13,7 +14,8 @@ const quoteRequestSchema = z.object({
     .trim()
     .min(8)
     .max(24)
-    .regex(/^[0-9٠-٩۰-۹+() -]+$/u),
+    .regex(/^[0-9٠-٩۰-۹+() -]+$/u)
+    .refine(isIraqiMobileNumber),
   productsCount: z.number().int().min(0).max(100_000),
   currentChannel: z.string().trim().min(1).max(100),
   desiredDate: z
@@ -69,6 +71,11 @@ function normalizePhone(phone: string) {
     const code = digit.charCodeAt(0);
     return String(code - (code >= 0x06f0 ? 0x06f0 : 0x0660));
   });
+}
+
+function isIraqiMobileNumber(phone: string) {
+  const normalized = normalizePhone(phone).replace(/[\s()+-]/g, "");
+  return /^(?:964|0)?7[0-9]{9}$/u.test(normalized);
 }
 
 export async function POST(request: Request) {
@@ -137,10 +144,12 @@ export async function POST(request: Request) {
   const notes = input.addons
     .map((selection) => {
       const addon = selectedAddons.find((item) => item.id === selection.id);
-      return addon ? `${addon.name} × ${selection.quantity}` : "";
+      const name =
+        input.locale === "en" && addon?.nameEn ? addon.nameEn : addon?.name;
+      return name ? `${name} × ${selection.quantity}` : "";
     })
     .filter(Boolean)
-    .join("، ");
+    .join(input.locale === "en" ? ", " : "، ");
   const url = new URL(request.url);
   const utm = collectUtm(url);
   const sessionId = randomUUID();
@@ -155,14 +164,14 @@ export async function POST(request: Request) {
       desiredDate: input.desiredDate || null,
       planSlug: plan.slug,
       estimatedTotalIqd,
-      sourcePage: "/contact",
+      sourcePage: input.locale === "en" ? "/en/contact" : "/contact",
       utm,
       notes,
     });
 
     await tx.insert(events).values({
       type: "quote_submit",
-      path: "/contact",
+      path: input.locale === "en" ? "/en/contact" : "/contact",
       referrer: null,
       utm,
       sessionId,

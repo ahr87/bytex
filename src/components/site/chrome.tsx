@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { localizedPagePath } from "@/lib/site-locale";
 import type { SiteData } from "./types";
 import { pageHref } from "./types";
 
@@ -38,9 +39,9 @@ function BrandMark({ inverse = false }: { inverse?: boolean }) {
   );
 }
 
-function wordmark(siteName: string) {
+function wordmark(siteName: string, locale: SiteData["locale"]) {
   const english = siteName.split("|")[0]?.trim() || siteName;
-  const arabic = siteName.split("|")[1]?.trim();
+  const arabic = locale === "ar" ? siteName.split("|")[1]?.trim() : undefined;
   return (
     <span className="flex items-center gap-2" dir="ltr">
       <BrandMark />
@@ -48,10 +49,7 @@ function wordmark(siteName: string) {
         {english}
       </span>
       {arabic ? (
-        <span
-          className="font-sans text-sm font-medium text-teal-deep"
-          dir="rtl"
-        >
+        <span className="text-sm font-medium text-teal-deep" dir="rtl">
           {arabic}
         </span>
       ) : null}
@@ -69,11 +67,11 @@ export function SiteHeader({ data }: { data: SiteData }) {
     <header className="relative z-10 border-b border-ink/10 bg-paper">
       <div className="mx-auto flex w-full max-w-site flex-col gap-4 px-page py-4 lg:flex-row lg:items-center lg:justify-between">
         <Link
-          href="/"
+          href={localizedPagePath("home", data.locale)}
           aria-label={settings?.siteName ?? data.page.title}
           className="flex min-h-11 items-center self-start no-underline"
         >
-          {wordmark(settings?.siteName ?? data.page.title)}
+          {wordmark(settings?.siteName ?? data.page.title, data.locale)}
         </Link>
         <nav
           aria-label={settings?.siteName ?? data.page.title}
@@ -82,7 +80,7 @@ export function SiteHeader({ data }: { data: SiteData }) {
           {mainNavigation.map((item) => (
             <Link
               key={item.slug}
-              href={pageHref(item.slug)}
+              href={pageHref(item.slug, data.locale)}
               aria-current={data.page.slug === item.slug ? "page" : undefined}
               className={`flex min-h-11 shrink-0 items-center whitespace-nowrap ${
                 data.page.slug === item.slug ? "text-ink" : "text-ink/75"
@@ -94,7 +92,7 @@ export function SiteHeader({ data }: { data: SiteData }) {
         </nav>
         {contact && settings?.primaryCtaText ? (
           <Link
-            href={pageHref(contact.slug)}
+            href={pageHref(contact.slug, data.locale)}
             className="inline-flex min-h-11 items-center justify-center self-start rounded-full bg-ink px-5 text-sm font-semibold text-paper no-underline lg:self-auto"
           >
             {settings.primaryCtaText}
@@ -148,7 +146,7 @@ export function SiteFooter({ data }: { data: SiteData }) {
           {data.navigation.map((item) => (
             <Link
               key={item.slug}
-              href={pageHref(item.slug)}
+              href={pageHref(item.slug, data.locale)}
               className="flex min-h-11 items-center text-sm text-paper/75 no-underline"
             >
               {item.title}
@@ -168,7 +166,7 @@ export function SiteWhatsApp({ data }: { data: SiteData }) {
   return (
     <a
       aria-label={message}
-      className="fixed bottom-5 left-5 z-50 inline-flex h-12 w-12 items-center justify-center rounded-full bg-teal text-ink shadow-lg outline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink"
+      className="fixed bottom-5 start-5 z-50 inline-flex h-12 w-12 items-center justify-center rounded-full bg-teal text-ink shadow-lg outline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink"
       href={`https://wa.me/${number}?text=${encodeURIComponent(message)}`}
       rel="noreferrer"
       target="_blank"
