@@ -1,0 +1,646 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { createHmac, randomBytes, randomUUID } from "node:crypto";
+import { readFile, rm, writeFile } from "node:fs/promises";
+import net from "node:net";
+import path from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import pg from "pg";
+
+const { Pool } = pg;
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const migrationScript = "db:migrate";
+const testTimeoutMs = 240_000;
+
+class CookieJar {
+  values = new Map();
+
+  capture(response) {
+    const cookies =
+      typeof response.headers.getSetCookie === "function"
+        ? response.headers.getSetCookie()
+        : [response.headers.get("set-cookie")].filter(Boolean);
+    for (const cookie of cookies) {
+      const [pair, ...attributes] = cookie.split(";");
+      const separator = pair.indexOf("=");
+      if (separator < 1) continue;
+      const name = pair.slice(0, separator).trim();
+      const value = pair.slice(separator + 1).trim();
+      const expired = attributes.some((attribute) =>
+        /^\s*max-age=0\s*$/i.test(attribute),
+      );
+      if (expired || !value) this.values.delete(name);
+      else this.values.set(name, value);
+    }
+  }
+
+  header() {
+    return [...this.values].map(([name, value]) => `${name}=${value}`).join("; ");
+  }
+}
+
+function safeOutput(value) {
+  return String(value).replace(/postgres(?:ql)?:\/\/[^\s]+/gi, "[database URL redacted]");
+}
+
+function runCommand(command, args, env) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(command, args, {
+      cwd: root,
+      env,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    let output = "";
+    child.stdout.on("data", (chunk) => {
+      output = `${output}${chunk}`.slice(-20_000);
+    });
+    child.stderr.on("data", (chunk) => {
+      output = `${output}${chunk}`.slice(-20_000);
+    });
+    child.on("error", reject);
+    child.on("close", (code) => {
+      if (code === 0) resolve(output);
+      else reject(new Error(`${command} exited with ${code}: ${safeOutput(output)}`));
+    });
+  });
+}
+
+function stopChild(child, timeoutMs = 8_000) {
+  return new Promise((resolve) => {
+    if (!child || child.exitCode !== null) return resolve();
+    const timeout = setTimeout(() => {
+      child.kill("SIGKILL");
+    }, timeoutMs);
+    child.once("close", () => {
+      clearTimeout(timeout);
+      resolve();
+    });
+    child.kill("SIGTERM");
+  });
+}
+
+async function findFreePort() {
+  const server = net.createServer();
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const address = server.address();
+  assert.ok(address && typeof address === "object");
+  const port = address.port;
+  await new Promise((resolve, reject) => {
+    server.close((error) => (error ? reject(error) : resolve()));
+  });
+  return port;
+}
+
+function decodeBase32(secret) {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  const clean = secret.toUpperCase().replace(/=+$/u, "");
+  let bits = 0;
+  let value = 0;
+  const bytes = [];
+  for (const character of clean) {
+    const index = alphabet.indexOf(character);
+    if (index < 0) throw new Error("Invalid TOTP secret encoding.");
+    value = (value << 5) | index;
+    bits += 5;
+    if (bits >= 8) {
+      bytes.push((value >>> (bits - 8)) & 0xff);
+      bits -= 8;
+    }
+  }
+  return Buffer.from(bytes);
+}
+
+function codeFromTotpUri(uri) {
+  const secret = new URL(uri).searchParams.get("secret");
+  assert.ok(secret, "TOTP URI did not include a secret.");
+  const key = decodeBase32(secret);
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000)));
+  const digest = createHmac("sha1", key).update(counter).digest();
+  const offset = digest[digest.length - 1] & 0x0f;
+  const binary =
+    ((digest[offset] & 0x7f) << 24) |
+    ((digest[offset + 1] & 0xff) << 16) |
+    ((digest[offset + 2] & 0xff) << 8) |
+    (digest[offset + 3] & 0xff);
+  return String(binary % 1_000_000).padStart(6, "0");
+}
+
+async function waitForServer(child, origin, getLogs) {
+  const deadline = Date.now() + 90_000;
+  let lastError = "";
+  while (Date.now() < deadline) {
+    if (child.exitCode !== null) {
+      throw new Error(`Test server exited early: ${safeOutput(getLogs())}`);
+    }
+    try {
+      const response = await fetch(`${origin}/admin/setup`, {
+        redirect: "manual",
+        signal: AbortSignal.timeout(5_000),
+      });
+      if (response.status === 200) return;
+      lastError = `setup returned ${response.status}`;
+    } catch (error) {
+      lastError = error instanceof Error ? error.message : "fetch failed";
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  throw new Error(
+    `Test server did not become ready (${lastError}): ${safeOutput(getLogs())}`,
+  );
+}
+
+function apiClient(origin, jar) {
+  return async (route, options = {}) => {
+    const headers = new Headers({ origin, ...(options.headers ?? {}) });
+    if (jar.header()) headers.set("cookie", jar.header());
+    let body = options.body;
+    if (
+      body !== undefined &&
+      !(body instanceof FormData) &&
+      typeof body !== "string"
+    ) {
+      body = JSON.stringify(body);
+      headers.set("content-type", "application/json");
+    }
+    const response = await fetch(`${origin}${route}`, {
+      method: options.method ?? "GET",
+      headers,
+      body,
+      redirect: "manual",
+      signal: AbortSignal.timeout(20_000),
+    });
+    jar.capture(response);
+    const text = await response.text();
+    let data = null;
+    try {
+      data = text ? JSON.parse(text) : null;
+    } catch {
+      // Keep non-JSON error pages opaque so no secrets or personal data are emitted.
+    }
+    return { response, data };
+  };
+}
+
+async function enableTotp(api, password) {
+  const enabled = await api("/api/auth/two-factor/enable", {
+    method: "POST",
+    body: { password, method: "totp" },
+  });
+  assert.equal(enabled.response.status, 200, "TOTP enrollment should start.");
+  assert.equal(enabled.data?.method, "totp");
+  assert.ok(Array.isArray(enabled.data?.backupCodes));
+  assert.equal(enabled.data.backupCodes.length, 10);
+  const uri = enabled.data.totpURI;
+  assert.match(uri, /^otpauth:\/\//u);
+
+  const verified = await api("/api/auth/two-factor/verify-totp", {
+    method: "POST",
+    body: { code: codeFromTotpUri(uri) },
+  });
+  assert.equal(verified.response.status, 200, "The generated TOTP should verify.");
+  return uri;
+}
+
+function makeHero(headline, leadText) {
+  return {
+    headline,
+    subline: leadText,
+    primaryCta: { text: "Open", href: "#contact" },
+    secondaryCta: { text: "Details", href: "/details" },
+  };
+}
+
+async function queryPageSection(pool, slug, locale) {
+  const result = await pool.query(
+    `SELECT p.id AS page_id, p.title, p.locale, s.id AS section_id,
+            s.content->>'headline' AS headline
+       FROM pages p
+       JOIN sections s ON s.page_id = p.id
+      WHERE p.slug = $1 AND p.locale = $2
+      ORDER BY s.sort_order, s.id
+      LIMIT 1`,
+    [slug, locale],
+  );
+  return result.rows[0] ?? null;
+}
+
+test(
+  "admin security, media fallback, publishing, and revisions use throwaway accounts",
+  { timeout: testTimeoutMs },
+  async (t) => {
+    assert.notEqual(process.env.NODE_ENV, "production", "Tests refuse production mode.");
+    assert.notEqual(
+      process.env.REPLIT_ENVIRONMENT,
+      "production",
+      "Tests refuse the production Replit environment.",
+    );
+    assert.ok(process.env.DATABASE_URL, "DATABASE_URL is required for this test.");
+
+    const schemaName = `bytex_admin_e2e_${randomUUID().replaceAll("-", "")}`;
+    assert.match(schemaName, /^bytex_admin_e2e_[a-f0-9]+$/u);
+    const basePool = new Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
+    const nextEnvFile = path.join(root, "next-env.d.ts");
+    const originalNextEnv = await readFile(nextEnvFile).catch(() => null);
+    const distDir = ".next-admin-e2e";
+    let databasePool;
+    let testServer;
+    let distCreated = false;
+
+    try {
+      await basePool.query(`CREATE SCHEMA "${schemaName}"`);
+
+      const isolatedUrl = new URL(process.env.DATABASE_URL);
+      isolatedUrl.searchParams.set(
+        "options",
+        `-c search_path=${schemaName},public`,
+      );
+      const databaseUrl = isolatedUrl.toString();
+      databasePool = new Pool({ connectionString: databaseUrl, max: 3 });
+      const schemaCheck = await databasePool.query("SELECT current_schema() AS name");
+      assert.equal(
+        schemaCheck.rows[0]?.name,
+        schemaName,
+        "All test DB connections must resolve to the disposable schema.",
+      );
+
+      const isolatedEnv = { ...process.env, DATABASE_URL: databaseUrl };
+      for (const key of [
+        "OWNER_EMAIL",
+        "ADMIN_SETUP_TOKEN",
+        "SESSION_SECRET",
+        "R2_ACCOUNT_ID",
+        "R2_ACCESS_KEY_ID",
+        "R2_SECRET_ACCESS_KEY",
+        "R2_BUCKET",
+        "R2_PUBLIC_URL",
+      ]) {
+        delete isolatedEnv[key];
+      }
+      await runCommand("npm", ["run", migrationScript], isolatedEnv);
+      await databasePool.query(
+        `INSERT INTO site_settings
+           (id, site_name, whatsapp_number, email, default_seo_title,
+            default_seo_description, primary_cta_text)
+         VALUES (1, 'BYTEX test', '9647700000000', 'test@example.invalid',
+                 'Test title', 'Test description', 'Contact')`,
+      );
+
+      const port = await findFreePort();
+      const origin = `http://127.0.0.1:${port}`;
+      const testOwnerEmail = `owner-${randomUUID()}@example.invalid`;
+      const testEditorEmail = `editor-${randomUUID()}@example.invalid`;
+      const expiredEditorEmail = `expired-${randomUUID()}@example.invalid`;
+      const ownerPassword = `Test-${randomBytes(30).toString("base64url")}`;
+      const editorPassword = `Test-${randomBytes(30).toString("base64url")}`;
+      const setupToken = randomBytes(48).toString("base64url");
+      const testSessionSecret = randomBytes(48).toString("base64url");
+      const childEnv = { ...process.env };
+      for (const key of [
+        "R2_ACCOUNT_ID",
+        "R2_ACCESS_KEY_ID",
+        "R2_SECRET_ACCESS_KEY",
+        "R2_BUCKET",
+        "R2_PUBLIC_URL",
+      ]) {
+        delete childEnv[key];
+      }
+      Object.assign(childEnv, {
+        DATABASE_URL: databaseUrl,
+        NODE_ENV: "development",
+        NEXT_DIST_DIR: distDir,
+        NEXT_PUBLIC_SITE_URL: origin,
+        PORT: String(port),
+        SESSION_SECRET: testSessionSecret,
+        OWNER_EMAIL: testOwnerEmail,
+        ADMIN_SETUP_TOKEN: setupToken,
+      });
+      delete childEnv.REPLIT_DEV_DOMAIN;
+      let serverOutput = "";
+      distCreated = true;
+      testServer = spawn(
+        process.execPath,
+        [
+          path.join(root, "node_modules/next/dist/bin/next"),
+          "dev",
+          "--webpack",
+          "--hostname",
+          "127.0.0.1",
+          "--port",
+          String(port),
+        ],
+        { cwd: root, env: childEnv, stdio: ["ignore", "pipe", "pipe"] },
+      );
+      testServer.stdout.on("data", (chunk) => {
+        serverOutput = `${serverOutput}${chunk}`.slice(-20_000);
+      });
+      testServer.stderr.on("data", (chunk) => {
+        serverOutput = `${serverOutput}${chunk}`.slice(-20_000);
+      });
+      await waitForServer(testServer, origin, () => serverOutput);
+
+      const ownerJar = new CookieJar();
+      const ownerApi = apiClient(origin, ownerJar);
+
+      await t.test("first-owner setup closes after one account and enforces TOTP", async () => {
+        const initialSetup = await fetch(`${origin}/admin/setup`, {
+          redirect: "manual",
+        });
+        assert.equal(initialSetup.status, 200);
+
+        const created = await ownerApi("/api/auth/sign-up/email", {
+          method: "POST",
+          headers: { "x-bytex-setup-token": setupToken },
+          body: {
+            email: testOwnerEmail,
+            name: "Disposable Test Owner",
+            password: ownerPassword,
+          },
+        });
+        assert.equal(created.response.status, 200);
+
+        const beforeTotp = await ownerApi("/api/admin/users");
+        assert.equal(beforeTotp.response.status, 403);
+        assert.equal(beforeTotp.data?.code, "two_factor_required");
+
+        const ownerTotpUri = await enableTotp(ownerApi, ownerPassword);
+        const ownerAccess = await ownerApi("/api/admin/users");
+        assert.equal(ownerAccess.response.status, 200);
+
+        const setupAfter = await fetch(`${origin}/admin/setup`, {
+          redirect: "manual",
+        });
+        assert.equal(setupAfter.status, 404);
+        const secondOwnerAttempt = await apiClient(origin, new CookieJar())(
+          "/api/auth/sign-up/email",
+          {
+            method: "POST",
+            headers: { "x-bytex-setup-token": setupToken },
+            body: {
+              email: testOwnerEmail,
+              name: "Second Owner Attempt",
+              password: ownerPassword,
+            },
+          },
+        );
+        assert.equal(secondOwnerAttempt.response.status, 404);
+
+        const loginJar = new CookieJar();
+        const loginApi = apiClient(origin, loginJar);
+        const signIn = await loginApi("/api/auth/sign-in/email", {
+          method: "POST",
+          body: { email: testOwnerEmail, password: ownerPassword },
+        });
+        assert.equal(signIn.response.status, 200);
+        assert.equal(signIn.data?.twoFactorRedirect, true);
+        const blockedUntilCode = await loginApi("/api/admin/users");
+        assert.ok([401, 403].includes(blockedUntilCode.response.status));
+        const loginVerified = await loginApi("/api/auth/two-factor/verify-totp", {
+          method: "POST",
+          body: { code: codeFromTotpUri(ownerTotpUri) },
+        });
+        assert.equal(loginVerified.response.status, 200);
+        const unlocked = await loginApi("/api/admin/users");
+        assert.equal(unlocked.response.status, 200);
+      });
+
+      await t.test("manual invite is single-use, expires, and editors stay restricted", async () => {
+        const createdInvite = await ownerApi("/api/admin/invites", {
+          method: "POST",
+          body: { email: testEditorEmail },
+        });
+        assert.equal(createdInvite.response.status, 200);
+        const inviteToken = new URL(
+          createdInvite.data.invite.link,
+          origin,
+        ).hash.slice(1);
+        assert.ok(inviteToken);
+        const expiry = await databasePool.query(
+          "SELECT created_at, expires_at FROM admin_invites WHERE id = $1",
+          [createdInvite.data.invite.id],
+        );
+        const lifetime =
+          new Date(expiry.rows[0].expires_at).getTime() -
+          new Date(expiry.rows[0].created_at).getTime();
+        assert.ok(Math.abs(lifetime - 48 * 60 * 60 * 1000) < 2_000);
+
+        const editorJar = new CookieJar();
+        const editorApi = apiClient(origin, editorJar);
+        const editorSignup = await editorApi("/api/auth/sign-up/email", {
+          method: "POST",
+          headers: { "x-bytex-invite-token": inviteToken },
+          body: {
+            email: testEditorEmail,
+            name: "Disposable Test Editor",
+            password: editorPassword,
+          },
+        });
+        assert.equal(editorSignup.response.status, 200);
+        const editorBeforeTotp = await editorApi("/api/admin/pages");
+        assert.equal(editorBeforeTotp.response.status, 403);
+        assert.equal(editorBeforeTotp.data?.code, "two_factor_required");
+        await enableTotp(editorApi, editorPassword);
+
+        const usersAccess = await editorApi("/api/admin/users");
+        const settingsAccess = await editorApi("/api/admin/settings");
+        const pageAccess = await editorApi("/api/admin/pages");
+        assert.equal(usersAccess.response.status, 403);
+        assert.equal(settingsAccess.response.status, 403);
+        assert.equal(pageAccess.response.status, 200);
+
+        const replay = await apiClient(origin, new CookieJar())(
+          "/api/auth/sign-up/email",
+          {
+            method: "POST",
+            headers: { "x-bytex-invite-token": inviteToken },
+            body: {
+              email: testEditorEmail,
+              name: "Invite Replay",
+              password: `Test-${randomBytes(24).toString("base64url")}`,
+            },
+          },
+        );
+        assert.equal(replay.response.status, 404);
+
+        const expiredInvite = await ownerApi("/api/admin/invites", {
+          method: "POST",
+          body: { email: expiredEditorEmail },
+        });
+        assert.equal(expiredInvite.response.status, 200);
+        const expiredToken = new URL(expiredInvite.data.invite.link, origin).hash.slice(1);
+        await databasePool.query(
+          "UPDATE admin_invites SET expires_at = NOW() - INTERVAL '1 minute' WHERE id = $1",
+          [expiredInvite.data.invite.id],
+        );
+        const expiredSignup = await apiClient(origin, new CookieJar())(
+          "/api/auth/sign-up/email",
+          {
+            method: "POST",
+            headers: { "x-bytex-invite-token": expiredToken },
+            body: {
+              email: expiredEditorEmail,
+              name: "Expired Invite",
+              password: `Test-${randomBytes(24).toString("base64url")}`,
+            },
+          },
+        );
+        assert.equal(expiredSignup.response.status, 404);
+
+        const mediaResponse = await editorApi("/api/admin/media");
+        assert.equal(mediaResponse.response.status, 200);
+        assert.equal(mediaResponse.data?.r2Configured, false);
+        assert.ok(
+          mediaResponse.data?.assets.some(
+            (asset) => asset.url === "/brand/3d/hero-phone.webp",
+          ),
+        );
+        const uploadUnavailable = await editorApi("/api/admin/media", {
+          method: "POST",
+          body: {},
+        });
+        assert.equal(uploadUnavailable.response.status, 503);
+        assert.equal(uploadUnavailable.data?.code, "r2_unavailable");
+      });
+
+      await t.test("page drafts publish only their locale and revisions restore", async () => {
+        const ownerApi = apiClient(origin, ownerJar);
+        const slug = "phase3-admin-e2e";
+        const arabicCreated = await ownerApi("/api/admin/pages", {
+          method: "POST",
+          body: { slug, title: "Arabic baseline", locale: "ar" },
+        });
+        const englishCreated = await ownerApi("/api/admin/pages", {
+          method: "POST",
+          body: { slug, title: "English baseline", locale: "en" },
+        });
+        assert.equal(arabicCreated.response.status, 201);
+        assert.equal(englishCreated.response.status, 201);
+        const arabicId = arabicCreated.data.id;
+        const englishId = englishCreated.data.id;
+        const sectionPayload = (headline, subline) => ({
+          id: null,
+          type: "hero",
+          sortOrder: 0,
+          visible: true,
+          deleted: false,
+          content: makeHero(headline, subline),
+        });
+
+        const baselineArabic = {
+          slug,
+          title: "Arabic baseline",
+          seoTitle: null,
+          seoDescription: null,
+          ogImageUrl: null,
+          sections: [sectionPayload("Arabic before", "Arabic description")],
+        };
+        const baselineEnglish = {
+          slug,
+          title: "English baseline",
+          seoTitle: null,
+          seoDescription: null,
+          ogImageUrl: null,
+          sections: [sectionPayload("English remains", "English description")],
+        };
+        for (const [id, draft] of [
+          [arabicId, baselineArabic],
+          [englishId, baselineEnglish],
+        ]) {
+          const saved = await ownerApi(`/api/admin/pages/${id}`, {
+            method: "PUT",
+            body: draft,
+          });
+          assert.equal(saved.response.status, 200);
+          const published = await ownerApi(`/api/admin/pages/${id}/publish`, {
+            method: "POST",
+            body: { action: "publish" },
+          });
+          assert.equal(published.response.status, 200);
+        }
+
+        const arabicLive = await queryPageSection(databasePool, slug, "ar");
+        const englishLive = await queryPageSection(databasePool, slug, "en");
+        assert.equal(arabicLive?.headline, "Arabic before");
+        assert.equal(englishLive?.headline, "English remains");
+
+        const arabicPage = await ownerApi(`/api/admin/pages/${arabicId}`);
+        const changedArabic = structuredClone(arabicPage.data.draft);
+        changedArabic.sections[0].content.headline = "Arabic published later";
+        const savedArabic = await ownerApi(`/api/admin/pages/${arabicId}`, {
+          method: "PUT",
+          body: changedArabic,
+        });
+        assert.equal(savedArabic.response.status, 200);
+        assert.equal(
+          (await queryPageSection(databasePool, slug, "ar"))?.headline,
+          "Arabic before",
+          "Saving a draft must not touch live content.",
+        );
+        assert.equal(
+          (await queryPageSection(databasePool, slug, "en"))?.headline,
+          "English remains",
+          "Draft changes must not affect the other locale.",
+        );
+
+        const publishedArabic = await ownerApi(
+          `/api/admin/pages/${arabicId}/publish`,
+          { method: "POST", body: { action: "publish" } },
+        );
+        assert.equal(publishedArabic.response.status, 200);
+        const changedLive = await queryPageSection(databasePool, slug, "ar");
+        const untouchedEnglish = await queryPageSection(databasePool, slug, "en");
+        assert.equal(changedLive?.headline, "Arabic published later");
+        assert.equal(untouchedEnglish?.headline, "English remains");
+
+        const revisionsResponse = await ownerApi(
+          `/api/admin/sections/${changedLive.section_id}/revisions`,
+        );
+        assert.equal(revisionsResponse.response.status, 200);
+        const revision = revisionsResponse.data.revisions.find(
+          (item) => item.snapshot?.content?.headline === "Arabic before",
+        );
+        assert.ok(revision, "The prior section state should be retained as a revision.");
+
+        const restoredDraft = await ownerApi(
+          `/api/admin/sections/${changedLive.section_id}/restore`,
+          {
+            method: "POST",
+            body: { revisionId: revision.id },
+          },
+        );
+        assert.equal(restoredDraft.response.status, 200);
+        assert.equal(
+          (await queryPageSection(databasePool, slug, "ar"))?.headline,
+          "Arabic published later",
+          "Restoring a revision should update the draft, not live content.",
+        );
+        const publishRestored = await ownerApi(
+          `/api/admin/pages/${arabicId}/publish`,
+          { method: "POST", body: { action: "publish" } },
+        );
+        assert.equal(publishRestored.response.status, 200);
+        assert.equal(
+          (await queryPageSection(databasePool, slug, "ar"))?.headline,
+          "Arabic before",
+        );
+        assert.equal(
+          (await queryPageSection(databasePool, slug, "en"))?.headline,
+          "English remains",
+        );
+      });
+    } finally {
+      await stopChild(testServer);
+      await databasePool?.end().catch(() => undefined);
+      await basePool
+        .query(`DROP SCHEMA IF EXISTS "${schemaName}" CASCADE`)
+        .catch(() => undefined);
+      await basePool.end().catch(() => undefined);
+      if (distCreated) await rm(path.join(root, distDir), { recursive: true, force: true });
+      if (originalNextEnv) await writeFile(nextEnvFile, originalNextEnv);
+    }
+  },
+);

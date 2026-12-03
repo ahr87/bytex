@@ -20,6 +20,7 @@ export default async function AdminPanelLayout({
           <Link href="/admin">الرئيسية</Link>
           <Link href="/admin/pages">الصفحات</Link>
           <Link href="/admin/catalog/plans">الباقات والمحتوى</Link>
+          <Link href="/admin/media">مكتبة الصور</Link>
           <Link href="/admin/leads">الطلبات</Link>
           {identity.role === "owner" ? (
             <>

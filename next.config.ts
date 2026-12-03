@@ -20,6 +20,7 @@ if (r2PublicUrl) {
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  distDir: process.env.NEXT_DIST_DIR ?? ".next",
   images: { remotePatterns },
   allowedDevOrigins: [
     process.env.REPLIT_DEV_DOMAIN ?? "*.replit.dev",
