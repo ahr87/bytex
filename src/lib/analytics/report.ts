@@ -60,7 +60,9 @@ function dayInBaghdad(date: Date) {
     month: "2-digit",
     day: "2-digit",
   }).formatToParts(date);
-  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  const values = Object.fromEntries(
+    parts.map((part) => [part.type, part.value]),
+  );
   return `${values.year}-${values.month}-${values.day}`;
 }
 
@@ -91,10 +93,7 @@ function metricForToday(
   };
   const visitorSets = new Map<string, Set<string>>();
 
-  const increment = (
-    metric: AnalyticsMetric,
-    eventType: string,
-  ) => {
+  const increment = (metric: AnalyticsMetric, eventType: string) => {
     if (eventType === "page_view") metric.pageViews += 1;
     if (eventType === "whatsapp_click") metric.whatsappClicks += 1;
     if (eventType === "quote_calculator_used") metric.calculatorUses += 1;
@@ -113,7 +112,8 @@ function metricForToday(
 
   for (const row of rows) {
     const visitor = row.visitorHash ?? row.sessionId;
-    const source = row.utmSource?.trim() || getReferrerHost(row.referrer) || "direct";
+    const source =
+      row.utmSource?.trim() || getReferrerHost(row.referrer) || "direct";
     const rowDimensions: Array<[string, string]> = [
       ["source", source],
       ["page", row.path],
@@ -145,16 +145,14 @@ function metricForToday(
     }
   }
   total.visitors = visitorSets.get("total:visitors")?.size ?? 0;
-  total.whatsappVisitors =
-    visitorSets.get("total:whatsappVisitors")?.size ?? 0;
+  total.whatsappVisitors = visitorSets.get("total:whatsappVisitors")?.size ?? 0;
   total.calculatorVisitors =
     visitorSets.get("total:calculatorVisitors")?.size ?? 0;
   total.quoteVisitors = visitorSets.get("total:quoteVisitors")?.size ?? 0;
   for (const [type, map] of Object.entries(dimensions)) {
     for (const [key, metric] of map) {
       const prefix = `${type}:${key}`;
-      metric.visitors =
-        visitorSets.get(`${prefix}:visitors`)?.size ?? 0;
+      metric.visitors = visitorSets.get(`${prefix}:visitors`)?.size ?? 0;
       metric.whatsappVisitors =
         visitorSets.get(`${prefix}:whatsappVisitors`)?.size ?? 0;
       metric.calculatorVisitors =
@@ -166,7 +164,9 @@ function metricForToday(
   return { total, dimensions };
 }
 
-function metricFromDailyRow(row: typeof dailyStats.$inferSelect): AnalyticsMetric {
+function metricFromDailyRow(
+  row: typeof dailyStats.$inferSelect,
+): AnalyticsMetric {
   return {
     visitors: row.visitors,
     whatsappVisitors: row.whatsappVisitors,
@@ -188,7 +188,9 @@ function topDimensions(map: DimensionMap, limit = 8) {
     .slice(0, limit);
 }
 
-export async function getAnalyticsReport(days: 7 | 30 | 90): Promise<AnalyticsReport> {
+export async function getAnalyticsReport(
+  days: 7 | 30 | 90,
+): Promise<AnalyticsReport> {
   const today = dayInBaghdad(new Date());
   const startDate = shiftDay(today, -(days - 1));
   const todayStart = new Date(`${today}T00:00:00+03:00`);
@@ -196,12 +198,7 @@ export async function getAnalyticsReport(days: 7 | 30 | 90): Promise<AnalyticsRe
     db
       .select()
       .from(dailyStats)
-      .where(
-        and(
-          gte(dailyStats.day, startDate),
-          lt(dailyStats.day, today),
-        ),
-      )
+      .where(and(gte(dailyStats.day, startDate), lt(dailyStats.day, today)))
       .orderBy(asc(dailyStats.day)),
     db
       .select({

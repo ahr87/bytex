@@ -112,7 +112,9 @@ function sendBeaconEvent(payload: {
     ...payload,
     utmSource: new URLSearchParams(window.location.search).get("utm_source"),
     utmMedium: new URLSearchParams(window.location.search).get("utm_medium"),
-    utmCampaign: new URLSearchParams(window.location.search).get("utm_campaign"),
+    utmCampaign: new URLSearchParams(window.location.search).get(
+      "utm_campaign",
+    ),
   });
   const blob = new Blob([body], { type: "application/json" });
   try {
@@ -131,15 +133,20 @@ function sendBeaconEvent(payload: {
 
 function createEventId() {
   if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
-  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/gu, (character) => {
-    const random = Math.floor(Math.random() * 16);
-    return (character === "x" ? random : (random & 0x3) | 0x8).toString(16);
-  });
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(
+    /[xy]/gu,
+    (character) => {
+      const random = Math.floor(Math.random() * 16);
+      return (character === "x" ? random : (random & 0x3) | 0x8).toString(16);
+    },
+  );
 }
 
 export function dispatchPublicAnalyticsEvent(detail: TrackDetail) {
   if (typeof window === "undefined") return;
-  window.dispatchEvent(new CustomEvent<TrackDetail>(analyticsEventName, { detail }));
+  window.dispatchEvent(
+    new CustomEvent<TrackDetail>(analyticsEventName, { detail }),
+  );
 }
 
 export default function PublicAnalytics({
@@ -343,9 +350,7 @@ export default function PublicAnalytics({
     >
       <div className="min-w-0 flex-1 text-sm leading-6">
         <p className="m-0 font-semibold">
-          {english
-            ? "Your privacy choices"
-            : "خيارات الخصوصية"}
+          {english ? "Your privacy choices" : "خيارات الخصوصية"}
         </p>
         <p className="mb-1 mt-1 text-[#c1d0da]">
           {english

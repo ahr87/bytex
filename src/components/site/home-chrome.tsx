@@ -389,7 +389,9 @@ export function HomeFooter({ data }: { data: SiteData }) {
             }
             className="border-0 bg-transparent p-0 text-inherit underline underline-offset-4 hover:text-teal"
           >
-            {data.locale === "en" ? "Cookie settings" : "إعدادات ملفات الارتباط"}
+            {data.locale === "en"
+              ? "Cookie settings"
+              : "إعدادات ملفات الارتباط"}
           </button>
         ) : null}
         {data.settings?.email ? (

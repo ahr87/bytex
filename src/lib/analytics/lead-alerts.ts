@@ -62,7 +62,10 @@ export function escapeHtml(value: string) {
 }
 
 function safeSubjectValue(value: string) {
-  return value.replace(/[\r\n\u0000-\u001f\u007f]+/gu, " ").trim().slice(0, 120);
+  return value
+    .replace(/[\r\n\u0000-\u001f\u007f]+/gu, " ")
+    .trim()
+    .slice(0, 120);
 }
 
 function formatSubmittedAt(value: Date) {

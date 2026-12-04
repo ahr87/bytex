@@ -49,7 +49,8 @@ export async function GET(request: Request) {
     .from(siteSettings)
     .where(eq(siteSettings.id, 1))
     .limit(1);
-  if (!settings) return jsonError(404, "not_configured", "Site settings are missing.");
+  if (!settings)
+    return jsonError(404, "not_configured", "Site settings are missing.");
   return Response.json({ settings });
 }
 
@@ -60,9 +61,15 @@ export async function PUT(request: Request) {
     return jsonError(403, "invalid_origin", "Request origin is not allowed.");
   }
 
-  const parsed = settingsSchema.safeParse(await request.json().catch(() => null));
+  const parsed = settingsSchema.safeParse(
+    await request.json().catch(() => null),
+  );
   if (!parsed.success) {
-    return jsonError(400, "invalid_settings", "Review the site settings and try again.");
+    return jsonError(
+      400,
+      "invalid_settings",
+      "Review the site settings and try again.",
+    );
   }
 
   const after = await db.transaction(async (tx) => {

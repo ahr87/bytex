@@ -118,11 +118,7 @@ function HomeSectionView({
   }
   if (!body) return null;
   return (
-    <div
-      id={id}
-      className="scroll-mt-6"
-      data-analytics-section-id={section.id}
-    >
+    <div id={id} className="scroll-mt-6" data-analytics-section-id={section.id}>
       {reveal(body)}
     </div>
   );

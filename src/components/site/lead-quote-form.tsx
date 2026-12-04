@@ -99,9 +99,15 @@ export function LeadQuoteForm({
           addons: selectedAddons,
           website: String(formData.get("website") ?? ""),
           formStartedAt: formStartedAt.current || Date.now(),
-          utmSource: new URLSearchParams(window.location.search).get("utm_source"),
-          utmMedium: new URLSearchParams(window.location.search).get("utm_medium"),
-          utmCampaign: new URLSearchParams(window.location.search).get("utm_campaign"),
+          utmSource: new URLSearchParams(window.location.search).get(
+            "utm_source",
+          ),
+          utmMedium: new URLSearchParams(window.location.search).get(
+            "utm_medium",
+          ),
+          utmCampaign: new URLSearchParams(window.location.search).get(
+            "utm_campaign",
+          ),
         }),
       });
       const result: {

@@ -149,8 +149,7 @@ export async function recordAnalyticsEvent(input: {
   sectionId?: number | null;
   context?: AnalyticsRequestContext;
 }) {
-  const context =
-    input.context ?? getAnalyticsRequestContext(input.request);
+  const context = input.context ?? getAnalyticsRequestContext(input.request);
   const utm = {
     ...(context.utmSource ? { utm_source: context.utmSource } : {}),
     ...(context.utmMedium ? { utm_medium: context.utmMedium } : {}),
@@ -214,7 +213,10 @@ export async function consumeRequestRateLimit(input: {
 
   return {
     allowed: (row?.requestCount ?? input.limit + 1) <= input.limit,
-    remaining: Math.max(0, input.limit - (row?.requestCount ?? input.limit + 1)),
+    remaining: Math.max(
+      0,
+      input.limit - (row?.requestCount ?? input.limit + 1),
+    ),
   };
 }
 

@@ -761,7 +761,8 @@ test(
           const before = beforeResponse.data.report;
           const anonymousApi = apiClient(origin, new CookieJar());
           const analyticsHeaders = {
-            "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)",
+            "user-agent":
+              "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)",
             "x-forwarded-for": "198.51.100.42",
             referer: `${origin}/en`,
           };
@@ -930,19 +931,34 @@ test(
           assert.equal(afterResponse.response.status, 200);
           const after = afterResponse.data.report;
           assert.equal(after.totals.pageViews, before.totals.pageViews + 1);
-          assert.equal(after.totals.whatsappClicks, before.totals.whatsappClicks + 1);
-          assert.equal(after.totals.calculatorUses, before.totals.calculatorUses + 1);
+          assert.equal(
+            after.totals.whatsappClicks,
+            before.totals.whatsappClicks + 1,
+          );
+          assert.equal(
+            after.totals.calculatorUses,
+            before.totals.calculatorUses + 1,
+          );
           assert.equal(after.totals.ctaClicks, before.totals.ctaClicks + 1);
-          assert.equal(after.totals.quoteSubmissions, before.totals.quoteSubmissions + 1);
+          assert.equal(
+            after.totals.quoteSubmissions,
+            before.totals.quoteSubmissions + 1,
+          );
 
-          const csvResponse = await testFetch(`${origin}/api/admin/leads/export`, {
-            headers: new Headers({
-              origin,
-              cookie: ownerJar.header(),
-            }),
-          });
+          const csvResponse = await testFetch(
+            `${origin}/api/admin/leads/export`,
+            {
+              headers: new Headers({
+                origin,
+                cookie: ownerJar.header(),
+              }),
+            },
+          );
           assert.equal(csvResponse.status, 200);
-          assert.match(csvResponse.headers.get("content-type") ?? "", /text\/csv/u);
+          assert.match(
+            csvResponse.headers.get("content-type") ?? "",
+            /text\/csv/u,
+          );
           const csv = await csvResponse.text();
           assert.ok(csv.startsWith("\uFEFF"));
           assert.ok(csv.includes("Disposable Analytics Lead"));
@@ -981,14 +997,25 @@ test(
             });
             const noPixelPage = await noPixelContext.newPage();
             const noPixelRequests = [];
-            await noPixelPage.route("https://connect.facebook.net/**", async (route) => {
-              noPixelRequests.push(route.request().url());
-              await route.fulfill({ status: 200, body: "" });
-            });
+            await noPixelPage.route(
+              "https://connect.facebook.net/**",
+              async (route) => {
+                noPixelRequests.push(route.request().url());
+                await route.fulfill({ status: 200, body: "" });
+              },
+            );
             await noPixelPage.goto(origin, { waitUntil: "domcontentloaded" });
             await noPixelPage.waitForLoadState("networkidle");
-            assert.equal(await noPixelPage.locator('[aria-label="إعدادات ملفات الارتباط"]').count(), 0);
-            assert.equal(await noPixelPage.locator("#bytex-meta-pixel").count(), 0);
+            assert.equal(
+              await noPixelPage
+                .locator('[aria-label="إعدادات ملفات الارتباط"]')
+                .count(),
+              0,
+            );
+            assert.equal(
+              await noPixelPage.locator("#bytex-meta-pixel").count(),
+              0,
+            );
             assert.equal(noPixelRequests.length, 0);
             await noPixelContext.close();
 
@@ -999,20 +1026,35 @@ test(
             });
             const rejectPage = await rejectContext.newPage();
             const rejectedRequests = [];
-            await rejectPage.route("https://connect.facebook.net/**", async (route) => {
-              rejectedRequests.push(route.request().url());
-              await route.fulfill({ status: 200, body: "" });
-            });
+            await rejectPage.route(
+              "https://connect.facebook.net/**",
+              async (route) => {
+                rejectedRequests.push(route.request().url());
+                await route.fulfill({ status: 200, body: "" });
+              },
+            );
             await rejectPage.goto(origin, { waitUntil: "domcontentloaded" });
             await rejectPage.getByRole("button", { name: "رفض" }).waitFor();
             assert.equal(rejectedRequests.length, 0);
-            assert.equal(await rejectPage.locator("#bytex-meta-pixel").count(), 0);
+            assert.equal(
+              await rejectPage.locator("#bytex-meta-pixel").count(),
+              0,
+            );
             await rejectPage.getByRole("button", { name: "رفض" }).click();
             await rejectPage.reload({ waitUntil: "domcontentloaded" });
             await rejectPage.waitForLoadState("networkidle");
-            assert.equal(await rejectPage.getByRole("button", { name: "رفض" }).count(), 0);
-            assert.match(await rejectPage.evaluate(() => document.cookie), /bytex_marketing_consent=rejected/u);
-            assert.equal(await rejectPage.locator("#bytex-meta-pixel").count(), 0);
+            assert.equal(
+              await rejectPage.getByRole("button", { name: "رفض" }).count(),
+              0,
+            );
+            assert.match(
+              await rejectPage.evaluate(() => document.cookie),
+              /bytex_marketing_consent=rejected/u,
+            );
+            assert.equal(
+              await rejectPage.locator("#bytex-meta-pixel").count(),
+              0,
+            );
             assert.equal(rejectedRequests.length, 0);
             await rejectContext.close();
 
@@ -1022,20 +1064,28 @@ test(
             });
             const acceptPage = await acceptContext.newPage();
             const pixelRequests = [];
-            await acceptPage.route("https://connect.facebook.net/**", async (route) => {
-              pixelRequests.push(route.request().url());
-              await route.fulfill({
-                status: 200,
-                contentType: "application/javascript",
-                body: "window.__bytexPixelStubLoaded = true;",
-              });
-            });
-            await acceptPage.route("https://www.facebook.com/**", (route) => route.abort());
+            await acceptPage.route(
+              "https://connect.facebook.net/**",
+              async (route) => {
+                pixelRequests.push(route.request().url());
+                await route.fulfill({
+                  status: 200,
+                  contentType: "application/javascript",
+                  body: "window.__bytexPixelStubLoaded = true;",
+                });
+              },
+            );
+            await acceptPage.route("https://www.facebook.com/**", (route) =>
+              route.abort(),
+            );
             await acceptPage.goto(origin, { waitUntil: "domcontentloaded" });
             await acceptPage.getByRole("button", { name: "قبول" }).waitFor();
             assert.equal(pixelRequests.length, 0);
             const pixelRequest = acceptPage.waitForRequest(
-              (request) => request.url().includes("connect.facebook.net/en_US/fbevents.js"),
+              (request) =>
+                request
+                  .url()
+                  .includes("connect.facebook.net/en_US/fbevents.js"),
               { timeout: 15_000 },
             );
             await acceptPage.getByRole("button", { name: "قبول" }).click();
@@ -1044,14 +1094,20 @@ test(
               () => document.querySelector("#bytex-meta-pixel") !== null,
             );
             assert.equal(pixelRequests.length, 1);
-            assert.match(await acceptPage.evaluate(() => document.cookie), /bytex_marketing_consent=accepted/u);
+            assert.match(
+              await acceptPage.evaluate(() => document.cookie),
+              /bytex_marketing_consent=accepted/u,
+            );
             const adminNavigation = acceptPage.locator(
               '[data-testid="admin-e2e-pages-navigation"]',
             );
             await adminNavigation.evaluate((element) => element.click());
-            await acceptPage.waitForURL((url) => url.pathname.startsWith("/admin/"), {
-              timeout: 30_000,
-            });
+            await acceptPage.waitForURL(
+              (url) => url.pathname.startsWith("/admin/"),
+              {
+                timeout: 30_000,
+              },
+            );
             await acceptPage.waitForTimeout(100);
             assert.equal(
               await acceptPage.locator("#bytex-meta-pixel").count(),
@@ -1106,7 +1162,9 @@ test(
 
           const usersAccess = await editorApi("/api/admin/users");
           const settingsAccess = await editorApi("/api/admin/settings");
-          const analyticsAccess = await editorApi("/api/admin/analytics?days=7");
+          const analyticsAccess = await editorApi(
+            "/api/admin/analytics?days=7",
+          );
           const exportAccess = await editorApi("/api/admin/leads/export");
           const pageAccess = await editorApi("/api/admin/pages");
           assert.equal(usersAccess.response.status, 403);

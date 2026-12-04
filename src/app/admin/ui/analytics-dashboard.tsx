@@ -50,7 +50,11 @@ function Chart({ report }: { report: AnalyticsReport }) {
   );
 
   return (
-    <div className="w-full overflow-hidden" role="img" aria-label="Daily visitors and page views">
+    <div
+      className="w-full overflow-hidden"
+      role="img"
+      aria-label="Daily visitors and page views"
+    >
       <svg
         aria-hidden="true"
         className="h-auto w-full"
@@ -154,9 +158,15 @@ function DimensionTable({
           <table className="w-full min-w-[300px] text-sm">
             <thead>
               <tr className="text-start text-paper/55">
-                <th className="pb-2 pe-3 text-start font-medium">المصدر / Source</th>
-                <th className="pb-2 px-2 text-end font-medium">زوار / Visitors</th>
-                <th className="pb-2 ps-2 text-end font-medium">مشاهدات / Views</th>
+                <th className="pb-2 pe-3 text-start font-medium">
+                  المصدر / Source
+                </th>
+                <th className="pb-2 px-2 text-end font-medium">
+                  زوار / Visitors
+                </th>
+                <th className="pb-2 ps-2 text-end font-medium">
+                  مشاهدات / Views
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -318,7 +328,8 @@ export default function AnalyticsDashboard({
         <h2>مسار التحويل / Conversion funnel</h2>
         <p className="admin-muted mt-1">
           مجاميع الزوار المميزين يوميًا، وليست أشخاصًا فريدين عبر كامل الفترة.
-          Daily unique visitor counts summed across days, not deduplicated people over the whole range.
+          Daily unique visitor counts summed across days, not deduplicated
+          people over the whole range.
         </p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {[
@@ -340,8 +351,14 @@ export default function AnalyticsDashboard({
         </div>
       </section>
       <div className="grid gap-5 xl:grid-cols-2">
-        <DimensionTable title="مصادر الزيارة / Traffic sources" rows={report.sources} />
-        <DimensionTable title="أكثر الصفحات / Top pages" rows={report.topPages} />
+        <DimensionTable
+          title="مصادر الزيارة / Traffic sources"
+          rows={report.sources}
+        />
+        <DimensionTable
+          title="أكثر الصفحات / Top pages"
+          rows={report.topPages}
+        />
       </div>
       <div className="grid gap-5 xl:grid-cols-2">
         <DimensionTable title="الأجهزة / Devices" rows={report.devices} />

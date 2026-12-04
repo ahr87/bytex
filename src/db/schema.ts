@@ -457,12 +457,16 @@ export const auditLog = pgTable("audit_log", {
   diff: jsonb("diff").$type<Record<string, unknown>>(),
 });
 
-export const rateLimits = pgTable("rate_limit", {
-  id: text("id").primaryKey(),
-  key: text("key").notNull(),
-  count: integer("count").notNull(),
-  lastRequest: bigint("last_request", { mode: "number" }).notNull(),
-}, (table) => [uniqueIndex("rate_limit_key_unique").on(table.key)]);
+export const rateLimits = pgTable(
+  "rate_limit",
+  {
+    id: text("id").primaryKey(),
+    key: text("key").notNull(),
+    count: integer("count").notNull(),
+    lastRequest: bigint("last_request", { mode: "number" }).notNull(),
+  },
+  (table) => [uniqueIndex("rate_limit_key_unique").on(table.key)],
+);
 
 export const adminInvites = pgTable(
   "admin_invites",
@@ -480,7 +484,9 @@ export const adminInvites = pgTable(
       .notNull()
       .defaultNow(),
   },
-  (table) => [uniqueIndex("admin_invites_token_hash_unique").on(table.tokenHash)],
+  (table) => [
+    uniqueIndex("admin_invites_token_hash_unique").on(table.tokenHash),
+  ],
 );
 
 export const adminDrafts = pgTable("admin_drafts", {

@@ -143,17 +143,11 @@ export async function POST(request: Request) {
 
   const contentLength = Number(request.headers.get("content-length") ?? 0);
   if (contentLength > 16_384) {
-    return NextResponse.json(
-      { ok: false, code: "too_large" },
-      { status: 413 },
-    );
+    return NextResponse.json({ ok: false, code: "too_large" }, { status: 413 });
   }
   const rawBody = await request.text();
   if (Buffer.byteLength(rawBody, "utf8") > 16_384) {
-    return NextResponse.json(
-      { ok: false, code: "too_large" },
-      { status: 413 },
-    );
+    return NextResponse.json({ ok: false, code: "too_large" }, { status: 413 });
   }
 
   let body: unknown;
@@ -250,17 +244,17 @@ export async function POST(request: Request) {
     const [lead] = await tx
       .insert(leads)
       .values({
-      name: input.name,
-      businessType: input.businessType,
-      phone: normalizedPhone,
-      productsCount: input.productsCount,
-      currentChannel: input.currentChannel,
-      desiredDate: input.desiredDate || null,
-      planSlug: plan.slug,
-      estimatedTotalIqd,
-      sourcePage,
-      utm,
-      notes,
+        name: input.name,
+        businessType: input.businessType,
+        phone: normalizedPhone,
+        productsCount: input.productsCount,
+        currentChannel: input.currentChannel,
+        desiredDate: input.desiredDate || null,
+        planSlug: plan.slug,
+        estimatedTotalIqd,
+        sourcePage,
+        utm,
+        notes,
       })
       .returning({ createdAt: leads.createdAt });
 
@@ -286,8 +280,7 @@ export async function POST(request: Request) {
   const alertLead = {
     name: input.name,
     phone: normalizedPhone,
-    plan:
-      input.locale === "en" && plan.nameEn ? plan.nameEn : plan.name,
+    plan: input.locale === "en" && plan.nameEn ? plan.nameEn : plan.name,
     locale: input.locale,
     source: sourcePage,
     utm,

@@ -410,9 +410,7 @@ export default function SettingsForm({
             dir="ltr"
             type="email"
             value={settings.leadAlertEmail}
-            onChange={(event) =>
-              update("leadAlertEmail", event.target.value)
-            }
+            onChange={(event) => update("leadAlertEmail", event.target.value)}
           />
           <FieldHelp
             ar="يستقبل إشعارًا بالبريد عند وصول طلب عرض سعر جديد؛ اتركه فارغًا لإيقاف التنبيهات."

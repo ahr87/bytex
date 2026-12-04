@@ -5,7 +5,9 @@ import { hashMetaUserField } from "./server";
 
 const graphApiVersion = "v27.0";
 
-export function isValidMetaPixelId(value: string | null | undefined): value is string {
+export function isValidMetaPixelId(
+  value: string | null | undefined,
+): value is string {
   return Boolean(value && /^\d{1,30}$/u.test(value));
 }
 
@@ -61,6 +63,7 @@ export async function sendMetaConversionsEvent(input: {
       signal: AbortSignal.timeout(5_000),
     },
   );
-  if (!response.ok) throw new Error(`Meta Conversions API returned ${response.status}.`);
+  if (!response.ok)
+    throw new Error(`Meta Conversions API returned ${response.status}.`);
   return true;
 }

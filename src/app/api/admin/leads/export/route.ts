@@ -47,9 +47,7 @@ export async function GET(request: Request) {
   ];
   const csv = [
     columns.map(([label]) => csvCell(label)).join(","),
-    ...rows.map((row) =>
-      columns.map(([, key]) => csvCell(row[key])).join(","),
-    ),
+    ...rows.map((row) => columns.map(([, key]) => csvCell(row[key])).join(",")),
   ].join("\r\n");
 
   return new Response(`\uFEFF${csv}`, {

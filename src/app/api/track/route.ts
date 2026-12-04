@@ -119,9 +119,7 @@ export async function POST(request: Request) {
   }
 
   if (parsed.data.eventName === "quote_submitted") {
-    if (
-      !(await hasEventIdForType(parsed.data.eventId, "quote_submitted"))
-    ) {
+    if (!(await hasEventIdForType(parsed.data.eventId, "quote_submitted"))) {
       return Response.json(
         { ok: false, code: "unverified_conversion" },
         { status: 400 },
@@ -131,7 +129,8 @@ export async function POST(request: Request) {
   }
 
   const locale =
-    parsed.data.locale ?? (path === "/en" || path.startsWith("/en/") ? "en" : "ar");
+    parsed.data.locale ??
+    (path === "/en" || path.startsWith("/en/") ? "en" : "ar");
   const context = getAnalyticsRequestContext(request, new Date(), {
     utmSource: parsed.data.utmSource,
     utmMedium: parsed.data.utmMedium,
@@ -150,10 +149,7 @@ export async function POST(request: Request) {
     });
   } catch {
     console.error("Analytics event could not be stored.");
-    return Response.json(
-      { ok: false, code: "unavailable" },
-      { status: 503 },
-    );
+    return Response.json({ ok: false, code: "unavailable" }, { status: 503 });
   }
 
   const pixelEvent =
