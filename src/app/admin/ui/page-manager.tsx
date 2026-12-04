@@ -149,8 +149,8 @@ export default function PageManager() {
               required
             />
             <FieldHelp
-              ar="يظهر في الإدارة والتنقل، ويكون عنوان الصفحة عند غياب عنوان قسم."
-              en="Shown in admin and navigation; used as the page heading if no section heading exists."
+              ar="يظهر في التنقل، وكعنوان احتياطي للصفحة."
+              en="Shown in navigation; fallback page heading."
             />
           </label>
           <label className="admin-field">

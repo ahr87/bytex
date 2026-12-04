@@ -5,7 +5,7 @@ import { westernizeDigits } from "./types";
 import { HomePage } from "./home-page";
 import { HomeFooter, HomeHeader } from "./home-chrome";
 import { MotionEnhancements, PageMotion } from "./motion-enhancements";
-import Link from "next/link";
+import { AdminE2ENavigation } from "./admin-e2e-navigation";
 
 export function SitePage({ data }: { data: SiteData }) {
   const displayData = westernizeDigits(data);
@@ -33,17 +33,7 @@ export function SitePage({ data }: { data: SiteData }) {
     return (
       <PageMotion>
         <MotionEnhancements />
-        {process.env.ADMIN_E2E_TEST === "1" ? (
-          <Link
-            aria-hidden="true"
-            className="sr-only"
-            data-testid="admin-e2e-pages-link"
-            href="/admin/pages"
-            tabIndex={-1}
-          >
-            Open admin pages for browser test
-          </Link>
-        ) : null}
+        {process.env.ADMIN_E2E_TEST === "1" ? <AdminE2ENavigation /> : null}
         <HomePage data={displayData} />
       </PageMotion>
     );

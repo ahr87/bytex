@@ -578,8 +578,8 @@ export default function PageEditor({
                 }
               />
               <FieldHelp
-                ar="يظهر في الإدارة والتنقل؛ ويُستخدم كعنوان الصفحة عند غياب عنوان قسم."
-                en="Shown in admin and navigation; used as the page heading if no section heading exists."
+                ar="يظهر في الإدارة والتنقل، وكعنوان احتياطي للصفحة."
+                en="Shown in admin and navigation; fallback page heading."
               />
             </label>
             <label className="admin-field">
@@ -612,8 +612,8 @@ export default function PageEditor({
                 }
               />
               <FieldHelp
-                ar="يظهر في تبويب المتصفح ونتائج Google؛ يتقدم على عنوان SEO الافتراضي من الإعدادات. الفراغ يستخدم الافتراضي."
-                en="Shown in the browser tab and Google results; overrides Settings' default SEO title. Blank uses the default."
+                ar="للمتصفح وGoogle؛ يتقدم على الافتراضي. الفراغ يستخدمه."
+                en="Browser tab and Google; overrides Settings default. Blank uses it."
               />
             </label>
             <label className="admin-field">
@@ -629,8 +629,8 @@ export default function PageEditor({
                 }
               />
               <FieldHelp
-                ar="يظهر كوصف في نتائج البحث؛ يتقدم على الوصف الافتراضي من الإعدادات. الفراغ يستخدم الافتراضي."
-                en="Shown as the search result description; overrides Settings' default. Blank uses the default."
+                ar="لوصف نتائج البحث؛ يتقدم على الافتراضي. الفراغ يستخدمه."
+                en="Search result description; overrides Settings default. Blank uses it."
               />
             </label>
             <label className="admin-field">
@@ -647,8 +647,8 @@ export default function PageEditor({
                 }
               />
               <FieldHelp
-                ar="تظهر عند مشاركة الصفحة؛ تتقدم على الصورة الافتراضية من الإعدادات. الفراغ يستخدم الافتراضية."
-                en="Shown when the page is shared; overrides Settings' default image. Blank uses the default."
+                ar="للمشاركة الاجتماعية؛ تتقدم على الافتراضية. الفراغ يستخدمها."
+                en="Social share image; overrides Settings default. Blank uses it."
               />
               <datalist id="admin-image-paths">
                 <option value="/brand/3d/hero-phone.webp" />

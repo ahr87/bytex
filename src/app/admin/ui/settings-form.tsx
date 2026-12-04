@@ -235,8 +235,8 @@ export default function SettingsForm({
             onChange={(event) => update("defaultSeoTitle", event.target.value)}
           />
           <FieldHelp
-            ar="عنوان المتصفح ونتائج Google الافتراضي؛ عنوان SEO للصفحة يتقدم عليه."
-            en="Default browser-tab and Google title; a page SEO title overrides it."
+            ar="عنوان المتصفح وGoogle الافتراضي؛ عنوان SEO للصفحة يتقدم عليه."
+            en="Default browser and Google title; page SEO titles override it."
           />
         </label>
         <label className="admin-field">
@@ -249,8 +249,8 @@ export default function SettingsForm({
             }
           />
           <FieldHelp
-            ar="الوصف الافتراضي في نتائج البحث؛ وصف SEO للصفحة يتقدم عليه."
-            en="Default search description; a page SEO description overrides it."
+            ar="وصف البحث الافتراضي؛ وصف SEO للصفحة يتقدم عليه."
+            en="Default search description; page SEO descriptions override it."
           />
         </label>
         <label className="admin-field">
@@ -263,8 +263,8 @@ export default function SettingsForm({
             }
           />
           <FieldHelp
-            ar="العنوان الافتراضي للصفحات الإنجليزية في المتصفح وGoogle."
-            en="Default browser-tab and Google title for English pages."
+            ar="عنوان المتصفح وGoogle الافتراضي للصفحات الإنجليزية."
+            en="Default browser and Google title for English pages."
           />
         </label>
         <label className="admin-field">
@@ -278,7 +278,7 @@ export default function SettingsForm({
             }
           />
           <FieldHelp
-            ar="الوصف الافتراضي للصفحات الإنجليزية في نتائج البحث."
+            ar="وصف البحث الافتراضي للصفحات الإنجليزية."
             en="Default search description for English pages."
           />
         </label>

@@ -427,6 +427,29 @@ test(
       delete childEnv.REPLIT_DEV_DOMAIN;
       let serverOutput = "";
       distCreated = true;
+      const testCertKey = path.join(root, distDir, "test-key.pem");
+      const testCert = path.join(root, distDir, "test-cert.pem");
+      await runCommand(
+        "openssl",
+        [
+          "req",
+          "-x509",
+          "-newkey",
+          "rsa:2048",
+          "-nodes",
+          "-keyout",
+          testCertKey,
+          "-out",
+          testCert,
+          "-subj",
+          "/CN=127.0.0.1",
+          "-days",
+          "1",
+          "-addext",
+          "subjectAltName=IP:127.0.0.1",
+        ],
+        isolatedEnv,
+      );
       testServer = spawn(
         process.execPath,
         [
@@ -434,6 +457,10 @@ test(
           "dev",
           "--webpack",
           "--experimental-https",
+          "--experimental-https-key",
+          testCertKey,
+          "--experimental-https-cert",
+          testCert,
           "--hostname",
           "127.0.0.1",
           "--port",
@@ -532,6 +559,13 @@ test(
       await t.test(
         "public client navigation opens both home page editors",
         async () => {
+          await databasePool.query(
+            "UPDATE pages SET seo_title = '', seo_description = '' WHERE slug = 'home' AND locale = 'ar'",
+          );
+          await databasePool.query(
+            "UPDATE site_settings SET default_seo_title = $1, default_seo_description = $2 WHERE id = 1",
+            ["Disposable default title", "Disposable default description"],
+          );
           const homePages = await databasePool.query(
             "SELECT id, title, locale FROM pages WHERE slug = 'home'",
           );
@@ -546,7 +580,14 @@ test(
           const browser = await chromium.launch({
             executablePath: "/repl/tools/bin/chromium",
             headless: true,
-            args: ["--no-sandbox", "--disable-extensions"],
+            args: [
+              "--no-sandbox",
+              "--disable-extensions",
+              "--disable-dev-shm-usage",
+              "--disable-gpu",
+              "--no-zygote",
+              "--renderer-process-limit=2",
+            ],
           });
           try {
             const context = await browser.newContext({
@@ -580,25 +621,72 @@ test(
             );
 
             await page.goto(origin, { waitUntil: "domcontentloaded" });
-            await page.locator('[data-testid="admin-e2e-pages-link"]').waitFor({
-              state: "attached",
+            await page.waitForFunction(
+              () => document.title === "Disposable default title",
+            );
+            assert.equal(
+              await page
+                .locator('meta[name="description"]')
+                .getAttribute("content"),
+              "Disposable default description",
+              "Empty page SEO overrides should use the Settings defaults.",
+            );
+            const adminNavigationButton = page.locator(
+              '[data-testid="admin-e2e-pages-navigation"]',
+            );
+            await adminNavigationButton.waitFor({ state: "attached" });
+            await page.waitForLoadState("networkidle", { timeout: 30_000 });
+            await page.waitForFunction(() => {
+              const button = document.querySelector(
+                '[data-testid="admin-e2e-pages-navigation"]',
+              );
+              return (
+                button &&
+                Object.keys(button).some((key) =>
+                  key.startsWith("__reactProps$"),
+                )
+              );
             });
-            await page.waitForTimeout(500);
             await page.evaluate(() => {
               window.__bytexDocumentMarker = "same-document";
+              sessionStorage.setItem("bytex-e2e-transition-count", "0");
+              Object.defineProperty(document, "startViewTransition", {
+                configurable: true,
+                value: (callback) => {
+                  const count =
+                    Number(
+                      sessionStorage.getItem("bytex-e2e-transition-count") ??
+                        "0",
+                    ) + 1;
+                  sessionStorage.setItem(
+                    "bytex-e2e-transition-count",
+                    String(count),
+                  );
+                  const updateCallbackDone = Promise.resolve().then(callback);
+                  return {
+                    finished: updateCallbackDone,
+                    updateCallbackDone,
+                  };
+                },
+              });
             });
             const adminNavigation = page.waitForURL(
               (url) => url.pathname === "/admin/pages",
               { timeout: 30_000 },
             );
-            await page
-              .locator('[data-testid="admin-e2e-pages-link"]')
-              .evaluate((element) => element.click());
+            await adminNavigationButton.evaluate((element) => element.click());
             await adminNavigation;
             assert.equal(
               await page.evaluate(() => window.__bytexDocumentMarker),
               "same-document",
               "The homepage-to-admin route should use client-side navigation.",
+            );
+            assert.equal(
+              await page.evaluate(() =>
+                sessionStorage.getItem("bytex-e2e-transition-count"),
+              ),
+              "0",
+              "Admin links must not start a public view transition.",
             );
 
             async function openHomeEditor(id, title, locale) {
@@ -629,6 +717,24 @@ test(
             await page.waitForURL((url) => url.pathname === "/admin/pages");
             await openHomeEditor(homeEnglish.id, homeEnglish.title, "en");
 
+            const returnedToPublicSite = page.waitForEvent("load", {
+              timeout: 15_000,
+            });
+            await page.evaluate(() => {
+              const link = document.createElement("a");
+              link.href = "/";
+              link.textContent = "Return to public site";
+              document.body.append(link);
+              link.click();
+            });
+            await returnedToPublicSite;
+            assert.equal(
+              await page.evaluate(() =>
+                sessionStorage.getItem("bytex-e2e-transition-count"),
+              ),
+              "0",
+              "Public click listeners must not survive navigation into admin.",
+            );
             assert.deepEqual(
               hydrationIssues,
               [],
