@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { FieldHelp } from "./field-help";
 
 type ZodDefinition = {
   type?: string;
@@ -136,6 +137,160 @@ function stringUsesTextarea(key: string) {
   return /body|description|paragraph|message|quote|headline|title/i.test(key);
 }
 
+function helpForSchemaField(path: Array<string | number>, key: string) {
+  const parentPath = path.filter(
+    (part): part is string => typeof part === "string",
+  );
+  if (key === "text" && parentPath.includes("primaryCta")) {
+    return {
+      ar: "يظهر على الزر الرئيسي للزوار.",
+      en: "Shown on the primary button for visitors.",
+    };
+  }
+  if (key === "text" && parentPath.includes("secondaryCta")) {
+    return {
+      ar: "يظهر على الزر الثانوي للزوار.",
+      en: "Shown on the secondary button for visitors.",
+    };
+  }
+  const descriptions: Record<string, { ar: string; en: string }> = {
+    headline: {
+      ar: "العنوان الرئيسي الظاهر في هذا القسم من الموقع.",
+      en: "Main heading shown in this site section.",
+    },
+    headlineParts: {
+      ar: "كلمات العنوان الرئيسي الظاهرة للزوار.",
+      en: "Words in the main heading shown to visitors.",
+    },
+    subline: {
+      ar: "النص الذي يظهر أسفل العنوان الرئيسي.",
+      en: "Text shown below the main heading.",
+    },
+    title: {
+      ar: "عنوان القسم الظاهر للزوار.",
+      en: "Section title shown to visitors.",
+    },
+    description: {
+      ar: "الوصف الظاهر أسفل عنوان القسم.",
+      en: "Description shown below the section title.",
+    },
+    text: {
+      ar: "النص الظاهر ضمن محتوى هذا القسم.",
+      en: "Text displayed in this section's content.",
+    },
+    href: {
+      ar: "وجهة الزر أو الرابط الذي يراه الزائر.",
+      en: "Destination of the button or link visitors see.",
+    },
+    image_url: {
+      ar: "مسار الصورة الظاهرة في هذا القسم.",
+      en: "Image path displayed in this section.",
+    },
+    image_alt: {
+      ar: "وصف الصورة لقارئات الشاشة ومحركات البحث.",
+      en: "Image description for screen readers and search engines.",
+    },
+    items: {
+      ar: "العناصر التي تظهر داخل هذا القسم.",
+      en: "Items displayed inside this section.",
+    },
+    paragraphs: {
+      ar: "الفقرات النصية الظاهرة في هذا القسم.",
+      en: "Text paragraphs shown in this section.",
+    },
+    stages: {
+      ar: "مراحل القصة التي تظهر للزوار.",
+      en: "Story stages displayed to visitors.",
+    },
+    messages: {
+      ar: "رسائل المحادثة التي تظهر للزوار.",
+      en: "Conversation messages displayed to visitors.",
+    },
+    value: {
+      ar: "القيمة أو النتيجة الظاهرة في هذا القسم.",
+      en: "Value or result displayed in this section.",
+    },
+    label: {
+      ar: "التسمية الظاهرة بجانب القيمة أو العنصر.",
+      en: "Label shown beside the value or item.",
+    },
+    body: {
+      ar: "النص التفصيلي الظاهر للزوار.",
+      en: "Detailed text shown to visitors.",
+    },
+    quote: {
+      ar: "الاقتباس الظاهر في بطاقة الشهادة.",
+      en: "Quote shown in the testimonial card.",
+    },
+    risk: {
+      ar: "نص المشكلة الظاهر في هذا القسم.",
+      en: "Problem text shown in this section.",
+    },
+    response: {
+      ar: "نص الحل الظاهر مقابل المشكلة.",
+      en: "Solution text shown alongside the problem.",
+    },
+    protections: {
+      ar: "قائمة الحمايات الظاهرة للزوار.",
+      en: "Protection list shown to visitors.",
+    },
+    commitments: {
+      ar: "الالتزامات الظاهرة ضمن هذا القسم.",
+      en: "Commitments displayed in this section.",
+    },
+    steps: {
+      ar: "الخطوات الظاهرة للزوار.",
+      en: "Steps shown to visitors.",
+    },
+    features: {
+      ar: "المزايا الظاهرة ضمن البطاقة أو القسم.",
+      en: "Features shown in the card or section.",
+    },
+    name: {
+      ar: "الاسم الظاهر لهذا العنصر على الموقع.",
+      en: "Name shown for this item on the site.",
+    },
+    icon: {
+      ar: "رمز العنصر الظاهر بجانب محتواه.",
+      en: "Icon shown beside this item's content.",
+    },
+    variant: {
+      ar: "يحدد شكل عرض هذا القسم للزوار.",
+      en: "Controls how this section appears to visitors.",
+    },
+    highlight: {
+      ar: "النص الذي يظهر مميزًا في هذا القسم.",
+      en: "Text emphasized in this section.",
+    },
+    visible: {
+      ar: "يحدد ما إذا كان هذا العنصر يظهر للزوار.",
+      en: "Controls whether visitors can see this item.",
+    },
+    badgeText: {
+      ar: "النص الظاهر داخل الشارة.",
+      en: "Text shown inside the badge.",
+    },
+    circleBadgeText: {
+      ar: "النص الظاهر حول الشارة الدائرية.",
+      en: "Text shown around the circular badge.",
+    },
+    sortOrder: {
+      ar: "يحدد ترتيب هذا العنصر على الصفحة.",
+      en: "Controls this item's order on the page.",
+    },
+    primaryCtaText: {
+      ar: "النص الظاهر على زر الإجراء الرئيسي.",
+      en: "Label shown on the primary action button.",
+    },
+  };
+  return (
+    descriptions[key] ?? {
+      ar: "يظهر هذا الحقل ضمن محتوى القسم عند نشر الصفحة.",
+      en: "Shown in this section's content when the page is published.",
+    }
+  );
+}
+
 function SchemaField({
   schema,
   value,
@@ -154,25 +309,27 @@ function SchemaField({
   onChange: (nextValue: unknown) => void;
 }): ReactNode {
   const definition = getDefinition(schema);
-  const key = String(path.at(-1) ?? "content");
+  const key = String(
+    [...path].reverse().find((part) => typeof part === "string") ?? "content",
+  );
   const label = labelFor(key);
+  const help = helpForSchemaField(path, key);
   const setValue = (nextValue: unknown) =>
     onChange(updateAtPath(rootValue, path, nextValue));
 
   if (definition.type === "optional" || definition.type === "nullable") {
     if (value === undefined || value === null) {
       return (
-        <button
-          className="admin-button admin-button-secondary admin-small-button"
-          onClick={() =>
-            setValue(
-              defaultForSchema(definition.innerType),
-            )
-          }
-          type="button"
-        >
-          إضافة {label}
-        </button>
+        <div className="admin-optional-field">
+          <FieldHelp ar={help.ar} en={help.en} />
+          <button
+            className="admin-button admin-button-secondary admin-small-button"
+            onClick={() => setValue(defaultForSchema(definition.innerType))}
+            type="button"
+          >
+            إضافة {label}
+          </button>
+        </div>
       );
     }
     return (
@@ -208,9 +365,7 @@ function SchemaField({
               key={[...path, childKey].join(".")}
               schema={childSchema}
               value={
-                value &&
-                typeof value === "object" &&
-                !Array.isArray(value)
+                value && typeof value === "object" && !Array.isArray(value)
                   ? (value as Record<string, unknown>)[childKey]
                   : undefined
               }
@@ -238,9 +393,13 @@ function SchemaField({
           <strong>{label}</strong>
           <span className="admin-muted">{list.length} عناصر</span>
         </div>
+        <FieldHelp ar={help.ar} en={help.en} />
         <div className="admin-form">
           {list.map((item, index) => (
-            <div className="admin-array-item" key={`${path.join(".")}.${index}`}>
+            <div
+              className="admin-array-item"
+              key={`${path.join(".")}.${index}`}
+            >
               <SchemaField
                 schema={elementSchema}
                 value={item}
@@ -267,9 +426,7 @@ function SchemaField({
         {requiredLength === undefined ? (
           <button
             className="admin-button admin-button-secondary admin-small-button"
-            onClick={() =>
-              setValue([...list, defaultForSchema(elementSchema)])
-            }
+            onClick={() => setValue([...list, defaultForSchema(elementSchema)])}
             type="button"
           >
             إضافة عنصر
@@ -292,6 +449,7 @@ function SchemaField({
           type="checkbox"
         />
         {label}
+        <FieldHelp ar={help.ar} en={help.en} />
       </label>
     );
   }
@@ -302,7 +460,7 @@ function SchemaField({
       <label className="admin-field">
         {label}
         <select
-          value={typeof value === "string" ? value : options[0] ?? ""}
+          value={typeof value === "string" ? value : (options[0] ?? "")}
           onChange={(event) => setValue(event.target.value)}
         >
           {options.map((option) => (
@@ -311,6 +469,7 @@ function SchemaField({
             </option>
           ))}
         </select>
+        <FieldHelp ar={help.ar} en={help.en} />
       </label>
     );
   }
@@ -338,6 +497,7 @@ function SchemaField({
             onChange={(event) => setValue(event.target.value)}
           />
         )}
+        <FieldHelp ar={help.ar} en={help.en} />
         {imageField ? (
           <datalist id={imageListId}>
             {imagePaths.map((imagePath) => (
@@ -388,7 +548,9 @@ export function SchemaFields({
       imagePaths={imagePaths}
       onChange={(nextValue) =>
         onChange(
-          nextValue && typeof nextValue === "object" && !Array.isArray(nextValue)
+          nextValue &&
+            typeof nextValue === "object" &&
+            !Array.isArray(nextValue)
             ? (nextValue as Record<string, unknown>)
             : {},
         )

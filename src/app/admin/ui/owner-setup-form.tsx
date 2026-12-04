@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
+import { FieldHelp } from "./field-help";
 
 export default function OwnerSetupForm() {
   const router = useRouter();
@@ -53,6 +54,10 @@ export default function OwnerSetupForm() {
           onChange={(event) => setEmail(event.target.value)}
           required
         />
+        <FieldHelp
+          ar="يجب أن يطابق البريد المحدد لحساب المالك في إعدادات التطبيق."
+          en="Must match the owner email configured for this app."
+        />
       </label>
       <label className="admin-field">
         الاسم
@@ -62,6 +67,10 @@ export default function OwnerSetupForm() {
           onChange={(event) => setName(event.target.value)}
           maxLength={100}
           required
+        />
+        <FieldHelp
+          ar="يظهر في قائمة حسابات الإدارة."
+          en="Shown in the admin account list."
         />
       </label>
       <label className="admin-field">
@@ -74,6 +83,10 @@ export default function OwnerSetupForm() {
           onChange={(event) => setPassword(event.target.value)}
           required
         />
+        <FieldHelp
+          ar="تُستخدم لتسجيل الدخول إلى لوحة الإدارة."
+          en="Used to sign in to the admin panel."
+        />
       </label>
       <label className="admin-field">
         رمز الإعداد
@@ -83,6 +96,10 @@ export default function OwnerSetupForm() {
           value={setupToken}
           onChange={(event) => setSetupToken(event.target.value)}
           required
+        />
+        <FieldHelp
+          ar="رمز الإعداد الأولي؛ لا يظهر للزوار ولا يُحفظ في الصفحة."
+          en="Initial setup token; never displayed to visitors or stored in the page."
         />
       </label>
       {error ? (

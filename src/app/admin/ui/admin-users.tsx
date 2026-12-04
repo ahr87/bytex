@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { FieldHelp } from "./field-help";
 
 type AdminUser = {
   id: string;
@@ -111,11 +112,14 @@ export default function AdminUsers() {
     if (!confirmed) return;
 
     setError("");
-    const response = await fetch(`/api/admin/users/${encodeURIComponent(user.id)}`, {
-      method: "PATCH",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ role: nextRole }),
-    });
+    const response = await fetch(
+      `/api/admin/users/${encodeURIComponent(user.id)}`,
+      {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ role: nextRole }),
+      },
+    );
     if (!response.ok) {
       const data = await response.json().catch(() => null);
       setError(data?.message || "تعذّر تحديث الصلاحية.");
@@ -133,9 +137,12 @@ export default function AdminUsers() {
       return;
     }
     setError("");
-    const response = await fetch(`/api/admin/users/${encodeURIComponent(user.id)}`, {
-      method: "DELETE",
-    });
+    const response = await fetch(
+      `/api/admin/users/${encodeURIComponent(user.id)}`,
+      {
+        method: "DELETE",
+      },
+    );
     if (!response.ok) {
       const data = await response.json().catch(() => null);
       setError(data?.message || "تعذّر حذف الحساب.");
@@ -163,8 +170,8 @@ export default function AdminUsers() {
       <section className="admin-card">
         <h2>دعوة محرر</h2>
         <p className="admin-muted">
-          رابط لمرة واحدة، صالح لمدة 48 ساعة. انسخه وأرسله يدويًا؛ لا يوجد
-          إرسال بريد إلكتروني.
+          رابط لمرة واحدة، صالح لمدة 48 ساعة. انسخه وأرسله يدويًا؛ لا يوجد إرسال
+          بريد إلكتروني.
         </p>
         <form className="admin-inline" onSubmit={createInvite}>
           <label className="admin-field">
@@ -176,6 +183,10 @@ export default function AdminUsers() {
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               required
+            />
+            <FieldHelp
+              ar="يربط الدعوة بحساب المحرر؛ يجب استخدام هذا البريد عند التسجيل."
+              en="Binds the invite to the editor account; use this email at signup."
             />
           </label>
           <button className="admin-button" disabled={busy} type="submit">
@@ -191,6 +202,10 @@ export default function AdminUsers() {
                 readOnly
                 value={createdLink}
                 onFocus={(event) => event.currentTarget.select()}
+              />
+              <FieldHelp
+                ar="انسخ الرابط وأرسله يدويًا؛ يعمل مرة واحدة وينتهي بعد 48 ساعة."
+                en="Copy and send manually; it works once and expires after 48 hours."
               />
             </label>
             <button
@@ -296,7 +311,9 @@ export default function AdminUsers() {
                     <td dir="ltr">{formatDate(invite.expiresAt)}</td>
                     <td>{status}</td>
                     <td>
-                      {!invite.consumedAt && !invite.revokedAt && !invite.expired ? (
+                      {!invite.consumedAt &&
+                      !invite.revokedAt &&
+                      !invite.expired ? (
                         <button
                           className="admin-button admin-button-secondary admin-small-button"
                           onClick={() => revokeInvite(invite)}
@@ -304,7 +321,9 @@ export default function AdminUsers() {
                         >
                           إلغاء الرابط
                         </button>
-                      ) : "—"}
+                      ) : (
+                        "—"
+                      )}
                     </td>
                   </tr>
                 );

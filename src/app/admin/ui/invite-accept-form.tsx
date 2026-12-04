@@ -3,6 +3,7 @@
 import { startTransition, useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
+import { FieldHelp } from "./field-help";
 
 export default function InviteAcceptForm() {
   const router = useRouter();
@@ -43,9 +44,7 @@ export default function InviteAcceptForm() {
         },
       });
       if (result.error) {
-        setError(
-          "الدعوة غير صالحة أو منتهية، أو أن البريد لا يطابق الدعوة.",
-        );
+        setError("الدعوة غير صالحة أو منتهية، أو أن البريد لا يطابق الدعوة.");
         return;
       }
       setToken("");
@@ -76,6 +75,10 @@ export default function InviteAcceptForm() {
           onChange={(event) => setEmail(event.target.value)}
           required
         />
+        <FieldHelp
+          ar="يجب أن يطابق البريد الذي أرسل إليه المالك الدعوة."
+          en="Must match the email address invited by the owner."
+        />
       </label>
       <label className="admin-field">
         الاسم
@@ -85,6 +88,10 @@ export default function InviteAcceptForm() {
           onChange={(event) => setName(event.target.value)}
           maxLength={100}
           required
+        />
+        <FieldHelp
+          ar="يظهر في قائمة حسابات الإدارة."
+          en="Shown in the admin account list."
         />
       </label>
       <label className="admin-field">
@@ -96,6 +103,10 @@ export default function InviteAcceptForm() {
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           required
+        />
+        <FieldHelp
+          ar="تُستخدم لتسجيل الدخول إلى لوحة الإدارة."
+          en="Used to sign in to the admin panel."
         />
       </label>
       {error && token ? (

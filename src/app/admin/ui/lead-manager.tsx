@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { FieldHelp } from "./field-help";
 
 type Lead = {
   id: number;
@@ -46,7 +47,9 @@ export default function LeadManager() {
   useEffect(() => {
     const timer = window.setTimeout(() => {
       loadLeads().catch((cause: unknown) => {
-        setError(cause instanceof Error ? cause.message : "تعذّر تحميل الطلبات.");
+        setError(
+          cause instanceof Error ? cause.message : "تعذّر تحميل الطلبات.",
+        );
         setLoading(false);
       });
     }, 0);
@@ -129,6 +132,10 @@ export default function LeadManager() {
               onChange={(event) => setSearch(event.target.value)}
               placeholder="الاسم أو الرقم أو الصفحة"
             />
+            <FieldHelp
+              ar="يبحث في اسم العميل ورقم الهاتف والصفحة المصدر."
+              en="Searches customer name, phone number, and source page."
+            />
           </label>
           <label className="admin-field">
             الحالة
@@ -143,6 +150,10 @@ export default function LeadManager() {
                 </option>
               ))}
             </select>
+            <FieldHelp
+              ar="يصفّي الطلبات حسب حالتها الحالية."
+              en="Filters requests by their current status."
+            />
           </label>
           <p className="admin-muted">
             {String(filteredLeads.length)} من {String(leads.length)} طلبًا
@@ -154,9 +165,9 @@ export default function LeadManager() {
         <div className="admin-lead-list">
           {filteredLeads.map((lead) => {
             const digits = lead.phone.replace(/\D/g, "");
-          const whatsappNumber = digits.startsWith("0")
-            ? `964${digits.slice(1)}`
-            : digits;
+            const whatsappNumber = digits.startsWith("0")
+              ? `964${digits.slice(1)}`
+              : digits;
             return (
               <article className="admin-card admin-lead-card" key={lead.id}>
                 <header className="admin-lead-header">
@@ -221,6 +232,10 @@ export default function LeadManager() {
                         </option>
                       ))}
                     </select>
+                    <FieldHelp
+                      ar="حالة متابعة داخلية؛ لا تظهر للعميل."
+                      en="Internal follow-up status; not shown to the customer."
+                    />
                   </label>
                   <a
                     className="admin-button admin-button-secondary"
@@ -244,6 +259,10 @@ export default function LeadManager() {
                     onChange={(event) =>
                       updateLead(lead.id, { notes: event.target.value })
                     }
+                  />
+                  <FieldHelp
+                    ar="ملاحظات للفريق فقط؛ لا تظهر للعميل أو الموقع."
+                    en="Team-only notes; not shown to the customer or public site."
                   />
                 </label>
                 <div className="admin-row-actions">

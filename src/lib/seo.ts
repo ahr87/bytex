@@ -1,6 +1,14 @@
 import type { Metadata } from "next";
 import { localizedPagePath, type SiteLocale } from "@/lib/site-locale";
 
+export function firstNonEmptySeoValue(
+  ...values: Array<string | null | undefined>
+) {
+  return values
+    .find((value) => typeof value === "string" && value.trim())
+    ?.trim();
+}
+
 export function localizedAlternates(
   slug: string,
   locale: SiteLocale,

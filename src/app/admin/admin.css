@@ -143,6 +143,20 @@
   font-weight: 600;
 }
 
+.admin-field-help {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  color: var(--admin-muted);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.55;
+}
+
+.admin-field-help [dir="ltr"] {
+  unicode-bidi: isolate;
+}
+
 .admin-field input,
 .admin-field select,
 .admin-field textarea {
@@ -734,6 +748,11 @@
 
 .admin-checkbox input {
   margin-top: 5px;
+}
+
+.admin-checkbox .admin-field-help {
+  flex-basis: 100%;
+  margin-inline-start: 25px;
 }
 
 @media (max-width: 760px) {

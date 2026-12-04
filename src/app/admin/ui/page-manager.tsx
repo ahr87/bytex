@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { FieldHelp } from "./field-help";
 
 type LocalePage = {
   id: number;
@@ -135,6 +136,10 @@ export default function PageManager() {
               onChange={(event) => setSlug(event.target.value)}
               required
             />
+            <FieldHelp
+              ar="يحدد مسار الصفحة في رابط الموقع."
+              en="Sets the page path in the site URL."
+            />
           </label>
           <label className="admin-field">
             عنوان الصفحة
@@ -142,6 +147,10 @@ export default function PageManager() {
               value={title}
               onChange={(event) => setTitle(event.target.value)}
               required
+            />
+            <FieldHelp
+              ar="يظهر في الإدارة والتنقل، ويكون عنوان الصفحة عند غياب عنوان قسم."
+              en="Shown in admin and navigation; used as the page heading if no section heading exists."
             />
           </label>
           <label className="admin-field">
@@ -153,6 +162,10 @@ export default function PageManager() {
               <option value="ar">العربية</option>
               <option value="en">English</option>
             </select>
+            <FieldHelp
+              ar="تحدد لغة محتوى الصفحة الذي يراه الزوار."
+              en="Sets the language of page content visitors see."
+            />
           </label>
           <button className="admin-button" disabled={busy} type="submit">
             إنشاء مسودة

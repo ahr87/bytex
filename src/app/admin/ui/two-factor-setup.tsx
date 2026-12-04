@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
+import { FieldHelp } from "./field-help";
 
 export default function TwoFactorSetup() {
   const router = useRouter();
@@ -82,6 +83,10 @@ export default function TwoFactorSetup() {
             onChange={(event) => setPassword(event.target.value)}
             required
           />
+          <FieldHelp
+            ar="تأكيد هوية الحساب قبل إعداد تطبيق المصادقة."
+            en="Confirms your account before setting up the authenticator app."
+          />
         </label>
         {error ? (
           <p className="admin-error" role="alert">
@@ -133,6 +138,10 @@ export default function TwoFactorSetup() {
                 type="checkbox"
               />
               حفظت الرموز في مكان آمن
+              <FieldHelp
+                ar="يجب حفظ هذه الرموز قبل تفعيل التحقق بخطوتين."
+                en="Save these codes before enabling two-factor authentication."
+              />
             </label>
           </div>
           <form className="admin-form" onSubmit={verifyCode}>
@@ -147,6 +156,10 @@ export default function TwoFactorSetup() {
                 value={code}
                 onChange={(event) => setCode(event.target.value)}
                 required
+              />
+              <FieldHelp
+                ar="أدخل الرمز الحالي لإكمال إعداد التحقق بخطوتين."
+                en="Enter the current code to finish two-factor setup."
               />
             </label>
             {error ? (

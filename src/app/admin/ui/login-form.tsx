@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
+import { FieldHelp } from "./field-help";
 
 export default function LoginForm() {
   const router = useRouter();
@@ -49,8 +50,7 @@ export default function LoginForm() {
         return;
       }
       const signInData = result.data as
-        | (typeof result.data & { twoFactorRedirect?: boolean })
-        | null;
+        (typeof result.data & { twoFactorRedirect?: boolean }) | null;
       if (signInData?.twoFactorRedirect) {
         setChallenge(true);
         return;
@@ -77,6 +77,10 @@ export default function LoginForm() {
               onChange={(event) => setEmail(event.target.value)}
               required
             />
+            <FieldHelp
+              ar="يحدد حساب الإدارة الذي تريد الدخول إليه."
+              en="Identifies the admin account you want to access."
+            />
           </label>
           <label className="admin-field">
             كلمة المرور
@@ -86,6 +90,10 @@ export default function LoginForm() {
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               required
+            />
+            <FieldHelp
+              ar="تُستخدم للتحقق من حساب الإدارة."
+              en="Used to verify your admin account."
             />
           </label>
         </>
@@ -101,6 +109,18 @@ export default function LoginForm() {
             value={code}
             onChange={(event) => setCode(event.target.value)}
             required
+          />
+          <FieldHelp
+            ar={
+              backupCodeMode
+                ? "رمز استرداد يُستخدم مرة واحدة لاستعادة الدخول."
+                : "أدخل الرمز الحالي المكوّن من 6 أرقام."
+            }
+            en={
+              backupCodeMode
+                ? "One-time recovery code used to restore access."
+                : "Enter the current 6-digit code."
+            }
           />
           <span className="admin-muted">
             {backupCodeMode

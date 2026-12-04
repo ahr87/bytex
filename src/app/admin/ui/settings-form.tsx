@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { FieldHelp } from "./field-help";
 
 type SiteSettings = {
   siteName: string;
@@ -28,7 +29,11 @@ const socialFields = [
   ["linkedin", "لينكدإن"],
 ] as const;
 
-export default function SettingsForm({ r2Configured }: { r2Configured: boolean }) {
+export default function SettingsForm({
+  r2Configured,
+}: {
+  r2Configured: boolean;
+}) {
   const [settings, setSettings] = useState<SiteSettings | null>(null);
   const [initialMaintenanceMode, setInitialMaintenanceMode] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -69,8 +74,13 @@ export default function SettingsForm({ r2Configured }: { r2Configured: boolean }
     return () => window.removeEventListener("beforeunload", warnBeforeLeave);
   }, [dirty]);
 
-  function update<K extends keyof SiteSettings>(key: K, value: SiteSettings[K]) {
-    setSettings((current) => (current ? { ...current, [key]: value } : current));
+  function update<K extends keyof SiteSettings>(
+    key: K,
+    value: SiteSettings[K],
+  ) {
+    setSettings((current) =>
+      current ? { ...current, [key]: value } : current,
+    );
     setDirty(true);
     setMessage("");
   }
@@ -154,6 +164,10 @@ export default function SettingsForm({ r2Configured }: { r2Configured: boolean }
             onChange={(event) => update("siteName", event.target.value)}
             required
           />
+          <FieldHelp
+            ar="يظهر في هوية الموقع والترويسة والتذييل."
+            en="Shown in the site identity, header, and footer."
+          />
         </label>
         <div className="admin-inline">
           <label className="admin-field">
@@ -162,6 +176,10 @@ export default function SettingsForm({ r2Configured }: { r2Configured: boolean }
               dir="ltr"
               value={settings.whatsappNumber}
               onChange={(event) => update("whatsappNumber", event.target.value)}
+            />
+            <FieldHelp
+              ar="يُستخدم في أزرار التواصل وطلبات عروض الأسعار."
+              en="Used by contact buttons and quote requests."
             />
           </label>
           <label className="admin-field">
@@ -172,6 +190,10 @@ export default function SettingsForm({ r2Configured }: { r2Configured: boolean }
               value={settings.email}
               onChange={(event) => update("email", event.target.value)}
             />
+            <FieldHelp
+              ar="يظهر كرابط تواصل في الموقع."
+              en="Shown as a contact link on the site."
+            />
           </label>
         </div>
         <label className="admin-field">
@@ -180,6 +202,10 @@ export default function SettingsForm({ r2Configured }: { r2Configured: boolean }
             dir="ltr"
             value={settings.instagramUrl}
             onChange={(event) => update("instagramUrl", event.target.value)}
+          />
+          <FieldHelp
+            ar="وجهة رابط إنستغرام في الموقع."
+            en="Destination for the site's Instagram link."
           />
         </label>
         <div className="admin-grid admin-social-grid">
@@ -190,6 +216,10 @@ export default function SettingsForm({ r2Configured }: { r2Configured: boolean }
                 dir="ltr"
                 value={settings.socialLinks[key] ?? ""}
                 onChange={(event) => updateSocial(key, event.target.value)}
+              />
+              <FieldHelp
+                ar="وجهة أيقونة هذا الحساب في تذييل الموقع."
+                en="Destination for this account icon in the site footer."
               />
             </label>
           ))}
@@ -204,6 +234,10 @@ export default function SettingsForm({ r2Configured }: { r2Configured: boolean }
             value={settings.defaultSeoTitle}
             onChange={(event) => update("defaultSeoTitle", event.target.value)}
           />
+          <FieldHelp
+            ar="عنوان المتصفح ونتائج Google الافتراضي؛ عنوان SEO للصفحة يتقدم عليه."
+            en="Default browser-tab and Google title; a page SEO title overrides it."
+          />
         </label>
         <label className="admin-field">
           وصف SEO بالعربية
@@ -214,13 +248,23 @@ export default function SettingsForm({ r2Configured }: { r2Configured: boolean }
               update("defaultSeoDescription", event.target.value)
             }
           />
+          <FieldHelp
+            ar="الوصف الافتراضي في نتائج البحث؛ وصف SEO للصفحة يتقدم عليه."
+            en="Default search description; a page SEO description overrides it."
+          />
         </label>
         <label className="admin-field">
           SEO title in English
           <input
             dir="ltr"
             value={settings.defaultSeoTitleEn}
-            onChange={(event) => update("defaultSeoTitleEn", event.target.value)}
+            onChange={(event) =>
+              update("defaultSeoTitleEn", event.target.value)
+            }
+          />
+          <FieldHelp
+            ar="العنوان الافتراضي للصفحات الإنجليزية في المتصفح وGoogle."
+            en="Default browser-tab and Google title for English pages."
           />
         </label>
         <label className="admin-field">
@@ -233,6 +277,10 @@ export default function SettingsForm({ r2Configured }: { r2Configured: boolean }
               update("defaultSeoDescriptionEn", event.target.value)
             }
           />
+          <FieldHelp
+            ar="الوصف الافتراضي للصفحات الإنجليزية في نتائج البحث."
+            en="Default search description for English pages."
+          />
         </label>
         <div className="admin-inline">
           <label className="admin-field">
@@ -243,6 +291,10 @@ export default function SettingsForm({ r2Configured }: { r2Configured: boolean }
               value={settings.ogImageUrl}
               onChange={(event) => update("ogImageUrl", event.target.value)}
             />
+            <FieldHelp
+              ar="الصورة التي تظهر عند مشاركة الصفحات العربية."
+              en="Image shown when Arabic pages are shared."
+            />
           </label>
           <label className="admin-field">
             Social image in English
@@ -251,6 +303,10 @@ export default function SettingsForm({ r2Configured }: { r2Configured: boolean }
               list="settings-image-paths"
               value={settings.ogImageUrlEn}
               onChange={(event) => update("ogImageUrlEn", event.target.value)}
+            />
+            <FieldHelp
+              ar="الصورة التي تظهر عند مشاركة الصفحات الإنجليزية."
+              en="Image shown when English pages are shared."
             />
           </label>
           <datalist id="settings-image-paths">
@@ -277,13 +333,23 @@ export default function SettingsForm({ r2Configured }: { r2Configured: boolean }
               value={settings.primaryCtaText}
               onChange={(event) => update("primaryCtaText", event.target.value)}
             />
+            <FieldHelp
+              ar="النص الظاهر على زر التواصل الرئيسي بالعربية."
+              en="Label on the primary contact button in Arabic."
+            />
           </label>
           <label className="admin-field">
             Primary CTA label
             <input
               dir="ltr"
               value={settings.primaryCtaTextEn}
-              onChange={(event) => update("primaryCtaTextEn", event.target.value)}
+              onChange={(event) =>
+                update("primaryCtaTextEn", event.target.value)
+              }
+            />
+            <FieldHelp
+              ar="النص الظاهر على زر التواصل الرئيسي بالإنجليزية."
+              en="Label on the primary contact button in English."
             />
           </label>
         </div>
@@ -295,6 +361,10 @@ export default function SettingsForm({ r2Configured }: { r2Configured: boolean }
               update("ecommerceLicenseNumber", event.target.value)
             }
           />
+          <FieldHelp
+            ar="يظهر في معلومات الامتثال أسفل الموقع."
+            en="Shown in the site's footer compliance information."
+          />
         </label>
         <label className="admin-field">
           Meta Pixel ID
@@ -305,14 +375,24 @@ export default function SettingsForm({ r2Configured }: { r2Configured: boolean }
               update("metaPixelId", event.target.value || null)
             }
           />
+          <FieldHelp
+            ar="يُستخدم لتتبع التحويلات ولا يظهر للزوار."
+            en="Used for conversion tracking; not displayed to visitors."
+          />
         </label>
         <label className="admin-checkbox admin-maintenance-toggle">
           <input
             checked={settings.maintenanceMode}
-            onChange={(event) => update("maintenanceMode", event.target.checked)}
+            onChange={(event) =>
+              update("maintenanceMode", event.target.checked)
+            }
             type="checkbox"
           />
           تفعيل شاشة الصيانة «قريبًا / Coming soon» للزوار
+          <FieldHelp
+            ar="يخفي صفحات الموقع عن الزوار ويُبقي لوحة الإدارة متاحة."
+            en="Shows a coming-soon screen to visitors while keeping admin available."
+          />
         </label>
         <p className="admin-muted">
           لوحة الإدارة تبقى متاحة أثناء الصيانة. يظهر الإشعار بالعربية أو

@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SitePage } from "@/components/site/site-page";
 import { getPage } from "@/lib/content/get-page";
-import { localizedAlternates, localizedOpenGraph } from "@/lib/seo";
+import {
+  firstNonEmptySeoValue,
+  localizedAlternates,
+  localizedOpenGraph,
+} from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -16,12 +20,15 @@ export async function generateMetadata({
   const { slug } = await params;
   const data = await getPage(slug, "en");
   if (!data) return {};
-  const title =
-    data.page.seoTitle ?? data.settings?.defaultSeoTitle ?? data.page.title;
-  const description =
-    data.page.seoDescription ??
-    data.settings?.defaultSeoDescription ??
-    undefined;
+  const title = firstNonEmptySeoValue(
+    data.page.seoTitle,
+    data.settings?.defaultSeoTitle,
+    data.page.title,
+  );
+  const description = firstNonEmptySeoValue(
+    data.page.seoDescription,
+    data.settings?.defaultSeoDescription,
+  );
   const image = data.page.ogImageUrl || data.settings?.ogImageUrl || undefined;
   return {
     title,

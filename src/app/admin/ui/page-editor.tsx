@@ -10,6 +10,7 @@ import {
   createDefaultSectionContent,
   SchemaFields,
 } from "@/app/admin/ui/schema-fields";
+import { FieldHelp } from "./field-help";
 
 type SectionDraft = {
   id: number | null;
@@ -219,10 +220,16 @@ export default function PageEditor({
     const nextIndex = index + direction;
     if (nextIndex < 0 || nextIndex >= draft.sections.length) return;
     const sections = [...draft.sections];
-    [sections[index], sections[nextIndex]] = [sections[nextIndex], sections[index]];
+    [sections[index], sections[nextIndex]] = [
+      sections[nextIndex],
+      sections[index],
+    ];
     updateDraft((current) => ({
       ...current,
-      sections: sections.map((section, sortOrder) => ({ ...section, sortOrder })),
+      sections: sections.map((section, sortOrder) => ({
+        ...section,
+        sortOrder,
+      })),
     }));
   }
 
@@ -239,7 +246,10 @@ export default function PageEditor({
       sections.splice(index + 1, 0, duplicate);
       return {
         ...current,
-        sections: sections.map((section, sortOrder) => ({ ...section, sortOrder })),
+        sections: sections.map((section, sortOrder) => ({
+          ...section,
+          sortOrder,
+        })),
       };
     });
   }
@@ -319,7 +329,9 @@ export default function PageEditor({
   }
 
   async function unpublish() {
-    if (!window.confirm("لن تظهر هذه الصفحة للزوار حتى تنشرها مجددًا. متابعة؟")) {
+    if (
+      !window.confirm("لن تظهر هذه الصفحة للزوار حتى تنشرها مجددًا. متابعة؟")
+    ) {
       return;
     }
     setBusy(true);
@@ -367,7 +379,11 @@ export default function PageEditor({
       }
       setPage((current) =>
         current
-          ? { ...current, published: false, deletedAt: new Date().toISOString() }
+          ? {
+              ...current,
+              published: false,
+              deletedAt: new Date().toISOString(),
+            }
           : current,
       );
       setMessage("تم إخفاء الصفحة مع الاحتفاظ ببياناتها.");
@@ -411,20 +427,19 @@ export default function PageEditor({
     setBusy(true);
     setError("");
     try {
-      const response = await fetch(
-        `/api/admin/sections/${sectionId}/restore`,
-        {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ revisionId: revision.id }),
-        },
-      );
+      const response = await fetch(`/api/admin/sections/${sectionId}/restore`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ revisionId: revision.id }),
+      });
       const data = await response.json();
       if (!response.ok) {
         setError(data.message || "تعذّر استعادة النسخة.");
         return;
       }
-      setMessage("أضيفت النسخة إلى مسودة الصفحة. احفظها ثم انشرها عند الجاهزية.");
+      setMessage(
+        "أضيفت النسخة إلى مسودة الصفحة. احفظها ثم انشرها عند الجاهزية.",
+      );
       await loadPage();
     } catch {
       setError("تعذّر استعادة النسخة.");
@@ -562,6 +577,10 @@ export default function PageEditor({
                   }))
                 }
               />
+              <FieldHelp
+                ar="يظهر في الإدارة والتنقل؛ ويُستخدم كعنوان الصفحة عند غياب عنوان قسم."
+                en="Shown in admin and navigation; used as the page heading if no section heading exists."
+              />
             </label>
             <label className="admin-field">
               رمز الصفحة
@@ -576,6 +595,10 @@ export default function PageEditor({
                   }))
                 }
               />
+              <FieldHelp
+                ar="يحدد مسار الصفحة في رابط الموقع."
+                en="Sets the page path in the site URL."
+              />
             </label>
             <label className="admin-field">
               عنوان SEO
@@ -587,6 +610,10 @@ export default function PageEditor({
                     seoTitle: event.target.value || null,
                   }))
                 }
+              />
+              <FieldHelp
+                ar="يظهر في تبويب المتصفح ونتائج Google؛ يتقدم على عنوان SEO الافتراضي من الإعدادات. الفراغ يستخدم الافتراضي."
+                en="Shown in the browser tab and Google results; overrides Settings' default SEO title. Blank uses the default."
               />
             </label>
             <label className="admin-field">
@@ -601,6 +628,10 @@ export default function PageEditor({
                   }))
                 }
               />
+              <FieldHelp
+                ar="يظهر كوصف في نتائج البحث؛ يتقدم على الوصف الافتراضي من الإعدادات. الفراغ يستخدم الافتراضي."
+                en="Shown as the search result description; overrides Settings' default. Blank uses the default."
+              />
             </label>
             <label className="admin-field">
               صورة المشاركة الاجتماعية
@@ -614,6 +645,10 @@ export default function PageEditor({
                     ogImageUrl: event.target.value || null,
                   }))
                 }
+              />
+              <FieldHelp
+                ar="تظهر عند مشاركة الصفحة؛ تتقدم على الصورة الافتراضية من الإعدادات. الفراغ يستخدم الافتراضية."
+                en="Shown when the page is shared; overrides Settings' default image. Blank uses the default."
               />
               <datalist id="admin-image-paths">
                 <option value="/brand/3d/hero-phone.webp" />
@@ -652,6 +687,10 @@ export default function PageEditor({
                     </option>
                   ))}
                 </select>
+                <FieldHelp
+                  ar="يضيف قسمًا إلى الصفحة؛ يظهر للزوار بعد نشره."
+                  en="Adds a section to the page; visitors see it after publication."
+                />
               </label>
             </div>
             {draft.sections.map((section, index) => (
@@ -763,7 +802,9 @@ export default function PageEditor({
                         </div>
                       ))
                     ) : (
-                      <p className="admin-muted">لا توجد نسخ سابقة بعد النشر.</p>
+                      <p className="admin-muted">
+                        لا توجد نسخ سابقة بعد النشر.
+                      </p>
                     )}
                   </div>
                 ) : null}
@@ -795,7 +836,10 @@ export default function PageEditor({
             <p className="admin-muted">
               تتغير المعاينة مع تعديلاتك ولا تؤثر في الموقع المنشور.
             </p>
-            <div className="admin-preview-frame" dir={page.locale === "ar" ? "rtl" : "ltr"}>
+            <div
+              className="admin-preview-frame"
+              dir={page.locale === "ar" ? "rtl" : "ltr"}
+            >
               {previewData ? <SitePage data={previewData} /> : null}
             </div>
           </section>

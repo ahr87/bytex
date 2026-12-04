@@ -3,6 +3,37 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
 
+function isAdminOrApiPath(pathname: string) {
+  return (
+    pathname === "/admin" ||
+    pathname.startsWith("/admin/") ||
+    pathname === "/api" ||
+    pathname.startsWith("/api/")
+  );
+}
+
+type BrowserViewTransition = {
+  finished?: Promise<unknown>;
+  updateCallbackDone?: Promise<unknown>;
+};
+
+function startPublicViewTransition(callback: () => void | Promise<void>) {
+  const viewDocument = document as Document & {
+    startViewTransition?: (
+      callback: () => void | Promise<void>,
+    ) => BrowserViewTransition;
+  };
+  if (!viewDocument.startViewTransition) return false;
+  try {
+    const transition = viewDocument.startViewTransition(callback);
+    void transition.finished?.catch(() => undefined);
+    void transition.updateCallbackDone?.catch(() => undefined);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function PageMotion({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const pageRef = useRef<HTMLDivElement>(null);
@@ -15,6 +46,7 @@ export function PageMotion({ children }: { children: ReactNode }) {
     if (
       !element ||
       previous === pathname ||
+      isAdminOrApiPath(pathname) ||
       window.matchMedia("(prefers-reduced-motion: reduce)").matches
     ) {
       return;
@@ -39,7 +71,11 @@ export function PageMotion({ children }: { children: ReactNode }) {
     <div
       ref={pageRef}
       className="min-h-[100dvh]"
-      style={{ viewTransitionName: "page-content" }}
+      style={
+        isAdminOrApiPath(pathname)
+          ? undefined
+          : { viewTransitionName: "page-content" }
+      }
     >
       {children}
     </div>
@@ -47,17 +83,16 @@ export function PageMotion({ children }: { children: ReactNode }) {
 }
 
 export function MotionEnhancements() {
+  const pathname = usePathname();
   const router = useRouter();
   useEffect(() => {
+    if (isAdminOrApiPath(pathname)) return;
     let cleanup: (() => void) | undefined;
     let cancelled = false;
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
     const coarse = window.matchMedia("(hover: none), (pointer: coarse)");
     const onAnchorClick = (event: MouseEvent) => {
-      const viewDocument = document as Document & {
-        startViewTransition?: (callback: () => void | Promise<void>) => unknown;
-      };
-      if (media.matches || !viewDocument.startViewTransition) return;
+      if (media.matches || !("startViewTransition" in document)) return;
       const target = event.target;
       if (!(target instanceof Element)) return;
       const link = target.closest<HTMLAnchorElement>('a[href^="#"]');
@@ -66,18 +101,16 @@ export function MotionEnhancements() {
       const destination = document.querySelector(href);
       if (!destination) return;
       event.preventDefault();
-      viewDocument.startViewTransition(() => {
+      const updateLocation = () => {
         window.history.replaceState(null, "", href);
         destination.scrollIntoView({ behavior: "smooth", block: "start" });
-      });
+      };
+      if (!startPublicViewTransition(updateLocation)) updateLocation();
     };
     const onPageLinkClick = (event: MouseEvent) => {
-      const viewDocument = document as Document & {
-        startViewTransition?: (callback: () => void | Promise<void>) => unknown;
-      };
       if (
         media.matches ||
-        !viewDocument.startViewTransition ||
+        !("startViewTransition" in document) ||
         event.defaultPrevented ||
         event.button !== 0 ||
         event.metaKey ||
@@ -94,16 +127,24 @@ export function MotionEnhancements() {
       const url = new URL(link.href, window.location.href);
       if (
         url.origin !== window.location.origin ||
+        isAdminOrApiPath(url.pathname) ||
         url.href === window.location.href
       )
         return;
       event.preventDefault();
-      viewDocument.startViewTransition(async () => {
-        router.push(`${url.pathname}${url.search}${url.hash}`);
-        await new Promise<void>((resolve) =>
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-        );
+      let navigationStarted = false;
+      const started = startPublicViewTransition(() => {
+        navigationStarted = true;
+        try {
+          router.push(`${url.pathname}${url.search}${url.hash}`);
+        } catch {
+          // A route change may have already interrupted this transition.
+        }
+        return new Promise<void>((resolve) => window.setTimeout(resolve, 300));
       });
+      if (!started && !navigationStarted) {
+        router.push(`${url.pathname}${url.search}${url.hash}`);
+      }
     };
     if (!media.matches) document.addEventListener("click", onAnchorClick, true);
     if (!media.matches)
@@ -171,6 +212,6 @@ export function MotionEnhancements() {
       if (timeoutId !== undefined) window.clearTimeout(timeoutId);
       cleanup?.();
     };
-  }, [router]);
+  }, [pathname, router]);
   return null;
 }

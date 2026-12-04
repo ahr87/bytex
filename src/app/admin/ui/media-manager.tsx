@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { FieldHelp } from "./field-help";
 
 type AssetUsage = {
   kind: string;
@@ -219,6 +220,10 @@ export default function MediaManager({
               required
               type="file"
             />
+            <FieldHelp
+              ar="الصورة التي ستظهر في المحتوى؛ تُحوّل إلى WebP عند الرفع."
+              en="Image used in site content; converted to WebP during upload."
+            />
           </label>
           <div className="admin-inline">
             <label className="admin-field">
@@ -230,6 +235,10 @@ export default function MediaManager({
                 value={altAr}
                 onChange={(event) => setAltAr(event.target.value)}
               />
+              <FieldHelp
+                ar="وصف لقارئات الشاشة ومحركات البحث عند عرض الصورة بالعربية."
+                en="Description for screen readers and search engines on Arabic pages."
+              />
             </label>
             <label className="admin-field">
               Alternative text in English
@@ -240,6 +249,10 @@ export default function MediaManager({
                 required
                 value={altEn}
                 onChange={(event) => setAltEn(event.target.value)}
+              />
+              <FieldHelp
+                ar="وصف لقارئات الشاشة ومحركات البحث عند عرض الصورة بالإنجليزية."
+                en="Description for screen readers and search engines on English pages."
               />
             </label>
           </div>
@@ -266,7 +279,9 @@ export default function MediaManager({
           </div>
           <button
             className="admin-button admin-button-secondary"
-            onClick={() => loadAssets().catch(() => setError("تعذّر تحديث المكتبة."))}
+            onClick={() =>
+              loadAssets().catch(() => setError("تعذّر تحديث المكتبة."))
+            }
             type="button"
           >
             تحديث
@@ -277,29 +292,41 @@ export default function MediaManager({
             {assets.map((asset) => {
               const altValues =
                 typeof asset.id === "number"
-                  ? altEdits[asset.id] ?? {
+                  ? (altEdits[asset.id] ?? {
                       altAr: asset.altAr,
                       altEn: asset.altEn,
-                    }
+                    })
                   : null;
               return (
                 <article className="admin-media-card" key={asset.id}>
                   <div className="admin-media-preview">
                     {/* R2 hosts are configurable, so the admin preview uses the original URL. */}
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={asset.url} alt={asset.altAr || ""} loading="lazy" />
+                    <img
+                      src={asset.url}
+                      alt={asset.altAr || ""}
+                      loading="lazy"
+                    />
                   </div>
                   <div className="admin-form">
-                    <input
-                      aria-label="مسار الصورة"
-                      className="admin-media-path"
-                      dir="ltr"
-                      readOnly
-                      value={asset.url}
-                      onFocus={(event) => event.currentTarget.select()}
-                    />
+                    <label className="admin-field">
+                      مسار الصورة
+                      <input
+                        className="admin-media-path"
+                        dir="ltr"
+                        readOnly
+                        value={asset.url}
+                        onFocus={(event) => event.currentTarget.select()}
+                      />
+                      <FieldHelp
+                        ar="انسخ المسار إلى حقل الصورة في محرر الصفحة أو الباقة."
+                        en="Copy this path into an image field in the page or plan editor."
+                      />
+                    </label>
                     <div className="admin-media-meta">
-                      <span>{asset.managed ? "مخزنة في المكتبة" : "ملف محلي"}</span>
+                      <span>
+                        {asset.managed ? "مخزنة في المكتبة" : "ملف محلي"}
+                      </span>
                       <span>{formatSize(asset.sizeBytes)}</span>
                       {asset.width && asset.height ? (
                         <span dir="ltr">
@@ -338,6 +365,10 @@ export default function MediaManager({
                               editAlt(asset, "altAr", event.target.value)
                             }
                           />
+                          <FieldHelp
+                            ar="يستخدم كوصف للصورة في الصفحات العربية وقارئات الشاشة."
+                            en="Used as the image description on Arabic pages and screen readers."
+                          />
                         </label>
                         <label className="admin-field">
                           Alternative text in English
@@ -348,6 +379,10 @@ export default function MediaManager({
                             onChange={(event) =>
                               editAlt(asset, "altEn", event.target.value)
                             }
+                          />
+                          <FieldHelp
+                            ar="يستخدم كوصف للصورة في الصفحات الإنجليزية وقارئات الشاشة."
+                            en="Used as the image description on English pages and screen readers."
                           />
                         </label>
                         <div className="admin-row-actions">
