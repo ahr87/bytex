@@ -6,6 +6,7 @@ import { HomePage } from "./home-page";
 import { HomeFooter, HomeHeader } from "./home-chrome";
 import { MotionEnhancements, PageMotion } from "./motion-enhancements";
 import { AdminE2ENavigation } from "./admin-e2e-navigation";
+import PublicAnalytics from "./public-analytics";
 
 export function SitePage({ data }: { data: SiteData }) {
   const displayData = westernizeDigits(data);
@@ -33,6 +34,10 @@ export function SitePage({ data }: { data: SiteData }) {
     return (
       <PageMotion>
         <MotionEnhancements />
+        <PublicAnalytics
+          pixelId={displayData.settings?.metaPixelId}
+          locale={displayData.locale}
+        />
         {process.env.ADMIN_E2E_TEST === "1" ? <AdminE2ENavigation /> : null}
         <HomePage data={displayData} />
       </PageMotion>
@@ -45,6 +50,10 @@ export function SitePage({ data }: { data: SiteData }) {
     <PageMotion>
       <div className="site-shell min-h-[100dvh] bg-[#07131f] text-[#e8f1f7]">
         <MotionEnhancements />
+        <PublicAnalytics
+          pixelId={displayData.settings?.metaPixelId}
+          locale={displayData.locale}
+        />
         <HomeHeader data={displayData} />
         <main aria-label={displayData.page.title}>
           {!hasPageHeading ? (
@@ -57,11 +66,13 @@ export function SitePage({ data }: { data: SiteData }) {
             </section>
           ) : null}
           {displayData.sections.map((section) => (
-            <SectionView
+            <div
               key={section.id}
-              section={section}
-              data={displayData}
-            />
+              className="contents"
+              data-analytics-section-id={section.id}
+            >
+              <SectionView section={section} data={displayData} />
+            </div>
           ))}
         </main>
         <HomeFooter data={displayData} />

@@ -3,6 +3,7 @@ import {
   boolean,
   check,
   date,
+  index,
   integer,
   jsonb,
   pgEnum,
@@ -12,6 +13,7 @@ import {
   text,
   timestamp,
   uniqueIndex,
+  uuid,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
@@ -48,6 +50,9 @@ export const eventTypeEnum = pgEnum("event_type", [
   "page_view",
   "cta_click",
   "whatsapp_click",
+  "quote_calculator_used",
+  "quote_submitted",
+  "language_switch",
   "quote_submit",
   "plan_view",
 ]);
@@ -72,6 +77,7 @@ export const siteSettings = pgTable(
     ogImageUrl: text("og_image_url").notNull().default(""),
     ogImageUrlEn: text("og_image_url_en").notNull().default(""),
     metaPixelId: text("meta_pixel_id"),
+    leadAlertEmail: text("lead_alert_email").notNull().default(""),
     ecommerceLicenseNumber: text("ecommerce_license_number")
       .notNull()
       .default(""),
@@ -253,17 +259,80 @@ export const leads = pgTable("leads", {
   notes: text("notes").notNull().default(""),
 });
 
-export const events = pgTable("events", {
-  id: serial("id").primaryKey(),
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-  type: eventTypeEnum("type").notNull(),
-  path: text("path").notNull(),
-  referrer: text("referrer"),
-  utm: jsonb("utm").$type<Record<string, string> | null>(),
-  sessionId: text("session_id").notNull(),
-});
+export const events = pgTable(
+  "events",
+  {
+    id: serial("id").primaryKey(),
+    eventId: uuid("event_id").notNull().defaultRandom(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    type: eventTypeEnum("type").notNull(),
+    path: text("path").notNull(),
+    locale: localeEnum("locale").notNull().default("ar"),
+    referrer: text("referrer"),
+    utm: jsonb("utm").$type<Record<string, string> | null>(),
+    utmSource: text("utm_source"),
+    utmMedium: text("utm_medium"),
+    utmCampaign: text("utm_campaign"),
+    deviceClass: text("device_class"),
+    country: text("country"),
+    visitorHash: text("visitor_hash"),
+    sectionId: integer("section_id"),
+    consented: boolean("consented").notNull().default(false),
+    sessionId: text("session_id").notNull(),
+  },
+  (table) => [
+    uniqueIndex("events_event_id_unique").on(table.eventId),
+    index("events_created_at_idx").on(table.createdAt),
+    index("events_visitor_hash_created_idx").on(
+      table.createdAt,
+      table.visitorHash,
+    ),
+  ],
+);
+
+export const dailyStats = pgTable(
+  "daily_stats",
+  {
+    id: serial("id").primaryKey(),
+    day: date("day").notNull(),
+    dimensionType: text("dimension_type").notNull(),
+    dimensionKey: text("dimension_key").notNull(),
+    dimensionLabel: text("dimension_label").notNull(),
+    visitors: integer("visitors").notNull().default(0),
+    whatsappVisitors: integer("whatsapp_visitors").notNull().default(0),
+    calculatorVisitors: integer("calculator_visitors").notNull().default(0),
+    quoteVisitors: integer("quote_visitors").notNull().default(0),
+    pageViews: integer("page_views").notNull().default(0),
+    whatsappClicks: integer("whatsapp_clicks").notNull().default(0),
+    calculatorUses: integer("calculator_uses").notNull().default(0),
+    quoteSubmissions: integer("quote_submissions").notNull().default(0),
+    ctaClicks: integer("cta_clicks").notNull().default(0),
+    languageSwitches: integer("language_switches").notNull().default(0),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("daily_stats_day_dimension_unique").on(
+      table.day,
+      table.dimensionType,
+      table.dimensionKey,
+    ),
+    index("daily_stats_day_idx").on(table.day),
+  ],
+);
+
+export const requestRateLimits = pgTable(
+  "request_rate_limits",
+  {
+    windowKey: text("window_key").primaryKey(),
+    requestCount: integer("request_count").notNull().default(1),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [index("request_rate_limits_expires_idx").on(table.expiresAt)],
+);
 
 export const users = pgTable(
   "users",

@@ -74,6 +74,7 @@ function Hero({
             {asText(primary.text) && asText(primary.href) ? (
               <Link
                 href={asText(primary.href)}
+                data-analytics-cta=""
                 className="inline-flex min-h-12 items-center justify-center rounded-full bg-teal px-6 font-semibold text-ink no-underline"
               >
                 {asText(primary.text)}
@@ -82,6 +83,7 @@ function Hero({
             {asText(secondary.text) && asText(secondary.href) ? (
               <Link
                 href={asText(secondary.href)}
+                data-analytics-cta=""
                 className="inline-flex min-h-12 items-center justify-center rounded-full border border-paper/30 px-6 font-semibold text-paper no-underline"
               >
                 {asText(secondary.text)}
@@ -626,6 +628,7 @@ function CtaBand({ content }: { content: Record<string, unknown> }) {
           <Link
             className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-full bg-ink px-6 font-semibold text-paper no-underline"
             href={asText(cta.href)}
+            data-analytics-cta=""
           >
             {asText(cta.text)}
           </Link>

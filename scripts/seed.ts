@@ -866,7 +866,7 @@ const pageSeeds: PageSeed[] = [
         sortOrder: 0,
         content: {
           title: "مسودة قابلة للتحرير",
-          body: "هذه مسودة أولية وليست سياسة قانونية نهائية. عند إرسال نموذج التواصل، تُستخدم المعلومات التي تدخلها للرد على طلبك ومناقشة احتياج متجرك. لا ترسل كلمات مرور أو بيانات دفع عبر النموذج. قبل النشر، راجع طرق التحليل والتتبع المستخدمة فعليًا، ومزودي الخدمات، وفترات الاحتفاظ بالبيانات، وحقوق أصحاب البيانات، ووسائل التواصل الخاصة بطلبات الخصوصية. يلزم اعتماد النص النهائي بما يتوافق مع القوانين المعمول بها.",
+          body: "هذه مسودة أولية قابلة للتحرير وليست نصًا قانونيًا نهائيًا. نستخدم تحليلات داخلية للطرف الأول لقياس زيارات الصفحات والتفاعل مع الموقع؛ لا تعتمد هذه التحليلات على ملفات ارتباط أو أدوات تتبع تابعة لجهات خارجية. لا يُحمّل Meta Pixel ولا تُرسل إليه أحداث التحويل إلا بعد موافقتك الصريحة عبر خيار «قبول»؛ يمكنك رفضه أو تغيير اختيارك من «إعدادات ملفات الارتباط» في التذييل. عند الموافقة فقط، قد نرسل إلى Meta أحداثًا مرتبطة بالزيارة أو التواصل، مع معرّفات ومعلومات اتصال مجزأة تشفيريًا لأغراض قياس الإعلانات. نحتفظ بأحداث التحليلات الخام لمدة 90 يومًا ثم نحذفها، ونبقي ملخصات إحصائية يومية. تُستخدم بيانات نموذج الطلب للرد عليك ومتابعة طلبك، وقد تُرسل تفاصيله إلى بريد تنبيهات المالك إذا فُعّلت هذه الميزة. لا ترسل كلمات مرور أو بيانات دفع عبر النموذج. راجع واعتمد هذه المسودة بما يتوافق مع القوانين المعمول بها قبل النشر النهائي.",
         },
       },
     ],
@@ -1145,7 +1145,7 @@ const englishPageSeeds: PageSeed[] = [
         sortOrder: 0,
         content: {
           title: "Draft for review",
-          body: "This is an initial draft, not a final legal policy. Information submitted through the contact form is used to respond to your request and discuss your store needs. Do not submit passwords or payment details through the form. Before publication, review the analytics and tracking actually in use, service providers, data retention periods, data-subject rights, and privacy contact channels. The final text should be approved for the laws that apply.",
+          body: "This editable draft is not final legal advice. We use first-party analytics to measure page visits and site interactions; these analytics do not rely on cookies or third-party trackers. The Meta Pixel is not loaded and conversion events are not sent to Meta unless you explicitly choose Accept. You can reject it or change your choice using Cookie settings in the footer. Only after consent, we may send Meta visit or contact events with cryptographically hashed identifiers and contact details to measure advertising. Raw analytics events are kept for 90 days and then deleted; daily statistical summaries remain. Information submitted through the quote form is used to respond and manage your request, and may be sent to the owner's lead-alert email if that feature is enabled. Do not submit passwords or payment details through the form. Review and approve this draft for applicable laws before final publication.",
         },
       },
     ],

@@ -71,6 +71,9 @@ export function HomeHeader({ data }: { data: SiteData }) {
   const menuLabel =
     asText(heroContent.menuLabel) || data.settings?.siteName || data.page.title;
   const cta = asRecord(heroContent.primaryCta);
+  const heroSectionId = data.homeChrome.find(
+    (section) => section.type === "hero",
+  )?.id;
   const mobileCtaText = asText(heroContent.mobileCtaText) || asText(cta.text);
   const skipIntroLabel = asText(heroContent.skipIntroLabel);
   const brandName =
@@ -199,6 +202,8 @@ export function HomeHeader({ data }: { data: SiteData }) {
           {asText(cta.text) && asText(cta.href) ? (
             <a
               href={whatsappHref(asText(cta.text))}
+              data-analytics-cta=""
+              data-analytics-section-id={heroSectionId}
               target="_blank"
               rel="noreferrer"
               className="hidden min-h-11 items-center rounded-full bg-teal px-5 text-sm font-bold text-[#04201d] no-underline transition-transform hover:-translate-y-0.5 min-[900px]:inline-flex"
@@ -287,6 +292,8 @@ export function HomeHeader({ data }: { data: SiteData }) {
           {whatsappNumber && mobileCtaText ? (
             <a
               href={whatsappHref(mobileCtaText)}
+              data-analytics-cta=""
+              data-analytics-section-id={heroSectionId}
               onClick={closeForNavigation}
               target="_blank"
               rel="noreferrer"
@@ -373,6 +380,18 @@ export function HomeFooter({ data }: { data: SiteData }) {
           locale={data.locale}
           slug={data.page.slug}
         />
+        {data.settings?.metaPixelId &&
+        /^\d{1,30}$/u.test(data.settings.metaPixelId) ? (
+          <button
+            type="button"
+            onClick={() =>
+              window.dispatchEvent(new Event("bytex:open-cookie-settings"))
+            }
+            className="border-0 bg-transparent p-0 text-inherit underline underline-offset-4 hover:text-teal"
+          >
+            {data.locale === "en" ? "Cookie settings" : "إعدادات ملفات الارتباط"}
+          </button>
+        ) : null}
         {data.settings?.email ? (
           <a
             dir="ltr"

@@ -15,6 +15,7 @@ type SiteSettings = {
   ogImageUrl: string;
   ogImageUrlEn: string;
   metaPixelId: string | null;
+  leadAlertEmail: string;
   ecommerceLicenseNumber: string;
   socialLinks: Record<string, string>;
   primaryCtaText: string;
@@ -41,6 +42,8 @@ export default function SettingsForm({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [testingAlert, setTestingAlert] = useState(false);
+  const [alertTestMessage, setAlertTestMessage] = useState("");
 
   const loadSettings = useCallback(async () => {
     const response = await fetch("/api/admin/settings", { cache: "no-store" });
@@ -134,6 +137,27 @@ export default function SettingsForm({
       setError("تعذّر حفظ الإعدادات.");
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function sendTestAlert() {
+    setTestingAlert(true);
+    setAlertTestMessage("");
+    try {
+      const response = await fetch("/api/admin/settings/test-alert", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+      });
+      const data = await response.json();
+      setAlertTestMessage(
+        response.ok
+          ? "تم إرسال رسالة الاختبار. / Test alert sent."
+          : data.message || "تعذّر إرسال رسالة الاختبار. / Test alert failed.",
+      );
+    } catch {
+      setAlertTestMessage("تعذّر إرسال رسالة الاختبار. / Test alert failed.");
+    } finally {
+      setTestingAlert(false);
     }
   }
 
@@ -380,6 +404,38 @@ export default function SettingsForm({
             en="Used for conversion tracking; not displayed to visitors."
           />
         </label>
+        <label className="admin-field">
+          بريد تنبيهات الطلبات / Lead alert email
+          <input
+            dir="ltr"
+            type="email"
+            value={settings.leadAlertEmail}
+            onChange={(event) =>
+              update("leadAlertEmail", event.target.value)
+            }
+          />
+          <FieldHelp
+            ar="يستقبل إشعارًا بالبريد عند وصول طلب عرض سعر جديد؛ اتركه فارغًا لإيقاف التنبيهات."
+            en="Receives an email when a new quote request arrives; leave blank to disable alerts."
+          />
+        </label>
+        <div className="admin-row-actions">
+          <button
+            className="admin-button admin-button-secondary"
+            disabled={testingAlert || !settings.leadAlertEmail}
+            onClick={sendTestAlert}
+            type="button"
+          >
+            {testingAlert
+              ? "جارٍ الإرسال…"
+              : "إرسال رسالة اختبار / Send test alert"}
+          </button>
+          {alertTestMessage ? (
+            <p className="admin-muted" role="status">
+              {alertTestMessage}
+            </p>
+          ) : null}
+        </div>
         <label className="admin-checkbox admin-maintenance-toggle">
           <input
             checked={settings.maintenanceMode}

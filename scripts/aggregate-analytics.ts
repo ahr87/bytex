@@ -1,0 +1,116 @@
+import "dotenv/config";
+import { pool } from "@/db/client";
+
+function baghdadDay(date: Date) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Baghdad",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date);
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return `${values.year}-${values.month}-${values.day}`;
+}
+
+const rollupSql = `
+WITH base AS (
+  SELECT
+    (created_at AT TIME ZONE 'Asia/Baghdad')::date AS day,
+    type::text AS event_type,
+    COALESCE(visitor_hash, session_id) AS visitor,
+    path,
+    locale::text AS locale,
+    COALESCE(
+      NULLIF(utm_source, ''),
+      NULLIF(
+        lower(
+          CASE
+            WHEN referrer ~ '^https?://' THEN split_part(split_part(referrer, '://', 2), '/', 1)
+            ELSE referrer
+          END
+        ),
+        ''
+      ),
+      'direct'
+    ) AS source,
+    COALESCE(NULLIF(device_class, ''), 'unknown') AS device
+  FROM events
+  WHERE (created_at AT TIME ZONE 'Asia/Baghdad')::date < $1::date
+),
+dimensions AS (
+  SELECT day, 'total'::text AS dimension_type, 'all'::text AS dimension_key,
+         'All visitors'::text AS dimension_label, event_type, visitor FROM base
+  UNION ALL
+  SELECT day, 'source', source, source, event_type, visitor FROM base
+  UNION ALL
+  SELECT day, 'page', path, path, event_type, visitor FROM base
+  UNION ALL
+  SELECT day, 'device', device, device, event_type, visitor FROM base
+  UNION ALL
+  SELECT day, 'locale', locale, locale, event_type, visitor FROM base
+)
+INSERT INTO daily_stats (
+  day, dimension_type, dimension_key, dimension_label,
+  visitors, whatsapp_visitors, calculator_visitors, quote_visitors,
+  page_views, whatsapp_clicks, calculator_uses,
+  quote_submissions, cta_clicks, language_switches, updated_at
+)
+SELECT
+  day,
+  dimension_type,
+  dimension_key,
+  dimension_label,
+  COUNT(DISTINCT visitor)::integer,
+  COUNT(DISTINCT visitor) FILTER (WHERE event_type = 'whatsapp_click')::integer,
+  COUNT(DISTINCT visitor) FILTER (WHERE event_type = 'quote_calculator_used')::integer,
+  COUNT(DISTINCT visitor) FILTER (WHERE event_type IN ('quote_submitted', 'quote_submit'))::integer,
+  COUNT(*) FILTER (WHERE event_type = 'page_view')::integer,
+  COUNT(*) FILTER (WHERE event_type = 'whatsapp_click')::integer,
+  COUNT(*) FILTER (WHERE event_type = 'quote_calculator_used')::integer,
+  COUNT(*) FILTER (WHERE event_type IN ('quote_submitted', 'quote_submit'))::integer,
+  COUNT(*) FILTER (WHERE event_type = 'cta_click')::integer,
+  COUNT(*) FILTER (WHERE event_type = 'language_switch')::integer,
+  now()
+FROM dimensions
+GROUP BY day, dimension_type, dimension_key, dimension_label
+ON CONFLICT (day, dimension_type, dimension_key) DO UPDATE SET
+  dimension_label = EXCLUDED.dimension_label,
+  visitors = EXCLUDED.visitors,
+  whatsapp_visitors = EXCLUDED.whatsapp_visitors,
+  calculator_visitors = EXCLUDED.calculator_visitors,
+  quote_visitors = EXCLUDED.quote_visitors,
+  page_views = EXCLUDED.page_views,
+  whatsapp_clicks = EXCLUDED.whatsapp_clicks,
+  calculator_uses = EXCLUDED.calculator_uses,
+  quote_submissions = EXCLUDED.quote_submissions,
+  cta_clicks = EXCLUDED.cta_clicks,
+  language_switches = EXCLUDED.language_switches,
+  updated_at = now()
+`;
+
+async function main() {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query(rollupSql, [baghdadDay(new Date())]);
+    await client.query(
+      "DELETE FROM events WHERE created_at < now() - interval '90 days'",
+    );
+    await client.query(
+      "DELETE FROM request_rate_limits WHERE expires_at < now()",
+    );
+    await client.query("COMMIT");
+    console.info("Daily analytics rollup completed.");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+    await pool.end();
+  }
+}
+
+main().catch((error: unknown) => {
+  console.error("Daily analytics rollup failed.", error);
+  process.exitCode = 1;
+});

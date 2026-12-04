@@ -6,6 +6,8 @@ import { auditLog, siteSettings } from "@/db/schema";
 import { createJsonDiff } from "@/lib/admin/audit";
 import { requireAdminApi } from "@/lib/admin/auth";
 import { isTrustedMutationOrigin, jsonError } from "@/lib/admin/security";
+import { isValidAlertRecipient } from "@/lib/analytics/lead-alerts";
+import { isValidMetaPixelId } from "@/lib/analytics/meta";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +22,17 @@ const settingsSchema = z.object({
   defaultSeoDescriptionEn: z.string().trim().max(1000),
   ogImageUrl: z.string().trim().max(1000),
   ogImageUrlEn: z.string().trim().max(1000),
-  metaPixelId: z.string().trim().max(100).nullable(),
+  metaPixelId: z
+    .string()
+    .trim()
+    .max(100)
+    .nullable()
+    .refine((value) => !value || isValidMetaPixelId(value)),
+  leadAlertEmail: z
+    .string()
+    .trim()
+    .max(254)
+    .refine((value) => value === "" || isValidAlertRecipient(value)),
   ecommerceLicenseNumber: z.string().trim().max(100),
   socialLinks: z.record(z.string(), z.string().trim().max(500)),
   primaryCtaText: z.string().trim().max(120),

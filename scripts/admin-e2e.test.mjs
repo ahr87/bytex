@@ -410,6 +410,12 @@ test(
         "R2_SECRET_ACCESS_KEY",
         "R2_BUCKET",
         "R2_PUBLIC_URL",
+        "META_PIXEL_ACCESS_TOKEN",
+        "SMTP_HOST",
+        "SMTP_PORT",
+        "SMTP_USER",
+        "SMTP_PASS",
+        "SMTP_FROM",
       ]) {
         delete childEnv[key];
       }
@@ -424,7 +430,7 @@ test(
         OWNER_EMAIL: testOwnerEmail,
         ADMIN_SETUP_TOKEN: setupToken,
       });
-      delete childEnv.REPLIT_DEV_DOMAIN;
+      childEnv.REPLIT_DEV_DOMAIN = `127.0.0.1:${port}`;
       let serverOutput = "";
       distCreated = true;
       const testCertKey = path.join(root, distDir, "test-key.pem");
@@ -748,6 +754,318 @@ test(
       );
 
       await t.test(
+        "analytics tracks only public events and protects consent and lead data",
+        async () => {
+          const beforeResponse = await ownerApi("/api/admin/analytics?days=7");
+          assert.equal(beforeResponse.response.status, 200);
+          const before = beforeResponse.data.report;
+          const anonymousApi = apiClient(origin, new CookieJar());
+          const analyticsHeaders = {
+            "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)",
+            "x-forwarded-for": "198.51.100.42",
+            referer: `${origin}/en`,
+          };
+          const trackEvents = [
+            { eventName: "page_view", path: "/" },
+            { eventName: "whatsapp_click", path: "/" },
+            { eventName: "quote_calculator_used", path: "/en/contact" },
+            { eventName: "cta_click", path: "/", sectionId: 99 },
+            {
+              eventName: "language_switch",
+              path: "/en",
+              locale: "en",
+            },
+          ];
+          const eventIds = [];
+          for (const event of trackEvents) {
+            const eventId = randomUUID();
+            eventIds.push(eventId);
+            const result = await anonymousApi("/api/track", {
+              method: "POST",
+              headers: analyticsHeaders,
+              body: {
+                ...event,
+                eventId,
+                locale: event.locale ?? "ar",
+                utmSource: "e2e",
+              },
+            });
+            assert.equal(result.response.status, 204);
+          }
+
+          const badEvent = await anonymousApi("/api/track", {
+            method: "POST",
+            headers: analyticsHeaders,
+            body: {
+              eventName: "unknown_event",
+              eventId: randomUUID(),
+              path: "/",
+            },
+          });
+          assert.equal(badEvent.response.status, 400);
+          const missingSection = await anonymousApi("/api/track", {
+            method: "POST",
+            headers: analyticsHeaders,
+            body: {
+              eventName: "cta_click",
+              eventId: randomUUID(),
+              path: "/",
+            },
+          });
+          assert.equal(missingSection.response.status, 400);
+          const forgedLead = await anonymousApi("/api/track", {
+            method: "POST",
+            headers: analyticsHeaders,
+            body: {
+              eventName: "quote_submitted",
+              eventId: randomUUID(),
+              path: "/",
+            },
+          });
+          assert.equal(forgedLead.response.status, 400);
+
+          for (const [userAgent, extraHeaders] of [
+            ["Googlebot", {}],
+            ["Mozilla/5.0", { purpose: "prefetch" }],
+          ]) {
+            const ignoredId = randomUUID();
+            const ignored = await anonymousApi("/api/track", {
+              method: "POST",
+              headers: {
+                ...analyticsHeaders,
+                "user-agent": userAgent,
+                ...extraHeaders,
+              },
+              body: {
+                eventName: "page_view",
+                eventId: ignoredId,
+                path: "/",
+                locale: "ar",
+              },
+            });
+            assert.equal(ignored.response.status, 204);
+            const ignoredRow = await databasePool.query(
+              "SELECT id FROM events WHERE event_id = $1",
+              [ignoredId],
+            );
+            assert.equal(ignoredRow.rowCount, 0);
+          }
+
+          const adminEventId = randomUUID();
+          const adminEvent = await ownerApi("/api/track", {
+            method: "POST",
+            headers: analyticsHeaders,
+            body: {
+              eventName: "page_view",
+              eventId: adminEventId,
+              path: "/",
+              locale: "ar",
+            },
+          });
+          assert.equal(adminEvent.response.status, 204);
+          const adminEventRow = await databasePool.query(
+            "SELECT id FROM events WHERE event_id = $1",
+            [adminEventId],
+          );
+          assert.equal(adminEventRow.rowCount, 0);
+
+          const stored = await databasePool.query(
+            "SELECT event_id, type, visitor_hash, session_id FROM events WHERE event_id = ANY($1::uuid[])",
+            [eventIds],
+          );
+          assert.equal(stored.rowCount, trackEvents.length);
+          for (const row of stored.rows) {
+            assert.match(row.visitor_hash, /^[a-f0-9]{64}$/u);
+            assert.equal(row.session_id, row.visitor_hash);
+            assert.ok(!row.visitor_hash.includes("198.51.100.42"));
+            assert.ok(!row.session_id.includes("iPhone"));
+          }
+
+          const planResult = await databasePool.query(
+            "SELECT slug FROM plans WHERE visible = true ORDER BY id LIMIT 1",
+          );
+          const planSlug = planResult.rows[0]?.slug;
+          assert.ok(planSlug);
+          const submittedLead = await anonymousApi("/api/leads", {
+            method: "POST",
+            headers: {
+              ...analyticsHeaders,
+              referer: `${origin}/en/contact?utm_source=qa&utm_campaign=phase4`,
+            },
+            body: {
+              locale: "en",
+              name: "Disposable Analytics Lead",
+              businessType: "Retail",
+              phone: "٠٧٧٢١٢٣٤٥٦٧",
+              productsCount: 3,
+              currentChannel: "Instagram",
+              planSlug,
+              consent: true,
+              addons: [],
+              website: "",
+              formStartedAt: Date.now() - 5_000,
+              utmSource: "qa",
+              utmMedium: "test",
+              utmCampaign: "phase4",
+            },
+          });
+          assert.equal(submittedLead.response.status, 201);
+          assert.equal(submittedLead.data.ok, true);
+          assert.ok(submittedLead.data.eventId);
+          const leadRows = await databasePool.query(
+            "SELECT phone, source_page, utm FROM leads WHERE name = $1",
+            ["Disposable Analytics Lead"],
+          );
+          assert.equal(leadRows.rowCount, 1);
+          assert.equal(leadRows.rows[0].phone, "9647721234567");
+          assert.equal(leadRows.rows[0].source_page, "/en/contact");
+          assert.equal(leadRows.rows[0].utm.utm_campaign, "phase4");
+          const leadEvent = await databasePool.query(
+            "SELECT type FROM events WHERE event_id = $1",
+            [submittedLead.data.eventId],
+          );
+          assert.equal(leadEvent.rows[0]?.type, "quote_submitted");
+
+          const afterResponse = await ownerApi("/api/admin/analytics?days=7");
+          assert.equal(afterResponse.response.status, 200);
+          const after = afterResponse.data.report;
+          assert.equal(after.totals.pageViews, before.totals.pageViews + 1);
+          assert.equal(after.totals.whatsappClicks, before.totals.whatsappClicks + 1);
+          assert.equal(after.totals.calculatorUses, before.totals.calculatorUses + 1);
+          assert.equal(after.totals.ctaClicks, before.totals.ctaClicks + 1);
+          assert.equal(after.totals.quoteSubmissions, before.totals.quoteSubmissions + 1);
+
+          const csvResponse = await testFetch(`${origin}/api/admin/leads/export`, {
+            headers: new Headers({
+              origin,
+              cookie: ownerJar.header(),
+            }),
+          });
+          assert.equal(csvResponse.status, 200);
+          assert.match(csvResponse.headers.get("content-type") ?? "", /text\/csv/u);
+          const csv = await csvResponse.text();
+          assert.ok(csv.startsWith("\uFEFF"));
+          assert.ok(csv.includes("Disposable Analytics Lead"));
+          const exportAudit = await databasePool.query(
+            "SELECT id FROM audit_log WHERE action = 'export' AND entity = 'lead_csv'",
+          );
+          assert.ok(exportAudit.rowCount > 0);
+
+          const browser = await chromium.launch({
+            executablePath: "/repl/tools/bin/chromium",
+            headless: true,
+            args: [
+              "--no-sandbox",
+              "--disable-extensions",
+              "--disable-dev-shm-usage",
+              "--disable-gpu",
+              "--no-zygote",
+              "--renderer-process-limit=2",
+            ],
+          });
+          try {
+            async function savePixelId(pixelId) {
+              const current = await ownerApi("/api/admin/settings");
+              assert.equal(current.response.status, 200);
+              const updated = await ownerApi("/api/admin/settings", {
+                method: "PUT",
+                body: { ...current.data.settings, metaPixelId: pixelId },
+              });
+              assert.equal(updated.response.status, 200);
+            }
+
+            await savePixelId(null);
+            const noPixelContext = await browser.newContext({
+              ignoreHTTPSErrors: true,
+              viewport: { width: 390, height: 844 },
+            });
+            const noPixelPage = await noPixelContext.newPage();
+            const noPixelRequests = [];
+            await noPixelPage.route("https://connect.facebook.net/**", async (route) => {
+              noPixelRequests.push(route.request().url());
+              await route.fulfill({ status: 200, body: "" });
+            });
+            await noPixelPage.goto(origin, { waitUntil: "domcontentloaded" });
+            await noPixelPage.waitForLoadState("networkidle");
+            assert.equal(await noPixelPage.locator('[aria-label="إعدادات ملفات الارتباط"]').count(), 0);
+            assert.equal(await noPixelPage.locator("#bytex-meta-pixel").count(), 0);
+            assert.equal(noPixelRequests.length, 0);
+            await noPixelContext.close();
+
+            await savePixelId("1234567890");
+            const rejectContext = await browser.newContext({
+              ignoreHTTPSErrors: true,
+              viewport: { width: 390, height: 844 },
+            });
+            const rejectPage = await rejectContext.newPage();
+            const rejectedRequests = [];
+            await rejectPage.route("https://connect.facebook.net/**", async (route) => {
+              rejectedRequests.push(route.request().url());
+              await route.fulfill({ status: 200, body: "" });
+            });
+            await rejectPage.goto(origin, { waitUntil: "domcontentloaded" });
+            await rejectPage.getByRole("button", { name: "رفض" }).waitFor();
+            assert.equal(rejectedRequests.length, 0);
+            assert.equal(await rejectPage.locator("#bytex-meta-pixel").count(), 0);
+            await rejectPage.getByRole("button", { name: "رفض" }).click();
+            await rejectPage.reload({ waitUntil: "domcontentloaded" });
+            await rejectPage.waitForLoadState("networkidle");
+            assert.equal(await rejectPage.getByRole("button", { name: "رفض" }).count(), 0);
+            assert.match(await rejectPage.evaluate(() => document.cookie), /bytex_marketing_consent=rejected/u);
+            assert.equal(await rejectPage.locator("#bytex-meta-pixel").count(), 0);
+            assert.equal(rejectedRequests.length, 0);
+            await rejectContext.close();
+
+            const acceptContext = await browser.newContext({
+              ignoreHTTPSErrors: true,
+              viewport: { width: 390, height: 844 },
+            });
+            const acceptPage = await acceptContext.newPage();
+            const pixelRequests = [];
+            await acceptPage.route("https://connect.facebook.net/**", async (route) => {
+              pixelRequests.push(route.request().url());
+              await route.fulfill({
+                status: 200,
+                contentType: "application/javascript",
+                body: "window.__bytexPixelStubLoaded = true;",
+              });
+            });
+            await acceptPage.route("https://www.facebook.com/**", (route) => route.abort());
+            await acceptPage.goto(origin, { waitUntil: "domcontentloaded" });
+            await acceptPage.getByRole("button", { name: "قبول" }).waitFor();
+            assert.equal(pixelRequests.length, 0);
+            const pixelRequest = acceptPage.waitForRequest(
+              (request) => request.url().includes("connect.facebook.net/en_US/fbevents.js"),
+              { timeout: 15_000 },
+            );
+            await acceptPage.getByRole("button", { name: "قبول" }).click();
+            await pixelRequest;
+            await acceptPage.waitForFunction(
+              () => document.querySelector("#bytex-meta-pixel") !== null,
+            );
+            assert.equal(pixelRequests.length, 1);
+            assert.match(await acceptPage.evaluate(() => document.cookie), /bytex_marketing_consent=accepted/u);
+            const adminNavigation = acceptPage.locator(
+              '[data-testid="admin-e2e-pages-navigation"]',
+            );
+            await adminNavigation.evaluate((element) => element.click());
+            await acceptPage.waitForURL((url) => url.pathname.startsWith("/admin/"), {
+              timeout: 30_000,
+            });
+            await acceptPage.waitForTimeout(100);
+            assert.equal(
+              await acceptPage.locator("#bytex-meta-pixel").count(),
+              0,
+              "The public Pixel script should be removed after client navigation into admin.",
+            );
+            await acceptContext.close();
+          } finally {
+            await browser.close();
+          }
+        },
+      );
+
+      await t.test(
         "manual invite is single-use, expires, and editors stay restricted",
         async () => {
           const createdInvite = await ownerApi("/api/admin/invites", {
@@ -788,9 +1106,13 @@ test(
 
           const usersAccess = await editorApi("/api/admin/users");
           const settingsAccess = await editorApi("/api/admin/settings");
+          const analyticsAccess = await editorApi("/api/admin/analytics?days=7");
+          const exportAccess = await editorApi("/api/admin/leads/export");
           const pageAccess = await editorApi("/api/admin/pages");
           assert.equal(usersAccess.response.status, 403);
           assert.equal(settingsAccess.response.status, 403);
+          assert.equal(analyticsAccess.response.status, 200);
+          assert.equal(exportAccess.response.status, 403);
           assert.equal(pageAccess.response.status, 200);
 
           const replay = await apiClient(origin, new CookieJar())(

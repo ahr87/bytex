@@ -43,6 +43,13 @@
       "when": 1796299458746,
       "tag": "0005_talented_christian_walker",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796394155406,
+      "tag": "0006_sticky_husk",
+      "breakpoints": true
     }
   ]
 }

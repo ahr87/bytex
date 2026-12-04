@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import type { SiteLocale } from "@/lib/site-locale";
 import {
   asText,
@@ -10,6 +10,7 @@ import {
   type SectionContent,
   type SiteData,
 } from "./types";
+import { dispatchPublicAnalyticsEvent } from "./public-analytics";
 
 type Field = {
   name: string;
@@ -36,6 +37,7 @@ export function LeadQuoteForm({
     "idle" | "sending" | "success" | "error"
   >("idle");
   const [whatsappSummary, setWhatsappSummary] = useState("");
+  const formStartedAt = useRef(0);
 
   const label = (key: string) => asText(form[key]);
   const submitForm = async (event: FormEvent<HTMLFormElement>) => {
@@ -95,12 +97,27 @@ export function LeadQuoteForm({
           planSlug,
           consent,
           addons: selectedAddons,
+          website: String(formData.get("website") ?? ""),
+          formStartedAt: formStartedAt.current || Date.now(),
+          utmSource: new URLSearchParams(window.location.search).get("utm_source"),
+          utmMedium: new URLSearchParams(window.location.search).get("utm_medium"),
+          utmCampaign: new URLSearchParams(window.location.search).get("utm_campaign"),
         }),
       });
-      const result: { ok?: boolean; code?: string } = await response.json();
+      const result: {
+        ok?: boolean;
+        code?: string;
+        eventId?: string;
+      } = await response.json();
       if (!response.ok || !result.ok) {
         setStatus("error");
         return;
+      }
+      if (result.eventId) {
+        dispatchPublicAnalyticsEvent({
+          eventName: "quote_submitted",
+          eventId: result.eventId,
+        });
       }
 
       const plan = plans.find((item) => item.slug === planSlug);
@@ -173,8 +190,32 @@ export function LeadQuoteForm({
     <form
       className="rounded-[1.75rem] bg-paper p-6 sm:p-9"
       onSubmit={submitForm}
+      onFocusCapture={(event) => {
+        const target = event.target;
+        if (
+          target instanceof HTMLElement &&
+          target.getAttribute("name") !== "website" &&
+          !formStartedAt.current
+        ) {
+          formStartedAt.current = Date.now();
+        }
+      }}
+      onChangeCapture={() => {
+        if (!formStartedAt.current) formStartedAt.current = Date.now();
+      }}
       noValidate
+      data-analytics-calculator=""
     >
+      <div aria-hidden="true" className="absolute -start-[10000px] h-px w-px">
+        <label htmlFor="quote-website">Website</label>
+        <input
+          autoComplete="off"
+          id="quote-website"
+          name="website"
+          tabIndex={-1}
+          type="text"
+        />
+      </div>
       <h3 className="text-2xl font-bold text-ink">{asText(form.title)}</h3>
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
         {fields.map((field) => (

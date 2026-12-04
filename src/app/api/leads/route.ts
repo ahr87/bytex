@@ -1,9 +1,17 @@
 import { randomUUID } from "node:crypto";
 import { and, eq, inArray } from "drizzle-orm";
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/db/client";
-import { addons, events, leads, plans } from "@/db/schema";
+import { addons, events, leads, plans, siteSettings } from "@/db/schema";
+import { normalizeIraqiPhone } from "@/lib/analytics/core";
+import {
+  getAnalyticsRequestContext,
+  isSameOriginRequest,
+  consumeRequestRateLimit,
+} from "@/lib/analytics/server";
+import { sendLeadAlertWithRetry } from "@/lib/analytics/lead-alerts";
+import { sendMetaConversionsEvent } from "@/lib/analytics/meta";
 
 const quoteRequestSchema = z.object({
   locale: z.enum(["ar", "en"]).default("ar"),
@@ -15,7 +23,7 @@ const quoteRequestSchema = z.object({
     .min(8)
     .max(24)
     .regex(/^[0-9٠-٩۰-۹+() -]+$/u)
-    .refine(isIraqiMobileNumber),
+    .refine((value) => normalizeIraqiPhone(value) !== null),
   productsCount: z.number().int().min(0).max(100_000),
   currentChannel: z.string().trim().min(1).max(100),
   desiredDate: z
@@ -34,7 +42,11 @@ const quoteRequestSchema = z.object({
     )
     .max(20)
     .default([]),
-  website: z.string().max(0).optional(),
+  website: z.string().max(200).optional().default(""),
+  formStartedAt: z.number().int().positive(),
+  utmSource: z.string().trim().max(120).nullable().optional(),
+  utmMedium: z.string().trim().max(120).nullable().optional(),
+  utmCampaign: z.string().trim().max(120).nullable().optional(),
 });
 
 function isCalendarDate(value: string) {
@@ -48,7 +60,14 @@ function isCalendarDate(value: string) {
   );
 }
 
-function collectUtm(url: URL) {
+function collectUtm(
+  url: URL,
+  input: {
+    utmSource?: string | null;
+    utmMedium?: string | null;
+    utmCampaign?: string | null;
+  },
+) {
   const allowedKeys = [
     "utm_source",
     "utm_medium",
@@ -59,29 +78,87 @@ function collectUtm(url: URL) {
   const utm: Record<string, string> = {};
 
   for (const key of allowedKeys) {
-    const value = url.searchParams.get(key)?.trim();
+    const provided =
+      key === "utm_source"
+        ? input.utmSource
+        : key === "utm_medium"
+          ? input.utmMedium
+          : key === "utm_campaign"
+            ? input.utmCampaign
+            : undefined;
+    const value = (provided || url.searchParams.get(key))?.trim();
     if (value) utm[key] = value.slice(0, 200);
   }
 
   return Object.keys(utm).length ? utm : null;
 }
 
-function normalizePhone(phone: string) {
-  return phone.replace(/[٠-٩۰-۹]/g, (digit) => {
-    const code = digit.charCodeAt(0);
-    return String(code - (code >= 0x06f0 ? 0x06f0 : 0x0660));
-  });
+function getSourcePage(request: Request, locale: "ar" | "en") {
+  const origin = request.headers.get("origin");
+  const fallback = locale === "en" ? "/en" : "/";
+  const referer = request.headers.get("referer");
+  if (!origin || !referer) return fallback;
+  try {
+    const source = new URL(referer);
+    if (source.origin !== new URL(origin).origin) return fallback;
+    if (
+      source.pathname === "/admin" ||
+      source.pathname.startsWith("/admin/") ||
+      source.pathname === "/api" ||
+      source.pathname.startsWith("/api/")
+    ) {
+      return fallback;
+    }
+    return source.pathname.slice(0, 500);
+  } catch {
+    return fallback;
+  }
 }
 
-function isIraqiMobileNumber(phone: string) {
-  const normalized = normalizePhone(phone).replace(/[\s()+-]/g, "");
-  return /^(?:964|0)?7[0-9]{9}$/u.test(normalized);
+function getRequestOrigin(request: Request) {
+  const origin = request.headers.get("origin");
+  return origin ? new URL(origin).origin : new URL(request.url).origin;
 }
 
 export async function POST(request: Request) {
+  if (!isSameOriginRequest(request)) {
+    return NextResponse.json(
+      { ok: false, code: "invalid_origin" },
+      { status: 403 },
+    );
+  }
+
+  const rateLimit = await consumeRequestRateLimit({
+    request,
+    scope: "lead_submit",
+    limit: 5,
+    windowSeconds: 60 * 60,
+  });
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      { ok: false, code: "rate_limited" },
+      { status: 429, headers: { "retry-after": "3600" } },
+    );
+  }
+
+  const contentLength = Number(request.headers.get("content-length") ?? 0);
+  if (contentLength > 16_384) {
+    return NextResponse.json(
+      { ok: false, code: "too_large" },
+      { status: 413 },
+    );
+  }
+  const rawBody = await request.text();
+  if (Buffer.byteLength(rawBody, "utf8") > 16_384) {
+    return NextResponse.json(
+      { ok: false, code: "too_large" },
+      { status: 413 },
+    );
+  }
+
   let body: unknown;
   try {
-    body = await request.json();
+    body = JSON.parse(rawBody);
   } catch {
     return NextResponse.json({ ok: false, code: "invalid" }, { status: 400 });
   }
@@ -102,6 +179,15 @@ export async function POST(request: Request) {
   }
 
   const input = parsed.data;
+  const fillTimeMs = Date.now() - input.formStartedAt;
+  if (fillTimeMs < 2500 || fillTimeMs > 30 * 60 * 1000) {
+    return NextResponse.json({ ok: false, code: "invalid" }, { status: 400 });
+  }
+  const normalizedPhone = normalizeIraqiPhone(input.phone);
+  if (!normalizedPhone) {
+    return NextResponse.json({ ok: false, code: "invalid" }, { status: 400 });
+  }
+
   const [plan] = await db
     .select()
     .from(plans)
@@ -150,33 +236,94 @@ export async function POST(request: Request) {
     })
     .filter(Boolean)
     .join(input.locale === "en" ? ", " : "، ");
-  const url = new URL(request.url);
-  const utm = collectUtm(url);
-  const sessionId = randomUUID();
-
-  await db.transaction(async (tx) => {
-    await tx.insert(leads).values({
+  const pageUrl = new URL(request.url);
+  const sourcePage = getSourcePage(request, input.locale);
+  const utm = collectUtm(pageUrl, input);
+  const context = getAnalyticsRequestContext(request, new Date(), {
+    utmSource: input.utmSource,
+    utmMedium: input.utmMedium,
+    utmCampaign: input.utmCampaign,
+  });
+  const eventId = randomUUID();
+  const origin = getRequestOrigin(request);
+  const createdAt = await db.transaction(async (tx) => {
+    const [lead] = await tx
+      .insert(leads)
+      .values({
       name: input.name,
       businessType: input.businessType,
-      phone: normalizePhone(input.phone),
+      phone: normalizedPhone,
       productsCount: input.productsCount,
       currentChannel: input.currentChannel,
       desiredDate: input.desiredDate || null,
       planSlug: plan.slug,
       estimatedTotalIqd,
-      sourcePage: input.locale === "en" ? "/en/contact" : "/contact",
+      sourcePage,
       utm,
       notes,
-    });
+      })
+      .returning({ createdAt: leads.createdAt });
 
     await tx.insert(events).values({
-      type: "quote_submit",
-      path: input.locale === "en" ? "/en/contact" : "/contact",
-      referrer: null,
+      eventId,
+      type: "quote_submitted",
+      path: sourcePage,
+      locale: input.locale,
+      referrer: context.referrerHost,
       utm,
-      sessionId,
+      utmSource: context.utmSource,
+      utmMedium: context.utmMedium,
+      utmCampaign: context.utmCampaign,
+      deviceClass: context.deviceClass,
+      country: context.country,
+      visitorHash: context.visitorHash,
+      consented: context.consented,
+      sessionId: context.visitorHash,
     });
+    return lead?.createdAt ?? new Date();
   });
 
-  return NextResponse.json({ ok: true, estimatedTotalIqd }, { status: 201 });
+  const alertLead = {
+    name: input.name,
+    phone: normalizedPhone,
+    plan:
+      input.locale === "en" && plan.nameEn ? plan.nameEn : plan.name,
+    locale: input.locale,
+    source: sourcePage,
+    utm,
+    createdAt,
+  } as const;
+  after(async () => {
+    try {
+      const [settings] = await db
+        .select({
+          pixelId: siteSettings.metaPixelId,
+          leadAlertEmail: siteSettings.leadAlertEmail,
+        })
+        .from(siteSettings)
+        .where(eq(siteSettings.id, 1))
+        .limit(1);
+      if (settings?.leadAlertEmail) {
+        await sendLeadAlertWithRetry(alertLead, settings.leadAlertEmail);
+      }
+      if (context.consented && process.env.META_PIXEL_ACCESS_TOKEN) {
+        await sendMetaConversionsEvent({
+          pixelId: settings?.pixelId,
+          eventName: "quote_submitted",
+          eventId,
+          path: sourcePage,
+          siteOrigin: origin,
+          visitorHash: context.visitorHash,
+          phone: normalizedPhone,
+        });
+      }
+    } catch {
+      console.error("Post-lead delivery failed.");
+    }
+  });
+
+  return NextResponse.json(
+    { ok: true, estimatedTotalIqd, eventId },
+    { status: 201 },
+  );
 }

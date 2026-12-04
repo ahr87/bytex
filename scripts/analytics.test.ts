@@ -1,0 +1,151 @@
+import { strict as assert } from "node:assert";
+import { test } from "node:test";
+import {
+  analyticsEventNames,
+  createDailyVisitorHash,
+  isIgnoredAnalyticsRequest,
+  normalizeIraqiPhone,
+} from "@/lib/analytics/core";
+import {
+  buildLeadAlertMessage,
+  sendLeadAlert,
+  type LeadAlert,
+} from "@/lib/analytics/lead-alerts";
+
+test("daily visitor hashes rotate at Baghdad day boundaries", () => {
+  const first = createDailyVisitorHash(
+    "203.0.113.5",
+    "Mozilla/5.0",
+    new Date("2026-12-04T18:00:00.000Z"),
+    "unit-test-secret-with-more-than-32-characters",
+  );
+  const sameDay = createDailyVisitorHash(
+    "203.0.113.5",
+    "Mozilla/5.0",
+    new Date("2026-12-04T20:59:59.000Z"),
+    "unit-test-secret-with-more-than-32-characters",
+  );
+  const nextDay = createDailyVisitorHash(
+    "203.0.113.5",
+    "Mozilla/5.0",
+    new Date("2026-12-04T21:00:00.000Z"),
+    "unit-test-secret-with-more-than-32-characters",
+  );
+
+  assert.equal(first, sameDay);
+  assert.notEqual(first, nextDay);
+  assert.match(first, /^[a-f0-9]{64}$/u);
+});
+
+test("only the supported first-party event types are accepted", () => {
+  assert.deepEqual(analyticsEventNames, [
+    "page_view",
+    "whatsapp_click",
+    "quote_calculator_used",
+    "quote_submitted",
+    "cta_click",
+    "language_switch",
+  ]);
+});
+
+test("bots, admin/API paths, and prefetches are ignored", () => {
+  const normalHeaders = new Headers();
+  assert.equal(
+    isIgnoredAnalyticsRequest({
+      path: "/",
+      userAgent: "Googlebot",
+      headers: normalHeaders,
+      isAdmin: false,
+    }),
+    true,
+  );
+  assert.equal(
+    isIgnoredAnalyticsRequest({
+      path: "/admin/pages",
+      userAgent: "Mozilla/5.0",
+      headers: normalHeaders,
+      isAdmin: false,
+    }),
+    true,
+  );
+  const prefetchHeaders = new Headers({ purpose: "prefetch" });
+  assert.equal(
+    isIgnoredAnalyticsRequest({
+      path: "/pricing",
+      userAgent: "Mozilla/5.0",
+      headers: prefetchHeaders,
+      isAdmin: false,
+    }),
+    true,
+  );
+  assert.equal(
+    isIgnoredAnalyticsRequest({
+      path: "/pricing",
+      userAgent: "Mozilla/5.0",
+      headers: normalHeaders,
+      isAdmin: true,
+    }),
+    true,
+  );
+});
+
+test("Iraqi mobile numbers normalize to Western international format", () => {
+  assert.equal(normalizeIraqiPhone("0772 123 4567"), "9647721234567");
+  assert.equal(normalizeIraqiPhone("+964 (772) 123-4567"), "9647721234567");
+  assert.equal(normalizeIraqiPhone("٠٧٧٢١٢٣٤٥٦٧"), "9647721234567");
+  assert.equal(normalizeIraqiPhone("1234567"), null);
+});
+
+const alertLead: LeadAlert = {
+  name: `<img src=x onerror="bad()">\nBcc: other@example.com`,
+  phone: "9647721234567",
+  plan: "Starter",
+  locale: "ar",
+  source: "/?x=<script>",
+  utm: { utm_source: "summer", campaign: "<svg/onload=bad()>" },
+  createdAt: new Date("2026-12-04T09:30:00.000Z"),
+};
+
+test("lead alerts skip cleanly when SMTP is not configured", async () => {
+  const result = await sendLeadAlert(alertLead, "owner@example.com", {
+    env: { NODE_ENV: "test" },
+    transport: { sendMail: async () => ({}) } as never,
+  });
+  assert.equal(result, "skipped");
+});
+
+test("lead alerts HTML-escape untrusted fields and send once through SMTP", async () => {
+  const message = buildLeadAlertMessage(
+    alertLead,
+    "BYTEX <alerts@example.com>",
+    "owner@example.com",
+  );
+  const html = String(message.html);
+  const text = String(message.text);
+  assert.ok(html.includes("&lt;img"));
+  assert.ok(html.includes("&lt;script&gt;"));
+  assert.ok(!html.includes("<img"));
+  assert.ok(!message.subject?.includes("\n"));
+  assert.ok(!text.includes("\nBcc:"));
+
+  const sent: unknown[] = [];
+  const result = await sendLeadAlert(alertLead, "owner@example.com", {
+    env: {
+      NODE_ENV: "test",
+      SMTP_HOST: "smtp.example.test",
+      SMTP_PORT: "465",
+      SMTP_USER: "user",
+      SMTP_PASS: "test-password",
+      SMTP_FROM: "BYTEX <alerts@example.com>",
+    },
+    transport: {
+      sendMail: async (options: unknown) => {
+        sent.push(options);
+        return {};
+      },
+    } as never,
+  });
+
+  assert.equal(result, "sent");
+  assert.equal(sent.length, 1);
+});

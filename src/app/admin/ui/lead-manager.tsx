@@ -27,7 +27,7 @@ const statusLabels: Record<Lead["status"], string> = {
   lost: "مغلق",
 };
 
-export default function LeadManager() {
+export default function LeadManager({ isOwner }: { isOwner: boolean }) {
   const [leads, setLeads] = useState<Lead[]>([]);
   const [statusFilter, setStatusFilter] = useState("all");
   const [search, setSearch] = useState("");
@@ -124,6 +124,24 @@ export default function LeadManager() {
       ) : null}
 
       <section className="admin-card">
+        {isOwner ? (
+          <div className="mb-4 flex justify-end">
+            <button
+              className="admin-button admin-button-secondary"
+              onClick={() => {
+                const link = document.createElement("a");
+                link.href = "/api/admin/leads/export";
+                link.download = "bytex-leads.csv";
+                document.body.append(link);
+                link.click();
+                link.remove();
+              }}
+              type="button"
+            >
+              تنزيل CSV / Export CSV
+            </button>
+          </div>
+        ) : null}
         <div className="admin-inline admin-lead-filters">
           <label className="admin-field">
             البحث

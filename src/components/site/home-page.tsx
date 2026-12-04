@@ -118,7 +118,11 @@ function HomeSectionView({
   }
   if (!body) return null;
   return (
-    <div id={id} className="scroll-mt-6">
+    <div
+      id={id}
+      className="scroll-mt-6"
+      data-analytics-section-id={section.id}
+    >
       {reveal(body)}
     </div>
   );
@@ -288,6 +292,7 @@ function Hero({
             {asText(primary.text) && asText(primary.href) ? (
               <Link
                 href={asText(primary.href)}
+                data-analytics-cta=""
                 className="inline-flex min-h-14 items-center justify-center gap-3 rounded-full bg-teal px-7 font-bold text-[#04201d] no-underline shadow-[0_18px_50px_-16px_rgba(25,179,166,.72)] transition-transform hover:-translate-y-1"
               >
                 {asText(primary.text)} <ArrowIcon locale={locale} />
@@ -296,6 +301,7 @@ function Hero({
             {asText(secondary.text) && asText(secondary.href) ? (
               <Link
                 href={asText(secondary.href)}
+                data-analytics-cta=""
                 className="glass-surface inline-flex min-h-14 items-center justify-center rounded-full px-7 font-semibold text-white no-underline transition-transform hover:-translate-y-0.5"
               >
                 {asText(secondary.text)}
