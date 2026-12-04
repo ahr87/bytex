@@ -81,11 +81,15 @@ function createAuthInstance() {
     rateLimit: {
       enabled: true,
       storage: "database",
-      window: 60 * 15,
-      max: 5,
+      window: 60,
+      max: 100,
       customRules: {
         "/sign-in/email": { window: 60 * 15, max: 5 },
         "/sign-up/email": { window: 60 * 15, max: 5 },
+        "/two-factor/verify-totp": { window: 60 * 15, max: 5 },
+        "/two-factor/verify-backup-code": { window: 60 * 15, max: 5 },
+        // Keep the built-in two-factor plugin's burst limit from affecting setup or session flows.
+        "/two-factor/*": { window: 60, max: 100 },
       },
     },
     advanced: {

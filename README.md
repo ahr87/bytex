@@ -63,11 +63,18 @@ These settings and the lockfile URL rewrite are applied only inside the Docker b
 
 Drizzle schema definitions are in `src/db/schema.ts`; generated migrations are committed in `drizzle/`.
 
+### Admin end-to-end tests
+
+Set `TEST_DATABASE_URL` to a dedicated PostgreSQL database named `bytex_test`, then run `npm run test:admin:e2e`. The suite applies migrations and seed content in a temporary schema, creates throwaway owner/editor accounts, and removes the entire schema afterward. It refuses a published runtime and never uses `DATABASE_URL` as the test target.
+
+Replit-managed PostgreSQL provides one database per app and does not support `CREATE DATABASE`; `bytex_test` therefore needs to be provisioned separately. Do not point `TEST_DATABASE_URL` at the site's development or production database.
+
 ## Environment
 
 Copy `.env.example` to `.env` for local development and replace the example PostgreSQL URL. In Replit, use the environment variables instead of committing `.env`.
 
 - `DATABASE_URL` — PostgreSQL connection string (required for content)
+- `TEST_DATABASE_URL` — dedicated `bytex_test` database URL for authenticated end-to-end tests only
 - `SESSION_SECRET` — reserved for the admin-auth phase
 - `NEXT_PUBLIC_SITE_URL` — canonical site origin for metadata
 - `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PUBLIC_URL` — reserved for the R2 upload phase

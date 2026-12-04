@@ -235,15 +235,23 @@ test(
   async (t) => {
     assert.notEqual(process.env.NODE_ENV, "production", "Tests refuse production mode.");
     assert.notEqual(
-      process.env.REPLIT_ENVIRONMENT,
-      "production",
-      "Tests refuse the production Replit environment.",
+      process.env.REPLIT_DEPLOYMENT,
+      "1",
+      "Tests refuse to run inside a published app.",
     );
-    assert.ok(process.env.DATABASE_URL, "DATABASE_URL is required for this test.");
+    assert.ok(
+      process.env.TEST_DATABASE_URL,
+      "TEST_DATABASE_URL must point to the dedicated bytex_test database.",
+    );
+    const testDatabaseUrl = new URL(process.env.TEST_DATABASE_URL);
+    assert.ok(
+      testDatabaseUrl.pathname.slice(1) === "bytex_test",
+      "TEST_DATABASE_URL must target the dedicated bytex_test database.",
+    );
 
     const schemaName = `bytex_admin_e2e_${randomUUID().replaceAll("-", "")}`;
     assert.match(schemaName, /^bytex_admin_e2e_[a-f0-9]+$/u);
-    const basePool = new Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
+    const basePool = new Pool({ connectionString: testDatabaseUrl.toString(), max: 1 });
     const nextEnvFile = path.join(root, "next-env.d.ts");
     const originalNextEnv = await readFile(nextEnvFile).catch(() => null);
     const distDir = ".next-admin-e2e";
@@ -254,7 +262,7 @@ test(
     try {
       await basePool.query(`CREATE SCHEMA "${schemaName}"`);
 
-      const isolatedUrl = new URL(process.env.DATABASE_URL);
+      const isolatedUrl = new URL(testDatabaseUrl);
       isolatedUrl.searchParams.set(
         "options",
         `-c search_path=${schemaName},public`,
@@ -282,13 +290,7 @@ test(
         delete isolatedEnv[key];
       }
       await runCommand("npm", ["run", migrationScript], isolatedEnv);
-      await databasePool.query(
-        `INSERT INTO site_settings
-           (id, site_name, whatsapp_number, email, default_seo_title,
-            default_seo_description, primary_cta_text)
-         VALUES (1, 'BYTEX test', '9647700000000', 'test@example.invalid',
-                 'Test title', 'Test description', 'Contact')`,
-      );
+      await runCommand("npm", ["run", "db:seed"], isolatedEnv);
 
       const port = await findFreePort();
       const origin = `http://127.0.0.1:${port}`;
@@ -370,6 +372,15 @@ test(
         const ownerTotpUri = await enableTotp(ownerApi, ownerPassword);
         const ownerAccess = await ownerApi("/api/admin/users");
         assert.equal(ownerAccess.response.status, 200);
+        for (let index = 0; index < 10; index += 1) {
+          const sessionCheck = await ownerApi("/api/auth/get-session");
+          assert.equal(
+            sessionCheck.response.status,
+            200,
+            "Ten consecutive session checks should pass for a signed-in admin.",
+          );
+          assert.ok(sessionCheck.data);
+        }
 
         const setupAfter = await fetch(`${origin}/admin/setup`, {
           redirect: "manual",
@@ -634,13 +645,25 @@ test(
       });
     } finally {
       await stopChild(testServer);
-      await databasePool?.end().catch(() => undefined);
-      await basePool
-        .query(`DROP SCHEMA IF EXISTS "${schemaName}" CASCADE`)
-        .catch(() => undefined);
-      await basePool.end().catch(() => undefined);
+      let cleanupError;
+      try {
+        await databasePool?.end();
+      } catch (error) {
+        cleanupError = error;
+      }
+      try {
+        await basePool.query(`DROP SCHEMA IF EXISTS "${schemaName}" CASCADE`);
+      } catch (error) {
+        cleanupError ??= error;
+      }
+      try {
+        await basePool.end();
+      } catch (error) {
+        cleanupError ??= error;
+      }
       if (distCreated) await rm(path.join(root, distDir), { recursive: true, force: true });
       if (originalNextEnv) await writeFile(nextEnvFile, originalNextEnv);
+      if (cleanupError) throw cleanupError;
     }
   },
 );
