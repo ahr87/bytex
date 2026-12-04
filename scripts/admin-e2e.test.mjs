@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createHmac, randomBytes, randomUUID } from "node:crypto";
-import { readFile, rm, writeFile } from "node:fs/promises";
+import { cp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import net from "node:net";
 import path from "node:path";
 import test from "node:test";
@@ -239,21 +239,27 @@ test(
       "1",
       "Tests refuse to run inside a published app.",
     );
+    const testDatabaseConnection =
+      process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL;
     assert.ok(
-      process.env.TEST_DATABASE_URL,
-      "TEST_DATABASE_URL must point to the dedicated bytex_test database.",
+      testDatabaseConnection,
+      "Set TEST_DATABASE_URL or run in Development with DATABASE_URL configured.",
     );
-    const testDatabaseUrl = new URL(process.env.TEST_DATABASE_URL);
-    assert.ok(
-      testDatabaseUrl.pathname.slice(1) === "bytex_test",
-      "TEST_DATABASE_URL must target the dedicated bytex_test database.",
-    );
+    const testDatabaseUrl = new URL(testDatabaseConnection);
+    if (process.env.TEST_DATABASE_URL) {
+      assert.ok(
+        testDatabaseUrl.pathname.slice(1) === "bytex_test",
+        "TEST_DATABASE_URL must target the dedicated bytex_test database.",
+      );
+    }
 
     const schemaName = `bytex_admin_e2e_${randomUUID().replaceAll("-", "")}`;
     assert.match(schemaName, /^bytex_admin_e2e_[a-f0-9]+$/u);
     const basePool = new Pool({ connectionString: testDatabaseUrl.toString(), max: 1 });
     const nextEnvFile = path.join(root, "next-env.d.ts");
     const originalNextEnv = await readFile(nextEnvFile).catch(() => null);
+    const tsconfigFile = path.join(root, "tsconfig.json");
+    const originalTsconfig = await readFile(tsconfigFile).catch(() => null);
     const distDir = ".next-admin-e2e";
     let databasePool;
     let testServer;
@@ -265,7 +271,7 @@ test(
       const isolatedUrl = new URL(testDatabaseUrl);
       isolatedUrl.searchParams.set(
         "options",
-        `-c search_path=${schemaName},public`,
+        `-c search_path=${schemaName}`,
       );
       const databaseUrl = isolatedUrl.toString();
       databasePool = new Pool({ connectionString: databaseUrl, max: 3 });
@@ -274,6 +280,14 @@ test(
         schemaCheck.rows[0]?.name,
         schemaName,
         "All test DB connections must resolve to the disposable schema.",
+      );
+      const searchPathCheck = await databasePool.query(
+        "SELECT current_schemas(false) AS schemas",
+      );
+      assert.equal(
+        searchPathCheck.rows[0]?.schemas,
+        `{${schemaName}}`,
+        "The site's public schema must not be on the test search path.",
       );
 
       const isolatedEnv = { ...process.env, DATABASE_URL: databaseUrl };
@@ -289,7 +303,29 @@ test(
       ]) {
         delete isolatedEnv[key];
       }
+      const migrationDirectory = path.join(root, distDir, "migrations");
+      await cp(path.join(root, "drizzle"), migrationDirectory, {
+        recursive: true,
+      });
+      for (const file of await readdir(migrationDirectory)) {
+        if (!file.endsWith(".sql")) continue;
+        const migrationPath = path.join(migrationDirectory, file);
+        const sql = await readFile(migrationPath, "utf8");
+        await writeFile(
+          migrationPath,
+          sql.replaceAll('"public".', `"${schemaName}".`),
+        );
+      }
+      isolatedEnv.DRIZZLE_MIGRATIONS_DIR = `${distDir}/migrations`;
+      isolatedEnv.DRIZZLE_MIGRATIONS_SCHEMA = schemaName;
       await runCommand("npm", ["run", migrationScript], isolatedEnv);
+      const migratedTable = await databasePool.query(
+        "SELECT to_regclass('site_settings') AS table_name",
+      );
+      assert.ok(
+        migratedTable.rows[0]?.table_name,
+        "Migrations must create tables in the disposable schema.",
+      );
       await runCommand("npm", ["run", "db:seed"], isolatedEnv);
 
       const port = await findFreePort();
@@ -663,6 +699,7 @@ test(
       }
       if (distCreated) await rm(path.join(root, distDir), { recursive: true, force: true });
       if (originalNextEnv) await writeFile(nextEnvFile, originalNextEnv);
+      if (originalTsconfig) await writeFile(tsconfigFile, originalTsconfig);
       if (cleanupError) throw cleanupError;
     }
   },

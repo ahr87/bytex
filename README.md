@@ -65,9 +65,9 @@ Drizzle schema definitions are in `src/db/schema.ts`; generated migrations are c
 
 ### Admin end-to-end tests
 
-Set `TEST_DATABASE_URL` to a dedicated PostgreSQL database named `bytex_test`, then run `npm run test:admin:e2e`. The suite applies migrations and seed content in a temporary schema, creates throwaway owner/editor accounts, and removes the entire schema afterward. It refuses a published runtime and never uses `DATABASE_URL` as the test target.
+Run `npm run test:admin:e2e` in Development. By default the suite creates a temporary schema on the development database, sets the test server's search path to that schema only, applies migrations and seed content there, creates throwaway owner/editor accounts, and drops the schema afterward. It refuses a published runtime and does not read or write the site's `public` schema.
 
-Replit-managed PostgreSQL provides one database per app and does not support `CREATE DATABASE`; `bytex_test` therefore needs to be provisioned separately. Do not point `TEST_DATABASE_URL` at the site's development or production database.
+If using a separate PostgreSQL database instead, set `TEST_DATABASE_URL` to that dedicated database named `bytex_test`. Replit-managed PostgreSQL provides one database per app and does not support `CREATE DATABASE`; do not point `TEST_DATABASE_URL` at the site's production database.
 
 ## Environment
 
