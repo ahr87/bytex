@@ -1,0 +1,116 @@
+name: Portability checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify-and-smoke:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: bytex
+          POSTGRES_PASSWORD: bytex-ci
+          POSTGRES_DB: bytex
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bytex -d bytex"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgresql://bytex:bytex-ci@127.0.0.1:5432/bytex
+      SESSION_SECRET: bytex-ci-only-not-a-production-secret-0123456789abcdef
+      NEXT_PUBLIC_SITE_URL: https://bytexiq.com
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check dependencies for high and critical vulnerabilities
+        run: npm audit --audit-level=high
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Run unit tests
+        run: npm run test:analytics
+
+      - name: Test startup environment checks
+        run: npm run test:startup
+
+      - name: Apply migrations and seed the disposable PostgreSQL service
+        run: |
+          npm run db:migrate
+          npm run db:seed
+
+      - name: Build the production app
+        run: npm run build
+
+      - name: Scan client bundles for server-only credentials
+        run: npm run audit:client-bundle
+
+      - name: Build the portable Docker image
+        run: docker build -t bytex-website:ci .
+
+      - name: Run the app container
+        run: |
+          docker run -d --name bytex-web --network host \
+            -e DATABASE_URL="$DATABASE_URL" \
+            -e SESSION_SECRET="$SESSION_SECRET" \
+            -e NEXT_PUBLIC_SITE_URL="$NEXT_PUBLIC_SITE_URL" \
+            bytex-website:ci
+
+      - name: Smoke test the production container
+        run: |
+          ready=0
+          for attempt in $(seq 1 40); do
+            if curl --silent --fail http://127.0.0.1:5000/api/health >/dev/null; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+          test "$ready" = 1
+          curl --silent --show-error --fail http://127.0.0.1:5000/ >/dev/null
+          curl --silent --show-error --fail http://127.0.0.1:5000/en >/dev/null
+          health="$(curl --silent --show-error --fail http://127.0.0.1:5000/api/health)"
+          echo "$health" | grep -F '"ok":true'
+          headers="$(curl --silent --show-error --dump-header - --output /dev/null http://127.0.0.1:5000/)"
+          echo "$headers" | grep -qi '^strict-transport-security: max-age=31536000; includeSubDomains'
+          echo "$headers" | grep -qi '^x-content-type-options: nosniff'
+          echo "$headers" | grep -qi '^x-frame-options: DENY'
+          echo "$headers" | grep -qi '^content-security-policy:'
+          ! echo "$headers" | grep -qi 'unsafe-eval'
+          echo "$headers" | grep -qi "frame-ancestors 'none'"
+          admin_status="$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:5000/admin/login)"
+          test "$admin_status" = 200 -o "$admin_status" = 307
+
+      - name: Show app logs if smoke test fails
+        if: failure()
+        run: docker logs bytex-web || true
+
+      - name: Clean up app container
+        if: always()
+        run: docker rm --force bytex-web || true

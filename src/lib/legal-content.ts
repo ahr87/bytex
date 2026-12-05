@@ -1,0 +1,131 @@
+export const legalContent = {
+  ar: {
+    privacy: {
+      seoDescription:
+        "كيف تستخدم بايتكس بيانات طلبات المتجر والتحليلات وملفات الارتباط.",
+      title: "خصوصيتك وبياناتك",
+      body: `1. من نحن: BYTEX علامة رقمية تقدم خدمات تصميم وإدارة المتاجر الإلكترونية في العراق. تشرح هذه السياسة البيانات التي نعالجها عند استخدام هذا الموقع أو إرسال طلب.
+
+2. ما نجمعه: عند إرسال طلب، قد نعالج الاسم ورقم الهاتف ونوع النشاط وعدد المنتجات وقناة البيع الحالية وتاريخ التواصل المطلوب والباقة والإضافات المختارة والصفحة التي أرسلت منها الطلب ومعلومات الحملة التسويقية. إذا تواصلت عبر واتساب أو البريد، نعالج الرسائل التي ترسلها ومعلومات الاتصال اللازمة للرد. لا تطلب النماذج كلمات مرور أو بيانات بطاقات الدفع.
+
+3. لماذا نستخدم البيانات: للرد على طلبك، إعداد عرض سعر ومتابعته، تقديم الخدمة المتفق عليها، حماية الموقع، وقياس أداء الموقع. لا نبيع بيانات طلباتك.
+
+4. التحليلات وMeta: تسجل التحليلات الداخلية للطرف الأول أحداثًا مثل زيارة صفحة أو استخدام الحاسبة أو النقر على واتساب، مع المسار واللغة ومصدر الزيارة والجهاز والبلد عند توافرها. يُحوّل عنوان الشبكة ومعلومات المتصفح إلى معرّف مجزأ يتغير يوميًا؛ لا نخزن عنوان الشبكة أو نص المتصفح الخام ضمن سجل الحدث. نحذف الأحداث الخام بعد 90 يومًا، وقد نحتفظ بالإحصاءات اليومية المجمعة من دون معرّفات. لا يُحمّل Meta Pixel ولا نرسل أحداثًا إلى Meta قبل موافقتك على ملفات التسويق. بعد الموافقة قد تستقبل Meta حدث الزيارة أو التواصل ورابط الصفحة ومعرّفًا مجزأ؛ وعند إرسال طلب قد يصلها رقم الهاتف بعد تجزئته. يمكنك الرفض أو تغيير اختيارك من إعدادات ملفات الارتباط في التذييل. رفض ملفات التسويق لا يمنع إرسال الطلب.
+
+5. من قد يستقبل البيانات: نستضيف الموقع وقاعدة بياناته عبر Replit. إذا كانت تنبيهات البريد مفعلة، ترسل خدمة SMTP التي اختارها مالك الموقع ملخص الطلب إلى بريد التنبيه المحدد. تخزن الصور المرفوعة في Cloudflare R2 عند تهيئته، ويعرضها رابط التخزين العام المحدد؛ وإذا لم يكن R2 مهيأً، تتوقف عمليات الرفع ويختار المدير من الصور المحلية الموجودة. تستقبل Meta بيانات أحداث التسويق بعد موافقتك فقط. وقد يعالج مزودو الاستضافة والبريد والتخزين والاتصالات البيانات من بلدان أخرى وفق إعداداتهم وشروطهم.
+
+6. مدة الاحتفاظ: نحتفظ ببيانات طلبك حتى تطلب حذفها أو تمر 24 شهرًا بلا تحديث على الطلب، أيهما أسبق. تحذف مهمة صيانة دورية الطلبات التي تجاوزت هذه المدة. نحتفظ بأحداث التحليلات الخام 90 يومًا، وبالإحصاءات اليومية المجمعة بعدها. ملفات جلسة لوحة الإدارة ضرورية لتأمين الدخول، وتنتهي وفق مدة الجلسة وإعدادات المصادقة.
+
+7. ملفات الارتباط: يحفظ ملف bytex_marketing_consent اختيار قبول أو رفض التسويق لمدة 180 يومًا. لا تستخدم التحليلات الداخلية ملف ارتباط تسويقيًا. تستخدم لوحة الإدارة ملفات جلسة ومصادقة ضرورية، ومنها خطوة التحقق الثنائي؛ وهي لا تُستخدم لتتبع زوار الموقع.
+
+8. خياراتك وحقوقك: يمكنك طلب نسخة من بيانات طلبك أو تصحيحها أو حذفها عبر روابط واتساب أو البريد المنشورة في الموقع. قد نطلب معلومات كافية للتحقق من هويتك قبل تنفيذ الطلب. إذا كان الطلب متعلقًا بمتجر يديره BYTEX، فقد تنطبق تعليمات إضافية مذكورة في عرض السعر أو الاتفاق المكتوب.
+
+9. الأمان والتحديثات: نستخدم اتصال HTTPS وصلاحيات لوحة إدارة محدودة والتحقق الثنائي لحماية البيانات، مع أن أي خدمة عبر الإنترنت لا يمكن ضمان أمانها المطلق. ننشر أي تعديل على هذه السياسة في هذه الصفحة، ويظهر تاريخ آخر تحديث أعلاه. هذه المعلومات عامة ولا تمثل استشارة قانونية؛ استشر مختصًا قانونيًا بشأن حالتك.`,
+    },
+    terms: {
+      seoDescription:
+        "شروط طلب خدمات تصميم وإدارة المتاجر الإلكترونية من بايتكس.",
+      title: "شروط استخدام الخدمات",
+      body: `1. النطاق: تنطبق هذه الشروط عند استخدام موقع BYTEX أو طلب خدمات تصميم وإدارة متجر إلكتروني. إرسال نموذج التواصل لا ينشئ عقدًا ولا يلزم أي طرف ببدء العمل. يحدد عرض السعر أو الاتفاق المكتوب الخدمات والنطاق والجدول والرسوم والإضافات المعتمدة؛ وعند التعارض في تفاصيل مشروع معين، يسود الاتفاق المكتوب.
+
+2. الأسعار والدفع: تعرض الأسعار بالدينار العراقي. الباقة الأساسية: 99,000 د.ع رسوم إعداد مرة واحدة، ثم 29,000 د.ع شهريًا أو 290,000 د.ع سنويًا. باقة المتجر والنمو: 199,000 د.ع رسوم إعداد مرة واحدة، ثم 59,000 د.ع شهريًا أو 590,000 د.ع سنويًا. الإضافات والضرائب أو الرسوم الخارجية لا تدخل في السعر إلا إذا ذكرها عرض السعر. لا يجمع هذا الموقع مدفوعات البطاقات؛ يوضح الاتفاق المكتوب وسيلة الدفع وتاريخ الاستحقاق ودورة الفوترة.
+
+3. التنفيذ والتعاون: يحدد الاتفاق المكتوب المخرجات والمسؤوليات والموعد التقديري. أي مدة منشورة أو مذكورة تقديرية وتتأثر بتوفير المحتوى والموافقات والخدمات الخارجية؛ لا نضمن موعد تسليم ثابتًا ما لم ينص الاتفاق المكتوب صراحة على ذلك. يلتزم العميل بتقديم معلومات ومحتوى صحيحين، وبامتلاك حق استخدام الصور والعلامات والبيانات التي يرسلها، وبالرد على طلبات الاعتماد في الوقت المناسب.
+
+4. الحسابات والملكية: تبقى حسابات النطاق وMeta وأصول الإعلانات التي ينشئها العميل باسمه تحت سيطرته، وتطبق عليها شروط مزوديها. تبقى المواد التي يقدمها العميل ملكًا له. يحدد الاتفاق المكتوب حقوق استخدام التصميم والبرمجيات والمكونات المخصصة؛ ولا تنتقل ملكية الكود المخصص إلا إذا أُدرج شراء الكود صراحة في اتفاق مكتوب وتم سداد قيمته. لا يشمل ذلك أدوات أو خطوطًا أو مكونات مرخصة من أطراف أخرى. تُوثق أي صلاحيات وصول مطلوبة للمشروع ولا تُشارك كلمات المرور عبر نموذج الموقع.
+
+5. التغيير والإلغاء والخروج: يوضح عرض السعر أي طلبات تغيير إضافية ورسومها. يمكن للعميل إلغاء الاشتراك الشهري بإشعار مكتوب قبل دورة الفوترة التالية، ويسري الإلغاء في نهاية الفترة المدفوعة. ينتهي الاشتراك السنوي في نهاية مدته ما لم يتفق الطرفان كتابة على خلاف ذلك. لا تُرد رسوم الإعداد أو العمل المنجز بعد بدء التنفيذ إلا إذا ألزم القانون أو الاتفاق المكتوب بذلك. عند انتهاء الخدمة، يتعاون الطرفان على تسليم المواد والملفات والبيانات التي يملكها العميل ونقل الحسابات التي تخصه، وفق نطاق ومدة التسليم المتفق عليهما كتابة. يجوز تعليق الخدمة عند عدم السداد أو إساءة الاستخدام أو وجود خطر أمني، مع مراعاة الإشعار الذي يفرضه القانون أو الاتفاق.
+
+6. الخدمات الخارجية والقيود: قد يعتمد المتجر على استضافة أو نطاق أو بوابات دفع أو Meta أو خدمات أخرى مستقلة. تخضع هذه الخدمات لشروط مزوديها وقد تتوقف أو تتغير خارج سيطرتنا. لا نضمن موافقة منصة خارجية على نشاط العميل أو إعلاناته أو منتجاته. العميل مسؤول عن قانونية منتجاته ومحتواه وعن التزامه بالمتطلبات التي تنطبق على نشاطه.
+
+7. المسؤولية والقانون: نبذل عناية مهنية معقولة، لكن لا نضمن أن تكون الخدمة متاحة بلا انقطاع أو خالية من أخطاء الأطراف الخارجية. إلى الحد الذي يسمح به القانون العراقي، لا يتحمل أي طرف أضرارًا غير مباشرة لا يمكن توقعها بصورة معقولة؛ ولا تحد هذه الشروط أي مسؤولية لا يجوز استبعادها قانونًا. تخضع هذه الشروط للقوانين المعمول بها في العراق.
+
+8. التعديلات والاستفسارات: ننشر التعديلات على هذه الصفحة ويظهر تاريخ آخر تحديث أعلاه. استمرار استخدام الموقع بعد نشر التغيير يعني اطلاعك عليه، ولا يعدل ذلك اتفاق مشروع قائمًا إلا بموافقة مكتوبة. استخدم روابط واتساب أو البريد المنشورة في الموقع للاستفسارات. هذه المعلومات عامة ولا تمثل استشارة قانونية؛ استشر مختصًا قانونيًا قبل الاعتماد عليها.`,
+    },
+  },
+  en: {
+    privacy: {
+      seoDescription:
+        "How BYTEX handles quote requests, analytics, cookies, and marketing consent.",
+      title: "Your privacy and data",
+      body: `1. Who we are: BYTEX is a digital brand providing online-store design and management services in Iraq. This policy explains what we process when you use this website or send a request.
+
+2. What we collect: A quote request may include your name, phone number, business type, approximate product count, current sales channel, preferred contact date, selected plan and add-ons, source page, and campaign information. If you contact us through WhatsApp or email, we process the messages and contact details you send so we can reply. The site form does not ask for passwords or payment-card details.
+
+3. Why we use it: We use request information to respond, prepare and follow up on a quote, provide agreed services, protect the website, and measure site performance. We do not sell quote-request data.
+
+4. Analytics and Meta: First-party analytics record events such as page views, calculator use, and WhatsApp clicks, along with the page path, language, referral source, device, and country when available. The network address and browser details are converted into a daily rotating hashed identifier; raw network addresses and raw browser strings are not stored in the event record. Raw analytics events are deleted after 90 days; aggregated daily statistics may remain without visitor identifiers. The Meta Pixel is not loaded and no events are sent to Meta before you consent to marketing cookies. After consent, Meta may receive a visit or contact event, the page URL, and a hashed identifier; when you submit a request, your phone number may also be sent in hashed form. You can reject or change your choice using Cookie settings in the footer. Rejecting marketing cookies does not prevent you from sending a request.
+
+5. Who may receive data: The website and its database are hosted through Replit. If email alerts are enabled, the SMTP service selected by the site owner sends a request summary to the configured alert inbox. Uploaded images are stored in Cloudflare R2 when it is configured and served from the configured public storage URL; without R2, uploads are disabled and admins select existing local images. Meta receives marketing-event data only after your consent. Hosting, storage, email, and communications providers may process data in other countries under their own infrastructure and terms.
+
+6. Retention: We keep request data until you ask us to delete it or the request has had no update for 24 months, whichever comes first. A scheduled maintenance job deletes requests past that period. Raw analytics events are kept for 90 days; aggregated daily statistics may be kept afterward. Admin session data is retained only as needed for secure access and expires under the authentication settings.
+
+7. Cookies: The bytex_marketing_consent cookie stores your marketing choice (accepted or rejected) for 180 days. First-party analytics do not use a marketing cookie. The admin console uses necessary session and authentication cookies, including a temporary two-factor step; these are not used to track public-site visitors.
+
+8. Your choices and rights: You may ask for a copy of, correction to, or deletion of your request data using the WhatsApp or email links published on the website. We may ask for enough information to verify your identity before acting. If a request concerns a store managed by BYTEX, additional instructions in the written quote or agreement may apply.
+
+9. Security and updates: We use HTTPS, restricted admin roles, and two-factor authentication, but no online service can guarantee absolute security. Changes to this policy will be posted here, with the latest update date above. This page provides general information, not legal advice; consult a qualified professional about your situation.`,
+    },
+    terms: {
+      seoDescription:
+        "Terms for requesting online-store design and management services from BYTEX.",
+      title: "Service terms",
+      body: `1. Scope: These terms apply when you use the BYTEX website or request online-store design and management services. Sending a contact form does not create a contract or require either party to begin work. A written quote or agreement sets the services, scope, schedule, fees, and approved add-ons. For project-specific details, the written agreement controls if it conflicts with this page.
+
+2. Prices and payment: Prices are shown in Iraqi dinars. The Store plan has a one-time setup fee of 99,000 IQD, then 29,000 IQD monthly or 290,000 IQD yearly. The Store + Growth plan has a one-time setup fee of 199,000 IQD, then 59,000 IQD monthly or 590,000 IQD yearly. Add-ons and third-party charges are excluded unless listed in the quote. This website does not collect card payments; the written agreement states the payment method, due dates, and billing cycle.
+
+3. Delivery and cooperation: The written agreement defines deliverables, responsibilities, and an estimated schedule. Any stated delivery period is an estimate affected by content, approvals, and third-party services; no fixed delivery date is guaranteed unless the written agreement expressly says so. You must provide accurate information, have rights to the content and images you supply, and respond to approval requests in a timely way.
+
+4. Accounts and ownership: Domains, Meta accounts, and advertising assets created in your name remain under your control and are subject to their providers' terms. You retain ownership of materials you provide. The written agreement defines rights to designs, software, and custom components. Custom-code ownership transfers only when a written agreement expressly includes a code buyout and its fee has been paid. Third-party licensed tools, fonts, and components are excluded. Any project access is limited to what is needed; do not send passwords through the website form.
+
+5. Changes, cancellation, and exit: The quote states whether requested changes add fees. You may cancel a monthly subscription by written notice before the next billing cycle; cancellation takes effect at the end of the paid period. An annual subscription ends at the end of its term unless both sides agree otherwise in writing. Setup fees and work already completed are not refundable after work begins unless required by law or the written agreement. At service end, both sides will cooperate to hand over client-owned materials, files, and data and transfer client-owned accounts, within the scope and period agreed in writing. Service may be suspended for non-payment, misuse, or a security risk, subject to any notice required by law or the agreement.
+
+6. Third-party services and restrictions: A store may depend on independent hosting, domain, payment, Meta, or other providers. Their services may change or become unavailable outside our control and are subject to their own terms. We do not guarantee that a third-party platform will approve your business, ads, or products. You are responsible for the legality of your products and content and for requirements that apply to your business.
+
+7. Responsibility and law: We use reasonable professional care, but do not guarantee uninterrupted service or freedom from third-party errors. To the extent permitted by Iraqi law, neither party is responsible for indirect losses that were not reasonably foreseeable; nothing here limits responsibility that cannot legally be excluded. These terms are governed by the laws applicable in Iraq.
+
+8. Changes and questions: Updated terms will be posted here, with the latest update date above. Continuing to use the website after an update means you have seen it; an existing project agreement changes only with written consent. Use the WhatsApp or email links published on the website for questions. This page provides general information, not legal advice; consult a qualified professional before relying on it.`,
+    },
+  },
+} as const;
+
+export type LegalSlug = keyof (typeof legalContent)["ar"];
+export type LegalLocale = keyof typeof legalContent;
+
+const legacyLegalTitles = new Set([
+  "مسودة قابلة للتحرير",
+  "Draft for review",
+  "Editable draft",
+]);
+
+export function replaceLegacyLegalContent(
+  locale: LegalLocale,
+  slug: LegalSlug,
+  seedKey: string | null | undefined,
+  content: Record<string, unknown>,
+) {
+  if (
+    !seedKey?.includes(`${slug}_draft`) ||
+    typeof content.title !== "string" ||
+    !legacyLegalTitles.has(content.title)
+  ) {
+    return content;
+  }
+
+  return {
+    ...content,
+    title: legalContent[locale][slug].title,
+    body: legalContent[locale][slug].body,
+  };
+}
+
+export function replaceLegacyLegalDescription(
+  locale: LegalLocale,
+  slug: LegalSlug,
+  description: string | null,
+) {
+  if (!description || !/(draft|مسودة)/iu.test(description)) {
+    return description;
+  }
+  return legalContent[locale][slug].seoDescription;
+}

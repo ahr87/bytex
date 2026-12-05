@@ -31,6 +31,11 @@ export const metadata: Metadata = {
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_SITE_URL ?? "https://bytexiq.com",
   ),
+  applicationName: "BYTEX",
+  manifest: "/site.webmanifest",
+  icons: {
+    icon: [{ url: "/brand/bytex-icon.svg", type: "image/svg+xml" }],
+  },
 };
 
 export default async function RootLayout({

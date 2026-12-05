@@ -403,6 +403,17 @@ export function HomeFooter({ data }: { data: SiteData }) {
             {data.settings.email}
           </a>
         ) : null}
+        {data.settings?.ecommerceLicenseNumber?.trim() ? (
+          <span>
+            {data.locale === "en"
+              ? "E-commerce licence"
+              : "رقم إجازة التجارة الإلكترونية"}
+            :{" "}
+            <bdi dir="ltr">
+              {data.settings.ecommerceLicenseNumber.trim()}
+            </bdi>
+          </span>
+        ) : null}
       </div>
     </footer>
   );

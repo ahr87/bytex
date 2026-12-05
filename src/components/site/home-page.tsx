@@ -334,7 +334,6 @@ function Hero({
               height={900}
               fetchPriority="high"
               loading="eager"
-              unoptimized
               sizes="(max-width: 768px) 90vw, (max-width: 1440px) 44vw, 640px"
               className="float-soft relative z-[1] h-auto w-[min(106%,640px)] drop-shadow-[0_40px_60px_rgba(0,0,0,.4)]"
             />

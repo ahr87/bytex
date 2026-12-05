@@ -11,7 +11,13 @@ import {
 } from "@/db/schema";
 import { and, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import { parseSectionContent } from "@/lib/content/section-schemas";
+import { normalizeLegacySectionCopy } from "@/lib/content/launch-copy";
 import type { SectionType } from "@/lib/content/types";
+import {
+  legalContent,
+  replaceLegacyLegalContent,
+  replaceLegacyLegalDescription,
+} from "@/lib/legal-content";
 
 const whyItems = [
   {
@@ -149,7 +155,7 @@ const homeSections = [
       steps: [
         {
           title: "اختيار الباقة",
-          description: "ست أسئلة، وعرض سعر مكتوب في اليوم نفسه.",
+          description: "ست أسئلة، ثم عرض سعر مكتوب بعد مراجعة احتياجك.",
         },
         {
           title: "إرسال المحتوى",
@@ -191,8 +197,8 @@ const homeSections = [
         "Database ready",
         "Test order placed → COD confirmed",
         "Ads tracking verified",
-        "Firewall + SSL active",
-        "Daily backup scheduled",
+        "HTTPS enabled",
+        "Admin access protected",
         "Live at https://atoor.com",
       ],
     },
@@ -218,7 +224,7 @@ const homeSections = [
         },
         {
           risk: "هجمات وبوتات؟",
-          response: "Cloudflare وحدود طلبات وحماية النماذج.",
+          response: "حدود للطلبات وحماية للنماذج.",
         },
         {
           risk: "حقن SQL أو XSS؟",
@@ -226,8 +232,8 @@ const homeSections = [
         },
       ],
       commitments: [
-        "فحص التشغيل كل 5 دقائق",
-        "نسخة احتياطية يومية · 30 يومًا",
+        "تحقق ثنائي إلزامي للإدارة",
+        "لا تُجمع بيانات البطاقات عبر الموقع",
         "لا نخزّن بيانات البطاقات",
       ],
     },
@@ -508,8 +514,8 @@ const englishHomeSections = [
         "Database ready",
         "Test order placed → COD confirmed",
         "Ads tracking verified",
-        "Firewall + SSL active",
-        "Daily backup scheduled",
+        "HTTPS enabled",
+        "Admin access protected",
         "Live at https://atoor.com",
       ],
     },
@@ -536,7 +542,7 @@ const englishHomeSections = [
         },
         {
           risk: "Attacks and bots?",
-          response: "Cloudflare, request limits, and form protection.",
+          response: "Request limits and protected forms.",
         },
         {
           risk: "SQL injection or XSS?",
@@ -544,8 +550,8 @@ const englishHomeSections = [
         },
       ],
       commitments: [
-        "Service checks every 5 minutes",
-        "Daily backups · 30-day retention",
+        "Required two-factor authentication for admin access",
+        "No card details are collected through this site",
         "We do not store card details",
       ],
     },
@@ -768,7 +774,7 @@ const pageSeeds: PageSeed[] = [
         sortOrder: 0,
         content: {
           title: "نبني متجرًا يناسب طريقة عملك",
-          body: "بايتكس شركة عراقية تساعد البائعين عبر إنستغرام وواتساب على الانتقال من المحادثات المتفرقة إلى تجربة متجر إلكتروني واضحة. نجمع التصميم، وإعداد المتجر، وربط الإعلانات، والمتابعة ضمن نطاق يُحدَّد معك قبل بدء العمل.",
+          body: "BYTEX تساعد البائعين عبر إنستغرام وواتساب على الانتقال من المحادثات المتفرقة إلى تجربة متجر إلكتروني واضحة. نجمع التصميم، وإعداد المتجر، وربط الإعلانات، والمتابعة ضمن نطاق يُحدَّد معك قبل بدء العمل. نستخدم هندسة رقمية مدعومة بالذكاء الاصطناعي، ونراجع ونختبر كل إصدار.",
         },
       },
       {
@@ -857,7 +863,7 @@ const pageSeeds: PageSeed[] = [
     slug: "privacy",
     title: "سياسة الخصوصية",
     seoTitle: "سياسة الخصوصية | بايتكس",
-    seoDescription: "مسودة سياسة الخصوصية لمراجعتها وتعديلها قبل النشر الرسمي.",
+    seoDescription: legalContent.ar.privacy.seoDescription,
     sortOrder: 5,
     sections: [
       {
@@ -865,8 +871,8 @@ const pageSeeds: PageSeed[] = [
         type: "rich_text",
         sortOrder: 0,
         content: {
-          title: "مسودة قابلة للتحرير",
-          body: "هذه مسودة أولية قابلة للتحرير وليست نصًا قانونيًا نهائيًا. نستخدم تحليلات داخلية للطرف الأول لقياس زيارات الصفحات والتفاعل مع الموقع؛ لا تعتمد هذه التحليلات على ملفات ارتباط أو أدوات تتبع تابعة لجهات خارجية. لا يُحمّل Meta Pixel ولا تُرسل إليه أحداث التحويل إلا بعد موافقتك الصريحة عبر خيار «قبول»؛ يمكنك رفضه أو تغيير اختيارك من «إعدادات ملفات الارتباط» في التذييل. عند الموافقة فقط، قد نرسل إلى Meta أحداثًا مرتبطة بالزيارة أو التواصل، مع معرّفات ومعلومات اتصال مجزأة تشفيريًا لأغراض قياس الإعلانات. نحتفظ بأحداث التحليلات الخام لمدة 90 يومًا ثم نحذفها، ونبقي ملخصات إحصائية يومية. تُستخدم بيانات نموذج الطلب للرد عليك ومتابعة طلبك، وقد تُرسل تفاصيله إلى بريد تنبيهات المالك إذا فُعّلت هذه الميزة. لا ترسل كلمات مرور أو بيانات دفع عبر النموذج. راجع واعتمد هذه المسودة بما يتوافق مع القوانين المعمول بها قبل النشر النهائي.",
+          title: legalContent.ar.privacy.title,
+          body: legalContent.ar.privacy.body,
         },
       },
     ],
@@ -875,7 +881,7 @@ const pageSeeds: PageSeed[] = [
     slug: "terms",
     title: "الشروط والأحكام",
     seoTitle: "الشروط والأحكام | بايتكس",
-    seoDescription: "مسودة شروط الخدمة لمراجعتها وتعديلها قبل النشر الرسمي.",
+    seoDescription: legalContent.ar.terms.seoDescription,
     sortOrder: 6,
     sections: [
       {
@@ -883,8 +889,8 @@ const pageSeeds: PageSeed[] = [
         type: "rich_text",
         sortOrder: 0,
         content: {
-          title: "مسودة قابلة للتحرير",
-          body: "هذه مسودة أولية وليست شروطًا قانونية نهائية. إرسال نموذج التواصل لا ينشئ عقدًا أو التزامًا ببدء الخدمة. يوضّح عرض السعر والاتفاق المكتوب نطاق العمل، والأسعار، والاستضافة، والصيانة، والملكية، ومدة التنفيذ، والتعديلات، وشروط الإيقاف. راجع النص النهائي واعتمده قانونيًا قبل نشره أو الاعتماد عليه.",
+          title: legalContent.ar.terms.title,
+          body: legalContent.ar.terms.body,
         },
       },
     ],
@@ -1003,7 +1009,7 @@ const englishPageSeeds: PageSeed[] = [
         sortOrder: 0,
         content: {
           title: "A store built around the way you work",
-          body: "BYTEX helps sellers on Instagram and WhatsApp move from scattered conversations to a clear online shopping experience. We bring design, store setup, ad tracking, and ongoing support together within a scope agreed with you before work begins.",
+          body: "BYTEX helps sellers on Instagram and WhatsApp move from scattered conversations to a clear online shopping experience. We bring design, store setup, ad tracking, and ongoing support together within a scope agreed with you before work begins. Our engineering is AI-accelerated, and every release is reviewed and tested.",
         },
       },
       {
@@ -1135,8 +1141,7 @@ const englishPageSeeds: PageSeed[] = [
     slug: "privacy",
     title: "Privacy policy",
     seoTitle: "Privacy Policy | BYTEX",
-    seoDescription:
-      "A draft privacy policy for review and approval before publication.",
+    seoDescription: legalContent.en.privacy.seoDescription,
     sortOrder: 5,
     sections: [
       {
@@ -1144,8 +1149,8 @@ const englishPageSeeds: PageSeed[] = [
         type: "rich_text",
         sortOrder: 0,
         content: {
-          title: "Draft for review",
-          body: "This editable draft is not final legal advice. We use first-party analytics to measure page visits and site interactions; these analytics do not rely on cookies or third-party trackers. The Meta Pixel is not loaded and conversion events are not sent to Meta unless you explicitly choose Accept. You can reject it or change your choice using Cookie settings in the footer. Only after consent, we may send Meta visit or contact events with cryptographically hashed identifiers and contact details to measure advertising. Raw analytics events are kept for 90 days and then deleted; daily statistical summaries remain. Information submitted through the quote form is used to respond and manage your request, and may be sent to the owner's lead-alert email if that feature is enabled. Do not submit passwords or payment details through the form. Review and approve this draft for applicable laws before final publication.",
+          title: legalContent.en.privacy.title,
+          body: legalContent.en.privacy.body,
         },
       },
     ],
@@ -1155,8 +1160,7 @@ const englishPageSeeds: PageSeed[] = [
     slug: "terms",
     title: "Terms and conditions",
     seoTitle: "Terms and Conditions | BYTEX",
-    seoDescription:
-      "A draft of the service terms for review and approval before publication.",
+    seoDescription: legalContent.en.terms.seoDescription,
     sortOrder: 6,
     sections: [
       {
@@ -1164,8 +1168,8 @@ const englishPageSeeds: PageSeed[] = [
         type: "rich_text",
         sortOrder: 0,
         content: {
-          title: "Draft for review",
-          body: "This is an initial draft, not final legal terms. Sending a contact form does not create a contract or require either party to start work. The written quote and agreement should define the scope, prices, hosting, maintenance, ownership, delivery timeline, revisions, and cancellation terms. Have the final text reviewed and approved before publishing or relying on it.",
+          title: legalContent.en.terms.title,
+          body: legalContent.en.terms.body,
         },
       },
     ],
@@ -1225,6 +1229,19 @@ async function ensurePage(values: PageSeed) {
     .limit(1);
   if (!existing)
     throw new Error(`Could not create or load page: ${locale}/${values.slug}`);
+  if (values.slug === "privacy" || values.slug === "terms") {
+    const seoDescription = replaceLegacyLegalDescription(
+      locale,
+      values.slug,
+      existing.seoDescription,
+    );
+    if (seoDescription !== existing.seoDescription) {
+      await db
+        .update(pages)
+        .set({ seoDescription })
+        .where(eq(pages.id, existing.id));
+    }
+  }
   return existing;
 }
 
@@ -1260,6 +1277,45 @@ async function ensureSection(
     .limit(1);
   if (!existing)
     throw new Error(`Could not create or load section: ${seedKey}`);
+
+  const normalizedLaunchCopy = normalizeLegacySectionCopy(
+    locale,
+    seedPrefix,
+    seedKey,
+    existing.content,
+  );
+  if (JSON.stringify(normalizedLaunchCopy) !== JSON.stringify(existing.content)) {
+    await db
+      .update(sections)
+      .set({
+        content: normalizedLaunchCopy,
+        updatedAt: new Date(),
+      })
+      .where(eq(sections.id, existing.id));
+    return;
+  }
+
+  if (
+    (seedPrefix === "privacy" || seedPrefix === "terms") &&
+    section.type === "rich_text"
+  ) {
+    const updatedContent = replaceLegacyLegalContent(
+      locale,
+      seedPrefix,
+      seedKey,
+      existing.content,
+    );
+    if (JSON.stringify(updatedContent) !== JSON.stringify(existing.content)) {
+      await db
+        .update(sections)
+        .set({
+          content: updatedContent,
+          updatedAt: new Date(),
+        })
+        .where(eq(sections.id, existing.id));
+      return;
+    }
+  }
 
   if (replaceExisting) {
     await db
@@ -1391,12 +1447,12 @@ async function seed() {
         features: [
           "تصميم خاص وسلة ودفع عند الاستلام",
           "أجور توصيل حسب المحافظة",
-          "تعديلان شهريًا ومراقبة ونسخ احتياطي",
+          "تعديلان شهريًا وفق نطاق عرض السعر المكتوب",
         ],
         featuresEn: [
           "Custom design, shopping cart, and cash on delivery",
           "Delivery rates by governorate",
-          "Two monthly revisions, monitoring, and backups",
+          "Two monthly revisions as listed in the written quote",
         ],
         highlighted: false,
         visible: true,
@@ -1503,19 +1559,19 @@ async function seed() {
       {
         question: "لماذا يوجد اشتراك شهري؟",
         answer:
-          "يغطي الاستضافة والدومين والمراقبة والنسخ الاحتياطي والتعديلات وتقرير الإعلانات، فلا فواتير تجديد مفاجئة.",
+          "يغطي الاشتراك الخدمات المتكررة المحددة في عرض السعر. وتُوضح دورة التجديد والاستضافة والدومين والدعم والإضافات قبل الموافقة.",
         sortOrder: 0,
       },
       {
         question: "هل المتجر ملكي؟",
         answer:
-          "الدومين والبيانات والتصميم باسمك. ويمكنك شراء الكود الكامل بسعر ثابت مكتوب في العقد.",
+          "تبقى حسابات الدومين وMeta وأصول الإعلانات التي تُنشئها باسمك تحت سيطرتك. ويحدد الاتفاق المكتوب حقوق التصميم والكود وخيار شراء الكود.",
         sortOrder: 1,
       },
       {
         question: "هل متجري آمن؟",
         answer:
-          "اتصال مشفّر، وحماية من الهجمات عبر Cloudflare، وتحقق ثنائي إلزامي للإدارة، ونسخة احتياطية يومية نحتفظ بها 30 يومًا.",
+          "نستخدم HTTPS، ونحد صلاحيات الإدارة مع تحقق ثنائي إلزامي، ونطبق حدودًا على الطلبات والنماذج. لا توجد خدمة عبر الإنترنت تضمن حماية مطلقة.",
         sortOrder: 2,
       },
       {
@@ -1546,21 +1602,21 @@ async function seed() {
         locale: "en",
         question: "Why is there a monthly subscription?",
         answer:
-          "It covers hosting, the domain, monitoring, backups, revisions, and ad reports, so there are no surprise renewal invoices.",
+          "It covers recurring services listed in the written quote. Renewal, hosting, domain, support, and add-ons are explained before you approve it.",
         sortOrder: 0,
       },
       {
         locale: "en",
         question: "Do I own the store?",
         answer:
-          "The domain, data, and design are in your name. The written agreement explains the option to purchase the complete code.",
+          "Domain and Meta accounts and ad assets created in your name remain under your control. The written agreement defines design and code rights and any code buyout.",
         sortOrder: 1,
       },
       {
         locale: "en",
         question: "Is my store secure?",
         answer:
-          "The store uses an encrypted connection, Cloudflare protection, required two-factor authentication for admin access, and daily backups retained for 30 days.",
+          "The site uses HTTPS, restricted admin access with required two-factor authentication, and request limits. No online service can guarantee complete protection.",
         sortOrder: 2,
       },
       {

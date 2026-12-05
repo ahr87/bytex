@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import type { SiteData } from "./types";
 import { SiteWhatsApp } from "./chrome";
 import { SectionView } from "./sections";
@@ -7,9 +8,18 @@ import { HomeFooter, HomeHeader } from "./home-chrome";
 import { MotionEnhancements, PageMotion } from "./motion-enhancements";
 import { AdminE2ENavigation } from "./admin-e2e-navigation";
 import PublicAnalytics from "./public-analytics";
+import { publicStructuredData } from "@/lib/seo";
 
-export function SitePage({ data }: { data: SiteData }) {
+export async function SitePage({ data }: { data: SiteData }) {
   const displayData = westernizeDigits(data);
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
+  const structuredData = JSON.stringify(
+    publicStructuredData({
+      whatsappNumber: displayData.settings?.whatsappNumber,
+      email: displayData.settings?.email,
+      socialLinks: displayData.settings?.socialLinks,
+    }),
+  ).replace(/</gu, "\\u003c");
   if (displayData.settings?.maintenanceMode) {
     const english = displayData.locale === "en";
     return (
@@ -34,6 +44,11 @@ export function SitePage({ data }: { data: SiteData }) {
     return (
       <PageMotion>
         <MotionEnhancements />
+        <script
+          nonce={nonce}
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: structuredData }}
+        />
         <PublicAnalytics
           pixelId={displayData.settings?.metaPixelId}
           locale={displayData.locale}
@@ -50,6 +65,11 @@ export function SitePage({ data }: { data: SiteData }) {
     <PageMotion>
       <div className="site-shell min-h-[100dvh] bg-[#07131f] text-[#e8f1f7]">
         <MotionEnhancements />
+        <script
+          nonce={nonce}
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: structuredData }}
+        />
         <PublicAnalytics
           pixelId={displayData.settings?.metaPixelId}
           locale={displayData.locale}

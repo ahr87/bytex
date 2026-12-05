@@ -504,6 +504,12 @@ export default function PageEditor({
             {page.published ? "منشورة" : "غير منشورة"}
             {page.deletedAt ? " · مخفية" : ""}
           </p>
+          {draft.slug === "privacy" || draft.slug === "terms" ? (
+            <p className="admin-notice mt-3" role="note">
+              يتطلب مراجعة قانونية قبل النشر · Requires legal review before
+              publication
+            </p>
+          ) : null}
         </div>
         <div className="admin-row-actions">
           <Link

@@ -92,17 +92,45 @@ ON CONFLICT (day, dimension_type, dimension_key) DO UPDATE SET
 
 async function main() {
   const client = await pool.connect();
+  let expiredLeadCount = 0;
   try {
     await client.query("BEGIN");
     await client.query(rollupSql, [baghdadDay(new Date())]);
     await client.query(
       "DELETE FROM events WHERE created_at < now() - interval '90 days'",
     );
+    const { rows: expiredLeads } = await client.query<{ id: number }>(
+      `SELECT lead.id
+       FROM leads AS lead
+       WHERE COALESCE(
+         (
+           SELECT MAX(audit.created_at)
+           FROM audit_log AS audit
+           WHERE audit.entity = 'lead'
+             AND audit.entity_id = lead.id::text
+         ),
+         lead.created_at
+       ) < now() - interval '24 months'`,
+    );
+    const expiredIds = expiredLeads.map(({ id }) => id);
+    expiredLeadCount = expiredIds.length;
+    if (expiredIds.length) {
+      await client.query(
+        "DELETE FROM audit_log WHERE entity = 'lead' AND entity_id = ANY($1::text[])",
+        [expiredIds.map(String)],
+      );
+      await client.query(
+        "DELETE FROM leads WHERE id = ANY($1::int[])",
+        [expiredIds],
+      );
+    }
     await client.query(
       "DELETE FROM request_rate_limits WHERE expires_at < now()",
     );
     await client.query("COMMIT");
-    console.info("Daily analytics rollup completed.");
+    console.info(
+      `Daily analytics rollup completed; removed ${expiredLeadCount} expired lead records.`,
+    );
   } catch (error) {
     await client.query("ROLLBACK");
     throw error;

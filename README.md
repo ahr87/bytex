@@ -1,6 +1,8 @@
 # BYTEX Website
 
-Arabic-first marketing website for BYTEX, an Iraqi company that builds and operates custom e-commerce stores for Instagram and WhatsApp sellers. It includes a bilingual admin panel, quote-request workflow, privacy-aware first-party analytics, consent-gated Meta tracking, and optional SMTP lead alerts.
+![Phase 5 portability checks](https://github.com/ahr87/bytex/actions/workflows/portability.yml/badge.svg)
+
+Arabic-first marketing website for BYTEX, a digital brand in Iraq that designs and manages custom e-commerce stores for Instagram and WhatsApp sellers. It includes a bilingual admin panel, quote-request workflow, privacy-aware first-party analytics, consent-gated Meta tracking, and optional SMTP lead alerts.
 
 The app uses Next.js App Router, strict TypeScript, Tailwind CSS, PostgreSQL through Drizzle, validated section content, and an idempotent bilingual seed. Image uploads can use Cloudflare R2 but remain optional.
 
@@ -18,7 +20,7 @@ The app uses Next.js App Router, strict TypeScript, Tailwind CSS, PostgreSQL thr
 4. Insert the starter content with `npm run db:seed`.
 5. Start the preview with `npm run dev`.
 
-The site is served on port `5000`. The R2 environment variables may remain unset until uploads are implemented.
+The site is served on port `5000`. Cloudflare R2 uploads are optional: when R2 is not configured, uploads are disabled and admins can select existing local images.
 
 ## Run with Docker
 
@@ -40,11 +42,12 @@ Run the image with that reachable database:
 ```sh
 docker run --rm -p 5000:5000 \
   -e DATABASE_URL='postgresql://user:password@host:5432/bytex' \
+  -e SESSION_SECRET="${SESSION_SECRET}" \
   -e NEXT_PUBLIC_SITE_URL='https://bytexiq.com' \
   bytex-website
 ```
 
-The same runtime may also receive the optional `META_PIXEL_ACCESS_TOKEN` and SMTP variables below.
+Set `SESSION_SECRET` in the host environment to a long random value before running the command. The same runtime may also receive the optional `META_PIXEL_ACCESS_TOKEN` and SMTP variables below.
 
 ### Build outside Replit
 
@@ -62,7 +65,7 @@ These settings and the lockfile URL rewrite are applied only inside the Docker b
 - `npm run db:generate` — generate a versioned migration after a schema change
 - `npm run db:migrate` — apply committed migrations
 - `npm run db:seed` — add initial content without replacing existing edits
-- `npm run analytics:aggregate` — roll up prior Baghdad days, then delete raw events older than 90 days
+- `npm run analytics:aggregate` — roll up prior Baghdad days, then delete raw events after 90 days and leads after 24 months without updates
 - `npm run test:analytics` — analytics privacy, normalization, and SMTP unit tests
 
 Drizzle schema definitions are in `src/db/schema.ts`; generated migrations are committed in `drizzle/`.
@@ -75,7 +78,7 @@ If using a separate PostgreSQL database instead, set `TEST_DATABASE_URL` to that
 
 ### Daily analytics rollup
 
-Raw event records are retained for 90 days. The daily job aggregates them in the `Asia/Baghdad` timezone into `daily_stats`, which is kept indefinitely, and removes expired request-rate keys.
+Raw event records are retained for 90 days. The daily job aggregates them in the `Asia/Baghdad` timezone into `daily_stats`, which is kept indefinitely, removes expired request-rate keys, and deletes leads with no update for 24 months along with their notes in the audit log. Owners can also delete a lead on a verified privacy request; editor accounts cannot delete leads.
 
 - **Replit Autoscale:** create a separate Scheduled Deployment with the command `npm run analytics:aggregate`, scheduled once daily. Do not start a cron loop inside each Autoscale instance.
 - **Plain Docker host:** schedule `npm run analytics:aggregate` once daily from the application checkout, with the same protected `DATABASE_URL` environment used by the app. For a cron host set to UTC, `21:15` UTC is `00:15` the next day in Baghdad.
@@ -92,8 +95,26 @@ Copy `.env.example` to `.env` for local development and replace the example Post
 - `NEXT_PUBLIC_SITE_URL` — canonical site origin for metadata
 - `META_PIXEL_ACCESS_TOKEN` — optional Meta Conversions API token; Pixel events require visitor consent
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` — optional SMTP delivery for owner-configured lead alerts
-- `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PUBLIC_URL` — reserved for the R2 upload phase
+- `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PUBLIC_URL` — optional Cloudflare R2 uploads; local media selection remains available without them
 
 For Gmail SMTP, use `smtp.gmail.com`, port `465` (secure), your Gmail address as `SMTP_USER` and `SMTP_FROM`, and a Google App Password as `SMTP_PASS`. Do not use the normal Gmail account password. Set the lead recipient in Admin → Settings; leaving it empty disables alerts. A test-alert button is available to the owner. Missing SMTP configuration never blocks a saved lead.
 
-The editable Arabic and English privacy-page drafts state that first-party analytics does not use cookies or third-party trackers, and Meta tracking is loaded only after consent. Review the drafts against the business's legal requirements before publication.
+The editable Arabic and English privacy and terms pages describe the current analytics, marketing-consent, email-alert, and media-storage flows. Their editor shows an admin-only “Requires legal review” notice; no public draft label is displayed. Review the full text against applicable law before manually publishing.
+
+## Backups and recovery
+
+This project does not create database dump files inside the repository or its deployed image. For Replit-managed databases, use Replit's supported recovery controls instead:
+
+- Development databases can be restored from an Agent checkpoint; database recovery from a checkpoint is best effort.
+- Production point-in-time recovery (PITR) and scheduled backups are managed in the database controls. Check that PITR is enabled and note the actual recovery window before each manual publish; scheduled backups are not enabled by default.
+- A development checkpoint is not a production backup. Review the target environment before restoring because recovery replaces database state.
+
+References: [Replit data recovery](https://docs.replit.com/features/data-and-storage/data-recovery) and [publishing database changes](https://docs.replit.com/features/data-and-storage/publish-database-changes).
+
+## Media asset locations
+
+Brand illustrations, logos, and Open Graph defaults are shipped from `public/brand/`: `3d/hero-phone.webp`, `3d/security-shield.webp`, `3d/ads-growth.webp`, `3d/custom-design.webp`, `bytex-icon.svg`, and `og/{ar,en}.{svg,png}`. R2 is only for media uploaded by admins when R2 is configured; without it, the library can select existing repository images and does not accept new uploads.
+
+## Launch checklist
+
+See [docs/LAUNCH_CHECKLIST.md](docs/LAUNCH_CHECKLIST.md) for manual legal, domain, recovery, consent, and post-publish checks. The owner publishes manually; this project does not auto-publish.

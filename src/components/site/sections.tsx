@@ -638,14 +638,37 @@ function CtaBand({ content }: { content: Record<string, unknown> }) {
   );
 }
 
-function RichText({ content }: { content: Record<string, unknown> }) {
-  const body = asText(content.body);
+function RichText({
+  content,
+  data,
+}: {
+  content: Record<string, unknown>;
+  data: SiteData;
+}) {
+  const body = asText(content.body).replace(
+    /^(?:Last updated: \d{4}-\d{2}-\d{2}\.|آخر تحديث: \d{4}-\d{2}-\d{2}\.)\s*\n+/u,
+    "",
+  );
+  const isLegalPage =
+    data.page.slug === "privacy" || data.page.slug === "terms";
+  const updatedAt = data.lastUpdatedAt
+    ? new Intl.DateTimeFormat(
+        data.locale === "en" ? "en-GB" : "ar-IQ-u-nu-latn",
+        { day: "numeric", month: "long", year: "numeric" },
+      ).format(data.lastUpdatedAt)
+    : null;
   return (
     <section className="bg-paper px-page py-section-compact">
       <article className="mx-auto max-w-4xl">
         <h1 className="text-4xl font-bold leading-[1.35] tracking-[-0.04em] text-ink sm:text-5xl">
           {asText(content.title)}
         </h1>
+        {isLegalPage && updatedAt ? (
+          <p className="mt-3 text-sm text-ink/55" dir="auto">
+            {data.locale === "en" ? "Last updated: " : "آخر تحديث: "}
+            {updatedAt}
+          </p>
+        ) : null}
         <div className="mt-8 space-y-5 text-base leading-9 text-ink/75 sm:text-lg">
           {body
             .split(/\n+/)
@@ -749,7 +772,7 @@ export function SectionView({
     case "cta_band":
       return <CtaBand content={content} />;
     case "rich_text":
-      return <RichText content={content} />;
+      return <RichText content={content} data={data} />;
     case "stats":
       return <Stats content={content} />;
     case "logos_marquee":

@@ -430,6 +430,11 @@ test(
         OWNER_EMAIL: testOwnerEmail,
         ADMIN_SETUP_TOKEN: setupToken,
       });
+      if (process.env.CSP_REPORT_ONLY === "1") {
+        childEnv.CSP_REPORT_ONLY = "1";
+      } else {
+        delete childEnv.CSP_REPORT_ONLY;
+      }
       childEnv.REPLIT_DEV_DOMAIN = `127.0.0.1:${port}`;
       let serverOutput = "";
       distCreated = true;
@@ -482,8 +487,109 @@ test(
       });
       await waitForServer(testServer, origin, () => serverOutput);
 
+      await t.test(
+        "health, security headers, crawler routes, and localized 404s",
+        async () => {
+          const headerName =
+            process.env.CSP_REPORT_ONLY === "1"
+              ? "content-security-policy-report-only"
+              : "content-security-policy";
+          const home = await testFetch(origin);
+          assert.equal(home.status, 200);
+          assert.equal(
+            home.headers.get("strict-transport-security"),
+            "max-age=31536000; includeSubDomains",
+          );
+          assert.equal(home.headers.get("x-content-type-options"), "nosniff");
+          assert.equal(
+            home.headers.get("referrer-policy"),
+            "strict-origin-when-cross-origin",
+          );
+          assert.match(
+            home.headers.get("permissions-policy") ?? "",
+            /camera=\(\).*microphone=\(\).*geolocation=\(\)/u,
+          );
+          const publicPolicy = home.headers.get(headerName) ?? "";
+          assert.match(publicPolicy, /nonce-/u);
+          assert.match(publicPolicy, /connect\.facebook\.net/u);
+          assert.match(publicPolicy, /www\.facebook\.com/u);
+          const homeHtml = await home.text();
+          assert.match(homeHtml, /rel="canonical"/u);
+          assert.match(homeHtml, /hreflang="ar"/u);
+          assert.match(homeHtml, /hreflang="en"/u);
+          assert.match(homeHtml, /hreflang="x-default"/u);
+          assert.match(homeHtml, /property="og:image"[^>]+\/brand\/og\/ar\.png/u);
+          assert.match(homeHtml, /name="twitter:card"/u);
+          assert.match(homeHtml, /application\/ld\+json/u);
+
+          const adminLogin = await testFetch(`${origin}/admin/login`);
+          assert.ok([200, 307].includes(adminLogin.status));
+          assert.match(
+            adminLogin.headers.get("x-robots-tag") ?? "",
+            /noindex/u,
+          );
+          const adminPolicy = adminLogin.headers.get(headerName) ?? "";
+          assert.ok(adminPolicy.length > 0);
+          assert.doesNotMatch(adminPolicy, /facebook\.com/u);
+          const adminApi = await testFetch(`${origin}/api/admin/users`);
+          assert.ok([401, 403].includes(adminApi.status));
+          assert.match(
+            adminApi.headers.get("cache-control") ?? "",
+            /no-store/u,
+          );
+          assert.match(
+            adminApi.headers.get("x-robots-tag") ?? "",
+            /noindex/u,
+          );
+
+          const health = await testFetch(`${origin}/api/health`);
+          assert.equal(health.status, 200);
+          assert.deepEqual(JSON.parse(await health.text()), {
+            ok: true,
+            db: "ok",
+          });
+
+          const icon = await testFetch(`${origin}/brand/bytex-icon.svg`);
+          assert.equal(icon.status, 200);
+          assert.equal(
+            icon.headers.get("x-content-type-options"),
+            "nosniff",
+            "Static assets should receive the common security headers too.",
+          );
+
+          const robots = await testFetch(`${origin}/robots.txt`);
+          assert.equal(robots.status, 200);
+          const robotsText = await robots.text();
+          assert.match(robotsText, /Disallow: \/admin/u);
+          assert.match(robotsText, /Disallow: \/api/u);
+
+          const sitemap = await testFetch(`${origin}/sitemap.xml`);
+          assert.equal(sitemap.status, 200);
+          const sitemapText = await sitemap.text();
+          assert.match(sitemapText, /hreflang="ar"/u);
+          assert.match(sitemapText, /hreflang="en"/u);
+          assert.match(sitemapText, /hreflang="x-default"/u);
+          assert.match(sitemapText, /\/en/u);
+          assert.doesNotMatch(sitemapText, /\/admin|\/api/u);
+
+          for (const [pathName, language, direction, expectedText] of [
+            ["/phase-5-missing-ar", "ar", "rtl", "الصفحة غير موجودة"],
+            ["/en/phase-5-missing-en", "en", "ltr", "Page not found"],
+          ]) {
+            const missing = await testFetch(`${origin}${pathName}`);
+            assert.equal(missing.status, 404);
+            const html = await missing.text();
+            assert.match(html, new RegExp(`<html[^>]*lang="${language}"`, "u"));
+            assert.match(html, new RegExp(`<html[^>]*dir="${direction}"`, "u"));
+            assert.ok(html.includes(expectedText));
+            assert.match(html, /name="robots"[^>]*noindex|noindex[^>]*name="robots"/u);
+          }
+        },
+      );
+
       const ownerJar = new CookieJar();
       const ownerApi = apiClient(origin, ownerJar);
+      let analyticsLeadId;
 
       await t.test(
         "first-owner setup closes after one account and enforces TOTP",
@@ -611,6 +717,24 @@ test(
               })),
             );
             const page = await context.newPage();
+            await page.addInitScript(() => {
+              const key = "bytex-e2e-csp-violations";
+              const readViolations = () => {
+                try {
+                  return JSON.parse(sessionStorage.getItem(key) ?? "[]");
+                } catch {
+                  return [];
+                }
+              };
+              document.addEventListener("securitypolicyviolation", (event) => {
+                const violations = readViolations();
+                violations.push({
+                  directive: event.violatedDirective,
+                  blockedURI: event.blockedURI,
+                });
+                sessionStorage.setItem(key, JSON.stringify(violations));
+              });
+            });
             const hydrationIssues = [];
             const collectHydrationIssue = (text) => {
               if (/hydrat|attribute.*match|match.*attribute/i.test(text)) {
@@ -630,6 +754,38 @@ test(
             await page.waitForFunction(
               () => document.title === "Disposable default title",
             );
+            const arabicAccessibility = await page.evaluate(() => ({
+              lang: document.documentElement.lang,
+              dir: document.documentElement.dir,
+              imagesWithoutAlt: Array.from(document.images)
+                .filter((image) => !image.hasAttribute("alt"))
+                .map((image) => image.currentSrc),
+            }));
+            assert.equal(arabicAccessibility.lang, "ar");
+            assert.equal(arabicAccessibility.dir, "rtl");
+            assert.deepEqual(arabicAccessibility.imagesWithoutAlt, []);
+            await page.keyboard.press("Tab");
+            const focusIndicator = await page.evaluate(() => {
+              const style = getComputedStyle(document.activeElement);
+              return {
+                outlineStyle: style.outlineStyle,
+                outlineWidth: style.outlineWidth,
+              };
+            });
+            assert.notEqual(focusIndicator.outlineStyle, "none");
+            assert.ok(parseFloat(focusIndicator.outlineWidth) > 0);
+            await page.goto(`${origin}/en`, { waitUntil: "domcontentloaded" });
+            const englishAccessibility = await page.evaluate(() => ({
+              lang: document.documentElement.lang,
+              dir: document.documentElement.dir,
+              imagesWithoutAlt: Array.from(document.images).filter(
+                (image) => !image.hasAttribute("alt"),
+              ).length,
+            }));
+            assert.equal(englishAccessibility.lang, "en");
+            assert.equal(englishAccessibility.dir, "ltr");
+            assert.equal(englishAccessibility.imagesWithoutAlt, 0);
+            await page.goto(origin, { waitUntil: "domcontentloaded" });
             assert.equal(
               await page
                 .locator('meta[name="description"]')
@@ -746,6 +902,26 @@ test(
               [],
               `Clean Chromium reported a hydration mismatch: ${hydrationIssues.join(" | ")}`,
             );
+            const cspViolations = await page.evaluate(() =>
+              JSON.parse(
+                sessionStorage.getItem("bytex-e2e-csp-violations") ?? "[]",
+              ),
+            );
+            assert.deepEqual(
+              cspViolations,
+              [],
+              `Public or admin navigation violated CSP: ${JSON.stringify(cspViolations)}`,
+            );
+            await page.emulateMedia({ reducedMotion: "reduce" });
+            await page.reload({ waitUntil: "domcontentloaded" });
+            const reducedMotion = await page.evaluate(() => ({
+              preferred: matchMedia("(prefers-reduced-motion: reduce)").matches,
+              badgeDuration: getComputedStyle(
+                document.querySelector(".badge-spin"),
+              ).animationDuration,
+            }));
+            assert.equal(reducedMotion.preferred, true);
+            assert.match(reducedMotion.badgeDuration, /(?:0|0\.00001|1e-5)s/u);
             await context.close();
           } finally {
             await browser.close();
@@ -914,10 +1090,11 @@ test(
           assert.equal(submittedLead.data.ok, true);
           assert.ok(submittedLead.data.eventId);
           const leadRows = await databasePool.query(
-            "SELECT phone, source_page, utm FROM leads WHERE name = $1",
+            "SELECT id, phone, source_page, utm FROM leads WHERE name = $1",
             ["Disposable Analytics Lead"],
           );
           assert.equal(leadRows.rowCount, 1);
+          analyticsLeadId = leadRows.rows[0].id;
           assert.equal(leadRows.rows[0].phone, "9647721234567");
           assert.equal(leadRows.rows[0].source_page, "/en/contact");
           assert.equal(leadRows.rows[0].utm.utm_campaign, "phase4");
@@ -962,6 +1139,14 @@ test(
           const csv = await csvResponse.text();
           assert.ok(csv.startsWith("\uFEFF"));
           assert.ok(csv.includes("Disposable Analytics Lead"));
+          const noteUpdate = await ownerApi(
+            `/api/admin/leads/${analyticsLeadId}`,
+            {
+              method: "PATCH",
+              body: { notes: "Disposable privacy deletion marker" },
+            },
+          );
+          assert.equal(noteUpdate.response.status, 200);
           const exportAudit = await databasePool.query(
             "SELECT id FROM audit_log WHERE action = 'export' AND entity = 'lead_csv'",
           );
@@ -1172,6 +1357,31 @@ test(
           assert.equal(analyticsAccess.response.status, 200);
           assert.equal(exportAccess.response.status, 403);
           assert.equal(pageAccess.response.status, 200);
+          const editorLeadDelete = await editorApi(
+            `/api/admin/leads/${analyticsLeadId}`,
+            { method: "DELETE" },
+          );
+          assert.equal(editorLeadDelete.response.status, 403);
+          const ownerLeadDelete = await ownerApi(
+            `/api/admin/leads/${analyticsLeadId}`,
+            { method: "DELETE" },
+          );
+          assert.equal(ownerLeadDelete.response.status, 200);
+          const deletedLead = await databasePool.query(
+            "SELECT id FROM leads WHERE id = $1",
+            [analyticsLeadId],
+          );
+          assert.equal(deletedLead.rowCount, 0);
+          const retainedDeleteAudit = await databasePool.query(
+            "SELECT action, diff FROM audit_log WHERE entity = 'lead' AND entity_id = $1",
+            [String(analyticsLeadId)],
+          );
+          assert.equal(retainedDeleteAudit.rowCount, 1);
+          assert.equal(retainedDeleteAudit.rows[0].action, "delete");
+          assert.deepEqual(retainedDeleteAudit.rows[0].diff, {
+            before: { recordExists: true },
+            after: { recordExists: false, reason: "privacy_request" },
+          });
 
           const replay = await apiClient(origin, new CookieJar())(
             "/api/auth/sign-up/email",
@@ -1367,6 +1577,80 @@ test(
             (await queryPageSection(databasePool, slug, "en"))?.headline,
             "English remains",
           );
+        },
+      );
+
+      await t.test(
+        "lead retention removes inactive personal data with its audit notes",
+        async () => {
+          const expiredMarker = `expired-note-${randomUUID()}`;
+          const expiredLead = await databasePool.query(
+            `INSERT INTO leads (created_at, name, business_type, phone)
+             VALUES (now() - interval '25 months', 'Expired Test Lead', 'Retail', '964770000001')
+             RETURNING id`,
+          );
+          const expiredLeadId = String(expiredLead.rows[0].id);
+          await databasePool.query(
+            `INSERT INTO audit_log (created_at, action, entity, entity_id, diff)
+             VALUES (
+               now() - interval '25 months',
+               'update',
+               'lead',
+               $1,
+               $2::jsonb
+             )`,
+            [
+              expiredLeadId,
+              JSON.stringify({ after: { notes: expiredMarker } }),
+            ],
+          );
+
+          const activeLead = await databasePool.query(
+            `INSERT INTO leads (created_at, name, business_type, phone)
+             VALUES (now() - interval '25 months', 'Recently Updated Test Lead', 'Retail', '964770000002')
+             RETURNING id`,
+          );
+          const activeLeadId = String(activeLead.rows[0].id);
+          await databasePool.query(
+            `INSERT INTO audit_log (action, entity, entity_id, diff)
+             VALUES ('update', 'lead', $1, $2::jsonb)`,
+            [
+              activeLeadId,
+              JSON.stringify({ after: { notes: "Recent activity" } }),
+            ],
+          );
+
+          await runCommand("npm", ["run", "analytics:aggregate"], isolatedEnv);
+
+          const expiredRows = await databasePool.query(
+            "SELECT id FROM leads WHERE id = $1",
+            [expiredLead.rows[0].id],
+          );
+          assert.equal(expiredRows.rowCount, 0);
+          const expiredAudit = await databasePool.query(
+            "SELECT diff FROM audit_log WHERE entity = 'lead' AND entity_id = $1",
+            [expiredLeadId],
+          );
+          assert.equal(expiredAudit.rowCount, 0);
+          assert.equal(
+            JSON.stringify(expiredAudit.rows).includes(expiredMarker),
+            false,
+          );
+
+          const activeRows = await databasePool.query(
+            "SELECT id FROM leads WHERE id = $1",
+            [activeLead.rows[0].id],
+          );
+          assert.equal(
+            activeRows.rowCount,
+            1,
+            "Recent lead activity should extend the retention window.",
+          );
+          const activeAudit = await databasePool.query(
+            "SELECT id FROM audit_log WHERE entity = 'lead' AND entity_id = $1",
+            [activeLeadId],
+          );
+          assert.equal(activeAudit.rowCount, 1);
         },
       );
     } finally {
