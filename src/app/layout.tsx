@@ -32,6 +32,8 @@ export const metadata: Metadata = {
     process.env.NEXT_PUBLIC_SITE_URL ?? "https://bytexiq.com",
   ),
   applicationName: "BYTEX",
+  description:
+    "BYTEX designs and manages custom online stores for sellers in Iraq.",
   manifest: "/site.webmanifest",
   icons: {
     icon: [{ url: "/brand/bytex-icon.svg", type: "image/svg+xml" }],

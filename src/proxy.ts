@@ -31,11 +31,17 @@ function contentSecurityPolicy(nonce: string, admin: boolean) {
     ...(mediaOrigin ? [mediaOrigin] : []),
     ...(!admin ? ["https://www.facebook.com"] : []),
   ];
+  const styleElementSources =
+    process.env.NODE_ENV === "development"
+      ? "'self' 'unsafe-inline'"
+      : `'self' 'nonce-${nonce}'`;
 
   return [
     "default-src 'self'",
     `script-src ${scriptSources.join(" ")}`,
-    `style-src 'self' 'unsafe-inline' 'nonce-${nonce}'`,
+    "style-src 'self'",
+    `style-src-elem ${styleElementSources}`,
+    "style-src-attr 'unsafe-inline'",
     `img-src ${imageSources.join(" ")}`,
     "font-src 'self' data:",
     `connect-src 'self'${admin ? "" : " https://www.facebook.com"}`,
@@ -82,7 +88,10 @@ export function proxy(request: NextRequest) {
       contentSecurityPolicy(nonce, admin),
     );
   }
-  response.headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  response.headers.set(
+    "Strict-Transport-Security",
+    "max-age=31536000; includeSubDomains",
+  );
   response.headers.set("X-Content-Type-Options", "nosniff");
   response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   if (process.env.NODE_ENV === "production") {
@@ -94,7 +103,10 @@ export function proxy(request: NextRequest) {
   );
 
   if (admin) {
-    response.headers.set("Cache-Control", "no-store, max-age=0, must-revalidate");
+    response.headers.set(
+      "Cache-Control",
+      "no-store, max-age=0, must-revalidate",
+    );
     response.headers.set("Pragma", "no-cache");
     response.headers.set("X-Robots-Tag", "noindex, nofollow");
   }
@@ -103,5 +115,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image).*)"],
+  matcher: ["/:path*"],
 };

@@ -16,7 +16,7 @@ function textValue(value: unknown) {
 }
 
 function formatIqd(value: number) {
-  return new Intl.NumberFormat("ar-IQ", {
+  return new Intl.NumberFormat("en-US", {
     maximumFractionDigits: 0,
   }).format(value);
 }
@@ -114,7 +114,7 @@ function PricingSection({
   const setupLabel = textValue(content.setupLabel);
   const monthlyLabel = textValue(content.monthlyLabel);
   const annualLabel = textValue(content.annualLabel);
-  const currencyLabel = textValue(content.currencyLabel);
+  const currencyLabel = "د.ع";
   const featuresLabel = textValue(content.featuresLabel);
 
   return (
@@ -161,7 +161,7 @@ function AddonsSection({
   const title = textValue(content.title);
   const description = textValue(content.description);
   const label = textValue(content.addonsLabel);
-  const currencyLabel = textValue(content.currencyLabel);
+  const currencyLabel = "د.ع";
 
   return (
     <div className="space-y-4">

@@ -163,17 +163,6 @@ body.menu-locked {
 .menu-link-in {
   animation: menu-link-in 0.48s both;
 }
-.faq-panel {
-  display: grid;
-  grid-template-rows: 0fr;
-  transition: grid-template-rows 0.45s ease;
-}
-.faq-panel[data-open="true"] {
-  grid-template-rows: 1fr;
-}
-.faq-panel > div {
-  overflow: hidden;
-}
 @keyframes logo-intro {
   0% {
     opacity: 0.55;

@@ -339,18 +339,15 @@ function Pricing({
                 <Price
                   label={asText(content.setupLabel)}
                   value={plan.setupPriceIqd}
-                  locale={data.locale}
                 />
                 <Price
                   label={asText(content.monthlyLabel)}
                   value={plan.monthlyPriceIqd}
-                  locale={data.locale}
                   period={data.locale === "en" ? " / month" : undefined}
                 />
                 <Price
                   label={asText(content.annualLabel)}
                   value={plan.annualPriceIqd}
-                  locale={data.locale}
                   period={data.locale === "en" ? " / year" : undefined}
                 />
               </div>
@@ -376,12 +373,10 @@ function Pricing({
 function Price({
   label,
   value,
-  locale,
   period,
 }: {
   label: string;
   value: number;
-  locale: SiteData["locale"];
   period?: string;
 }) {
   return (
@@ -389,7 +384,7 @@ function Price({
       <p className="text-sm text-current/60">{label}</p>
       <p className="mt-1 text-lg font-bold tabular-nums" dir="ltr">
         <bdi dir="ltr">
-          {formatIqd(value, locale)}
+          {formatIqd(value)}
           {period}
         </bdi>
       </p>
@@ -459,7 +454,7 @@ function QuoteCalculator({
                     className="shrink-0 font-semibold tabular-nums"
                     dir="ltr"
                   >
-                    {formatIqd(addon.priceIqd, data.locale)}
+                    {formatIqd(addon.priceIqd)}
                   </bdi>
                 </li>
               ))}
@@ -476,7 +471,7 @@ function QuoteCalculator({
               >
                 <span className="font-semibold">{plan.name}</span>
                 <bdi className="font-bold tabular-nums" dir="ltr">
-                  {formatIqd(plan.setupPriceIqd, data.locale)}
+                  {formatIqd(plan.setupPriceIqd)}
                 </bdi>
               </div>
             ))}
@@ -651,12 +646,13 @@ function RichText({
   );
   const isLegalPage =
     data.page.slug === "privacy" || data.page.slug === "terms";
-  const updatedAt = data.lastUpdatedAt
-    ? new Intl.DateTimeFormat(
-        data.locale === "en" ? "en-GB" : "ar-IQ-u-nu-latn",
-        { day: "numeric", month: "long", year: "numeric" },
-      ).format(data.lastUpdatedAt)
-    : null;
+  const updatedAt =
+    isLegalPage && data.lastUpdatedAt
+      ? new Intl.DateTimeFormat(
+          data.locale === "en" ? "en-GB" : "ar-IQ-u-nu-latn",
+          { day: "numeric", month: "long", year: "numeric" },
+        ).format(data.lastUpdatedAt)
+      : null;
   return (
     <section className="bg-paper px-page py-section-compact">
       <article className="mx-auto max-w-4xl">

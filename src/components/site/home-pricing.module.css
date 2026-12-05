@@ -1,0 +1,49 @@
+.pricingBox {
+  width: 100%;
+}
+
+.pricingRadio {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.toggleLabel {
+  cursor: pointer;
+  border-radius: 999px;
+  padding: 0.625rem 1.25rem;
+  color: #cfe0ea;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.pricingRadio:checked + .toggleLabel {
+  background: #19b3a6;
+  color: #04201d;
+}
+
+.pricingRadio:focus-visible + .toggleLabel {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.annual {
+  display: none;
+}
+
+.pricingBox:has(.annualOption:checked) .monthly {
+  display: none;
+}
+
+.pricingBox:has(.annualOption:checked) .annual {
+  display: inline;
+}
+
+@media (min-width: 640px) {
+  .toggleLabel {
+    padding-inline: 1.5rem;
+  }
+}

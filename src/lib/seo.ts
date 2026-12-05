@@ -38,6 +38,11 @@ export function publicPageMetadata(input: {
   image?: string | null;
   maintenanceMode?: boolean;
 }): Metadata {
+  const description =
+    firstNonEmptySeoValue(input.description) ??
+    (input.locale === "en"
+      ? "Custom online stores for sellers in Iraq."
+      : "متاجر إلكترونية مخصصة للبائعين في العراق.");
   const image =
     firstNonEmptySeoValue(input.image) ?? `/brand/og/${input.locale}.png`;
   const path = localizedPagePath(input.slug, input.locale);
@@ -50,7 +55,7 @@ export function publicPageMetadata(input: {
 
   return {
     title: input.title,
-    description: input.description,
+    description,
     alternates: localizedAlternates(input.slug, input.locale),
     robots: input.maintenanceMode
       ? { index: false, follow: false }
@@ -58,7 +63,7 @@ export function publicPageMetadata(input: {
     openGraph: {
       ...localizedOpenGraph(input.locale),
       title: input.title,
-      description: input.description,
+      description,
       siteName: "BYTEX",
       url: path,
       images: [socialImage],
@@ -67,7 +72,7 @@ export function publicPageMetadata(input: {
     twitter: {
       card: "summary_large_image",
       title: input.title,
-      description: input.description,
+      description,
       images: [image],
     },
   };

@@ -24,9 +24,6 @@ const nextConfig: NextConfig = {
   images: { remotePatterns },
   async headers() {
     const production = process.env.NODE_ENV === "production";
-    const frameAncestors = production
-      ? "frame-ancestors 'none'"
-      : "frame-ancestors 'self' https://*.replit.com https://*.replit.dev";
     return [
       {
         source: "/:path*",
@@ -44,23 +41,7 @@ const nextConfig: NextConfig = {
             key: "Permissions-Policy",
             value: "camera=(), microphone=(), geolocation=(), payment=()",
           },
-          {
-            key: "Content-Security-Policy",
-            value: [
-              "default-src 'self'",
-              "script-src 'self'",
-              "style-src 'self' 'unsafe-inline'",
-              "img-src 'self' data: blob:",
-              "font-src 'self' data:",
-              "object-src 'none'",
-              "base-uri 'self'",
-              "form-action 'self'",
-              frameAncestors,
-            ].join("; "),
-          },
-          ...(production
-            ? [{ key: "X-Frame-Options", value: "DENY" }]
-            : []),
+          ...(production ? [{ key: "X-Frame-Options", value: "DENY" }] : []),
         ],
       },
     ];

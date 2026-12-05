@@ -45,7 +45,7 @@ export default function OwnerSetupForm() {
   return (
     <form className="admin-form" onSubmit={submit}>
       <label className="admin-field">
-        البريد الإلكتروني المحدد في OWNER_EMAIL
+        البريد الإلكتروني لحساب المالك
         <input
           autoComplete="email"
           dir="ltr"

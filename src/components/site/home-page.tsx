@@ -1,7 +1,4 @@
-"use client";
-
 import Image from "next/image";
-import Link from "next/link";
 import {
   siCloudflare,
   siDocker,
@@ -12,11 +9,14 @@ import {
   siReact,
   siTypescript,
 } from "simple-icons";
-import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import type { SiteData, SiteSection } from "./types";
-import { asRecord, asRecordList, asText, asTextList, formatIqd } from "./types";
-import { HomeFooter, HomeHeader } from "./home-chrome";
+import { asRecord, asRecordList, asText, asTextList } from "./types";
+import { HomeFooter, HomeHeader } from "./home-chrome-server";
+import { Faq } from "./home-faq";
+import { Hero } from "./home-hero";
+import { Pricing } from "./home-pricing";
+import { SectionReveal } from "./home-section-reveal";
 import { SectionView } from "./sections";
 
 type HomeSection = SiteData["homeChrome"][number];
@@ -43,10 +43,7 @@ const stackIcons = {
 };
 
 export function HomePage({ data }: { data: SiteData }) {
-  const homeData = useMemo(
-    () => ({ ...data, sections: data.homeChrome as SiteSection[] }),
-    [data],
-  );
+  const homeData = { ...data, sections: data.homeChrome as SiteSection[] };
   const hero = data.homeChrome.find((section) => section.type === "hero");
   const heroContent = asRecord(hero?.content);
   const skipLabel = asText(heroContent.skipIntroLabel);
@@ -120,268 +117,6 @@ function HomeSectionView({
   return (
     <div id={id} className="scroll-mt-6" data-analytics-section-id={section.id}>
       {reveal(body)}
-    </div>
-  );
-}
-
-function SectionReveal({ children }: { children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const element = ref.current;
-    if (
-      !element ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    )
-      return;
-    const rect = element.getBoundingClientRect();
-    if (rect.top < window.innerHeight && rect.bottom > 0) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return;
-        observer.disconnect();
-        void import("motion").then(({ animate }) => {
-          if (!element.isConnected) return;
-          void animate(
-            element,
-            { opacity: [0, 1], y: [18, 0] },
-            { duration: 0.62, ease: [0.2, 0.7, 0.2, 1] },
-          );
-        });
-      },
-      { threshold: 0.08 },
-    );
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
-  return (
-    <div ref={ref} className="content-deferred">
-      {children}
-    </div>
-  );
-}
-
-function Hero({
-  content,
-  locale,
-}: {
-  content: Record<string, unknown>;
-  locale: SiteData["locale"];
-}) {
-  const heroRef = useRef<HTMLElement>(null);
-  const headingRef = useRef<HTMLHeadingElement>(null);
-  const headlineParts = asRecordList(content.headlineParts);
-  const highlights = asTextList(content.highlights);
-  const primary = asRecord(content.primaryCta);
-  const secondary = asRecord(content.secondaryCta);
-  const imageUrl = asText(content.image_url);
-  const imageAlt = asText(content.image_alt);
-  const words = headlineParts.length
-    ? headlineParts
-    : [{ text: asText(content.headline), highlight: false }];
-  let wordSequence = 0;
-  const headlineGroups = words.map((part) => ({
-    highlight: Boolean(part.highlight),
-    words: asText(part.text)
-      .trim()
-      .split(/\s+/u)
-      .filter(Boolean)
-      .map((text) => ({ text, index: wordSequence++ })),
-  }));
-  const totalWords = wordSequence;
-  useEffect(() => {
-    const heading = headingRef.current;
-    if (
-      !heading ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    )
-      return;
-    const frame = window.requestAnimationFrame(() =>
-      heading.classList.add("hero-words-enter"),
-    );
-    return () => window.cancelAnimationFrame(frame);
-  }, []);
-  useEffect(() => {
-    const element = heroRef.current;
-    if (
-      !element ||
-      window.matchMedia("(hover: none), (max-width: 900px)").matches
-    )
-      return;
-    let frame = 0;
-    const onMove = (event: PointerEvent) => {
-      if (event.pointerType !== "mouse") return;
-      if (frame) cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const rect = element.getBoundingClientRect();
-        element.style.setProperty("--spot-x", `${event.clientX - rect.left}px`);
-        element.style.setProperty("--spot-y", `${event.clientY - rect.top}px`);
-      });
-    };
-    element.addEventListener("pointermove", onMove, { passive: true });
-    return () => {
-      element.removeEventListener("pointermove", onMove);
-      if (frame) cancelAnimationFrame(frame);
-    };
-  }, []);
-  return (
-    <section
-      ref={heroRef}
-      className="hero-spotlight relative isolate overflow-hidden px-5 pb-20 pt-8 sm:px-8 sm:pb-24 lg:pb-28 lg:pt-10"
-    >
-      <div
-        aria-hidden="true"
-        className="hero-glow glow-drift pointer-events-none absolute -end-36 -top-40 h-[34rem] w-[34rem] rounded-full bg-[radial-gradient(circle,rgba(25,179,166,.38),transparent_65%)] blur-2xl"
-      />
-      <div
-        aria-hidden="true"
-        className="hero-glow pointer-events-none absolute -bottom-52 -start-40 h-[32rem] w-[32rem] rounded-full bg-[radial-gradient(circle,rgba(228,72,58,.18),transparent_66%)] blur-3xl"
-      />
-      <div className="hero-grid relative mx-auto grid max-w-[1240px] items-center gap-8 lg:grid-cols-[1.15fr_.85fr] lg:gap-12">
-        <div className="relative z-10 flex flex-col items-start gap-6 sm:gap-7">
-          {asText(content.badgeText) ? (
-            <div className="glass-surface inline-flex items-center gap-3 rounded-full px-4 py-2 text-sm text-[#9fe7df]">
-              <span className="h-2 w-2 rounded-full bg-teal shadow-[0_0_14px_#19b3a6]" />
-              {asText(content.badgeText)}
-            </div>
-          ) : null}
-          <h1
-            ref={headingRef}
-            className="max-w-4xl text-[clamp(2.7rem,7vw,5.75rem)] font-bold leading-[1.17] tracking-[-.045em]"
-          >
-            {headlineGroups.map((group, groupIndex) => {
-              const renderedWords = group.words.map((word) => (
-                <span
-                  key={word.index}
-                  style={{
-                    animationDelay: `${120 + word.index * 70}ms`,
-                    marginInlineEnd: word.index < totalWords - 1 ? "0.25em" : 0,
-                  }}
-                  className={`hero-word inline-block ${group.highlight ? "text-teal" : ""}`}
-                >
-                  {word.text}
-                </span>
-              ));
-              return group.highlight ? (
-                <span
-                  key={`highlight-${groupIndex}`}
-                  className="hero-highlight relative inline-block"
-                >
-                  {renderedWords}
-                  <span
-                    aria-hidden="true"
-                    className="hero-underline"
-                    style={{
-                      transformOrigin:
-                        locale === "en" ? "left center" : "right center",
-                    }}
-                  />
-                </span>
-              ) : (
-                renderedWords
-              );
-            })}
-          </h1>
-          <p className="max-w-[590px] text-base leading-8 text-[#a9bfce] sm:text-lg sm:leading-9">
-            {asText(content.subline)}
-          </p>
-          <div className="flex w-full flex-wrap gap-3 sm:w-auto sm:gap-4">
-            {asText(primary.text) && asText(primary.href) ? (
-              <Link
-                href={asText(primary.href)}
-                data-analytics-cta=""
-                className="inline-flex min-h-14 items-center justify-center gap-3 rounded-full bg-teal px-7 font-bold text-[#04201d] no-underline shadow-[0_18px_50px_-16px_rgba(25,179,166,.72)] transition-transform hover:-translate-y-1"
-              >
-                {asText(primary.text)} <ArrowIcon locale={locale} />
-              </Link>
-            ) : null}
-            {asText(secondary.text) && asText(secondary.href) ? (
-              <Link
-                href={asText(secondary.href)}
-                data-analytics-cta=""
-                className="glass-surface inline-flex min-h-14 items-center justify-center rounded-full px-7 font-semibold text-white no-underline transition-transform hover:-translate-y-0.5"
-              >
-                {asText(secondary.text)}
-              </Link>
-            ) : null}
-          </div>
-          {highlights.length ? (
-            <ul className="m-0 flex flex-wrap gap-x-6 gap-y-2 p-0 text-sm text-[#7f98aa]">
-              {highlights.map((highlight) => (
-                <li
-                  key={highlight}
-                  className="flex list-none items-center gap-2"
-                >
-                  <span className="text-teal">✓</span>
-                  {highlight}
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </div>
-        <div className="relative mx-auto flex min-h-[330px] w-full max-w-[580px] items-center justify-center sm:min-h-[440px] lg:min-h-[580px]">
-          {asText(content.circleBadgeText) ? (
-            <CircleBadge text={asText(content.circleBadgeText)} />
-          ) : null}
-          <div
-            aria-hidden="true"
-            className="absolute inset-[12%] rounded-full bg-[radial-gradient(circle,rgba(25,179,166,.3),transparent_65%)] blur-xl"
-          />
-          {imageUrl ? (
-            <Image
-              src={imageUrl}
-              alt={imageAlt}
-              width={900}
-              height={900}
-              fetchPriority="high"
-              loading="eager"
-              sizes="(max-width: 768px) 90vw, (max-width: 1440px) 44vw, 640px"
-              className="float-soft relative z-[1] h-auto w-[min(106%,640px)] drop-shadow-[0_40px_60px_rgba(0,0,0,.4)]"
-            />
-          ) : null}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function CircleBadge({ text }: { text: string }) {
-  const repeated = text.repeat(2);
-  return (
-    <div
-      aria-hidden="true"
-      className="badge-spin hero-badge absolute end-[1%] top-[3%] z-[2] flex h-28 w-28 items-center justify-center rounded-full bg-coral shadow-[0_16px_45px_rgba(228,72,58,.25)] sm:h-36 sm:w-36"
-    >
-      <svg viewBox="0 0 200 200" className="absolute inset-0 h-full w-full">
-        <defs>
-          <path
-            id="bytex-badge-circle"
-            d="M100,100 m-76,0 a76,76 0 1,1 152,0 a76,76 0 1,1 -152,0"
-          />
-        </defs>
-        <text
-          fill="white"
-          style={{ fontFamily: "var(--font-wordmark)" }}
-          fontSize="13"
-          fontWeight="700"
-          letterSpacing="0.8"
-          direction="ltr"
-        >
-          <textPath
-            href="#bytex-badge-circle"
-            startOffset="50%"
-            textAnchor="middle"
-          >
-            {repeated}
-          </textPath>
-        </text>
-      </svg>
-      <Image
-        src="/brand/bytex-icon.svg"
-        alt=""
-        width={30}
-        height={30}
-        className="relative h-8 w-8 rounded-lg"
-      />
     </div>
   );
 }
@@ -630,23 +365,6 @@ function Process({ content }: { content: Record<string, unknown> }) {
 function TechStack({ content }: { content: Record<string, unknown> }) {
   const items = asRecordList(content.items);
   const lines = asTextList(content.terminalLines);
-  const terminalRef = useRef<HTMLDivElement>(null);
-  const [terminalEntered, setTerminalEntered] = useState(false);
-  useEffect(() => {
-    const terminal = terminalRef.current;
-    if (!terminal) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) return;
-        setTerminalEntered(true);
-        observer.disconnect();
-      },
-      { threshold: 0.25 },
-    );
-    observer.observe(terminal);
-    return () => observer.disconnect();
-  }, []);
   return (
     <section className="px-5 pb-20 pt-10 sm:px-8 sm:pb-28">
       <div className="mx-auto grid max-w-[1240px] items-center gap-10 lg:grid-cols-2 lg:gap-12">
@@ -685,7 +403,6 @@ function TechStack({ content }: { content: Record<string, unknown> }) {
           </div>
         </div>
         <div
-          ref={terminalRef}
           className="overflow-hidden rounded-3xl border border-white/10 bg-[#030b13] shadow-[0_40px_100px_-30px_rgba(25,179,166,.3)]"
           dir="ltr"
         >
@@ -693,7 +410,7 @@ function TechStack({ content }: { content: Record<string, unknown> }) {
             <i className="h-3 w-3 rounded-full bg-coral" />
             <i className="h-3 w-3 rounded-full bg-[#f2b84b]" />
             <i className="h-3 w-3 rounded-full bg-teal" />
-            <span className="ms-auto truncate font-mono text-xs text-[#5c778a]">
+            <span className="ms-auto truncate font-mono text-xs text-[#658197]">
               {asText(content.terminalTitle)}
             </span>
           </div>
@@ -701,7 +418,7 @@ function TechStack({ content }: { content: Record<string, unknown> }) {
             {lines.map((line, index) => (
               <p
                 key={`${line}-${index}`}
-                className={`terminal-line m-0 ${terminalEntered ? "terminal-enter" : ""} ${index === lines.length - 1 ? "text-white" : ""}`}
+                className={`terminal-line terminal-enter m-0 ${index === lines.length - 1 ? "text-white" : ""}`}
                 style={{ animationDelay: `${index * 110}ms` }}
               >
                 <span className="me-2 text-teal">
@@ -808,229 +525,6 @@ function Security({ content }: { content: Record<string, unknown> }) {
   );
 }
 
-function Pricing({
-  content,
-  data,
-}: {
-  content: Record<string, unknown>;
-  data: SiteData;
-}) {
-  const [annual, setAnnual] = useState(false);
-  const monthlyLabel =
-    asText(content.monthlyToggleLabel) || asText(content.monthlyLabel);
-  const annualLabel =
-    asText(content.annualToggleLabel) || asText(content.annualLabel);
-  const monthlyPeriod = asText(content.monthlyPeriodLabel);
-  const annualPeriod = asText(content.annualPeriodLabel);
-  const planCtaLabel = asText(content.planCtaLabel);
-  const whatsappNumber = data.settings?.whatsappNumber.replace(/\D/g, "");
-  return (
-    <section className="px-5 py-20 sm:px-8 sm:py-28">
-      <div className="mx-auto flex max-w-[1080px] flex-col items-center gap-8">
-        <SectionHeading title={asText(content.title)} align="center" />
-        <div
-          className="glass-surface flex rounded-full p-1.5"
-          role="group"
-          aria-label={asText(content.title)}
-        >
-          <button
-            type="button"
-            onClick={() => setAnnual(false)}
-            aria-pressed={!annual}
-            className={`rounded-full px-5 py-2.5 text-sm font-semibold sm:px-6 ${!annual ? "bg-teal text-[#04201d]" : "text-[#cfe0ea]"}`}
-          >
-            {monthlyLabel}
-          </button>
-          <button
-            type="button"
-            onClick={() => setAnnual(true)}
-            aria-pressed={annual}
-            className={`rounded-full px-5 py-2.5 text-sm font-semibold sm:px-6 ${annual ? "bg-teal text-[#04201d]" : "text-[#cfe0ea]"}`}
-          >
-            {annualLabel}
-          </button>
-        </div>
-        <div className="grid w-full gap-5 lg:grid-cols-2">
-          {data.plans.map((plan) => (
-            <article
-              key={plan.id}
-              className={`relative isolate flex flex-col gap-5 overflow-hidden rounded-[30px] p-6 sm:p-9 ${plan.highlighted ? "border-0 text-white" : "glass-surface border border-white/10"}`}
-            >
-              {plan.highlighted ? (
-                <>
-                  <div
-                    aria-hidden="true"
-                    className="pricing-orbit absolute -inset-1/2 -z-10 bg-[conic-gradient(from_0deg,#19b3a6,transparent_30%,#e4483a_50%,transparent_70%,#19b3a6)]"
-                  />
-                  <div
-                    aria-hidden="true"
-                    className="absolute inset-[2px] -z-10 rounded-[28px] bg-[#0d2033]"
-                  />
-                </>
-              ) : null}
-              <div className="flex items-start justify-between gap-3">
-                <h3 className="m-0 text-2xl font-bold">{plan.name}</h3>
-                {plan.badge ? (
-                  <span className="rounded-full bg-teal px-3 py-1 text-xs font-bold text-[#04201d]">
-                    {plan.badge}
-                  </span>
-                ) : null}
-              </div>
-              <div className="flex flex-wrap items-baseline gap-x-2">
-                <span
-                  className={`font-brand text-4xl font-bold tabular-nums sm:text-[3.35rem] ${plan.highlighted ? "text-[#5fe0d4]" : "text-white"}`}
-                  dir="ltr"
-                >
-                  <PriceValue
-                    value={annual ? plan.annualPriceIqd : plan.monthlyPriceIqd}
-                    locale={data.locale}
-                  />
-                </span>
-                <span className="text-sm text-[#a9bfce]">
-                  {data.locale === "en" ? " / " : "/ "}
-                  {annual ? annualPeriod : monthlyPeriod}
-                </span>
-              </div>
-              <p className="m-0 text-sm text-[#7f98aa]">
-                + {asText(content.setupLabel)}{" "}
-                <bdi dir="ltr" className="font-semibold text-[#cfe0ea]">
-                  {formatIqd(plan.setupPriceIqd, data.locale)}
-                </bdi>
-              </p>
-              <div className="h-px bg-white/10" />
-              <p className="m-0 text-sm font-semibold text-[#7f98aa]">
-                {asText(content.featuresLabel)}
-              </p>
-              <ul className="m-0 grid gap-3 p-0 sm:grid-cols-2">
-                {plan.features.map((feature) => (
-                  <li
-                    key={feature}
-                    className="flex list-none gap-3 text-sm leading-6 text-[#cfe0ea]"
-                  >
-                    <span className="text-teal">✓</span>
-                    <span>{feature}</span>
-                  </li>
-                ))}
-              </ul>
-              {planCtaLabel ? (
-                <a
-                  href={
-                    whatsappNumber
-                      ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(`${planCtaLabel}: ${plan.name}`)}`
-                      : "#cta-band"
-                  }
-                  target={whatsappNumber ? "_blank" : undefined}
-                  rel={whatsappNumber ? "noreferrer" : undefined}
-                  className={`mt-auto inline-flex min-h-12 items-center justify-center rounded-2xl font-bold no-underline ${plan.highlighted ? "bg-teal text-[#04201d]" : "glass-surface text-white"}`}
-                >
-                  {planCtaLabel}
-                </a>
-              ) : null}
-            </article>
-          ))}
-        </div>
-        {asText(content.foundingNote) ? (
-          <p className="m-0 text-center text-sm text-[#7f98aa]">
-            {asText(content.foundingNote)}
-          </p>
-        ) : null}
-      </div>
-    </section>
-  );
-}
-
-function PriceValue({
-  value,
-  locale,
-}: {
-  value: number;
-  locale: SiteData["locale"];
-}) {
-  const [currentValue, setCurrentValue] = useState(value);
-  const previousValue = useRef(value);
-
-  useEffect(() => {
-    const startValue = previousValue.current;
-    previousValue.current = value;
-    if (startValue === value) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      const frame = window.requestAnimationFrame(() => setCurrentValue(value));
-      return () => window.cancelAnimationFrame(frame);
-    }
-
-    let startTime = 0;
-    let frame = 0;
-    const tick = (now: number) => {
-      if (!startTime) startTime = now;
-      const progress = Math.min((now - startTime) / 520, 1);
-      const eased = 1 - (1 - progress) ** 3;
-      setCurrentValue(Math.round(startValue + (value - startValue) * eased));
-      if (progress < 1) frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [value]);
-
-  return formatIqd(currentValue, locale);
-}
-
-function Faq({
-  content,
-  data,
-}: {
-  content: Record<string, unknown>;
-  data: SiteData;
-}) {
-  const [openId, setOpenId] = useState<number | null>(data.faqs[0]?.id ?? null);
-  return (
-    <section className="px-5 pb-20 sm:px-8 sm:pb-28">
-      <div className="mx-auto max-w-[900px]">
-        <SectionHeading title={asText(content.title)} />
-        <div className="mt-8 space-y-3">
-          {data.faqs.map((faq) => {
-            const isOpen = openId === faq.id;
-            return (
-              <div
-                key={faq.id}
-                className="glass-surface overflow-hidden rounded-[20px]"
-              >
-                <h3 className="m-0">
-                  <button
-                    type="button"
-                    aria-expanded={isOpen}
-                    aria-controls={`faq-${faq.id}`}
-                    onClick={() => setOpenId(isOpen ? null : faq.id)}
-                    className="flex min-h-[72px] w-full items-center justify-between gap-4 bg-transparent px-5 py-4 text-start text-base font-semibold text-white sm:px-6 sm:text-lg"
-                  >
-                    <span>{faq.question}</span>
-                    <span
-                      aria-hidden="true"
-                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xl ${isOpen ? "bg-teal text-[#04201d]" : "bg-white/10 text-teal"}`}
-                    >
-                      {isOpen ? "−" : "+"}
-                    </span>
-                  </button>
-                </h3>
-                <div
-                  id={`faq-${faq.id}`}
-                  className="faq-panel"
-                  data-open={isOpen}
-                >
-                  <div>
-                    <p className="m-0 px-5 pb-5 text-sm leading-7 text-[#a9bfce] sm:px-6 sm:pb-6 sm:text-base">
-                      {faq.answer}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    </section>
-  );
-}
-
 function CtaBand({
   content,
   data,
@@ -1073,25 +567,5 @@ function CtaBand({
         ) : null}
       </div>
     </section>
-  );
-}
-
-function ArrowIcon({ locale }: { locale: SiteData["locale"] }) {
-  return (
-    <svg
-      aria-hidden="true"
-      className="hero-arrow"
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      style={locale === "en" ? { transform: "scaleX(-1)" } : undefined}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.4"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="m15 6-6 6 6 6" />
-    </svg>
   );
 }

@@ -17,11 +17,12 @@ export async function generateMetadata({
   const data = await getPage(slug, "ar");
   if (!data) return {};
 
-  const title = firstNonEmptySeoValue(
-    data.page.seoTitle,
-    data.settings?.defaultSeoTitle,
-    data.page.title,
-  );
+  const title =
+    firstNonEmptySeoValue(
+      data.page.seoTitle,
+      data.settings?.defaultSeoTitle,
+      data.page.title,
+    ) ?? data.page.title;
   const description =
     firstNonEmptySeoValue(
       data.page.seoDescription,

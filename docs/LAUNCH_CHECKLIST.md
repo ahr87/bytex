@@ -30,7 +30,12 @@ Never put production secrets in the GitHub workflow. After the first owner is cr
 
 ## 3. Confirm the production recovery point before every publish
 
-The project intentionally does not run `pg_dump` or restore scripts against a Replit-managed database. Use Replit's database recovery controls:
+For an accessible PostgreSQL database, take a manual custom-format dump before publishing. Run this only where `DATABASE_URL` points at the intended database; never use a development URL when you mean production:
+
+- [ ] Run `npm run db:backup` from a secured terminal with the intended `DATABASE_URL`.
+- [ ] Confirm the new `backups/<UTC timestamp>.dump` file exists, then copy it to protected storage outside the repository.
+
+For a Replit-managed production database, also check Replit's recovery controls:
 
 - [ ] Open the production database's recovery settings and confirm point-in-time recovery (PITR) is enabled. Replit documents a default seven-day production window, but PITR can be disabled; verify the actual window displayed for this database.
 - [ ] If scheduled backups are enabled for the account, confirm the most recent successful backup. Scheduled backups are optional and are not enabled by default.
@@ -40,6 +45,8 @@ The project intentionally does not run `pg_dump` or restore scripts against a Re
 PITR restore replaces live database state. A scheduled-backup restore switches the database to that snapshot; Replit notes that recovering the displaced current state requires Support. Do not restore until the target database and consequences are clear.
 
 References: [Replit data recovery](https://docs.replit.com/features/data-and-storage/data-recovery) and [Replit checkpoints and rollbacks](https://docs.replit.com/features/version-control/checkpoints-and-rollbacks).
+
+The manual `pg_restore` command is destructive to matching database objects. It prints the target host and requires the explicit `CONFIRM_RESTORE=yes` flag; use it only for a deliberate recovery after reviewing the target.
 
 ## 4. Publish manually on Autoscale
 

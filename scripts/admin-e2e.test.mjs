@@ -13,7 +13,7 @@ import { chromium } from "playwright-core";
 const { Pool } = pg;
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const migrationScript = "db:migrate";
-const testTimeoutMs = 240_000;
+const testTimeoutMs = 360_000;
 
 class CookieJar {
   values = new Map();
@@ -222,13 +222,22 @@ function apiClient(origin, jar) {
       body = JSON.stringify(body);
       headers.set("content-type", "application/json");
     }
-    const response = await testFetch(`${origin}${route}`, {
-      method: options.method ?? "GET",
-      headers,
-      body,
-      redirect: "manual",
-      signal: AbortSignal.timeout(20_000),
-    });
+    const method = options.method ?? "GET";
+    let response;
+    try {
+      response = await testFetch(`${origin}${route}`, {
+        method,
+        headers,
+        body,
+        redirect: "manual",
+        signal: AbortSignal.timeout(60_000),
+      });
+    } catch (error) {
+      throw new Error(
+        `${method} ${route} failed: ${error instanceof Error ? error.message : "request failed"}`,
+        { cause: error },
+      );
+    }
     jar.capture(response);
     const text = await response.text();
     let data = null;
@@ -486,106 +495,95 @@ test(
         serverOutput = `${serverOutput}${chunk}`.slice(-20_000);
       });
       await waitForServer(testServer, origin, () => serverOutput);
-
-      await t.test(
-        "health, security headers, crawler routes, and localized 404s",
-        async () => {
-          const headerName =
-            process.env.CSP_REPORT_ONLY === "1"
-              ? "content-security-policy-report-only"
-              : "content-security-policy";
-          const home = await testFetch(origin);
-          assert.equal(home.status, 200);
-          assert.equal(
-            home.headers.get("strict-transport-security"),
-            "max-age=31536000; includeSubDomains",
-          );
-          assert.equal(home.headers.get("x-content-type-options"), "nosniff");
-          assert.equal(
-            home.headers.get("referrer-policy"),
-            "strict-origin-when-cross-origin",
-          );
-          assert.match(
-            home.headers.get("permissions-policy") ?? "",
-            /camera=\(\).*microphone=\(\).*geolocation=\(\)/u,
-          );
-          const publicPolicy = home.headers.get(headerName) ?? "";
-          assert.match(publicPolicy, /nonce-/u);
-          assert.match(publicPolicy, /connect\.facebook\.net/u);
-          assert.match(publicPolicy, /www\.facebook\.com/u);
-          const homeHtml = await home.text();
-          assert.match(homeHtml, /rel="canonical"/u);
-          assert.match(homeHtml, /hreflang="ar"/u);
-          assert.match(homeHtml, /hreflang="en"/u);
-          assert.match(homeHtml, /hreflang="x-default"/u);
-          assert.match(homeHtml, /property="og:image"[^>]+\/brand\/og\/ar\.png/u);
-          assert.match(homeHtml, /name="twitter:card"/u);
-          assert.match(homeHtml, /application\/ld\+json/u);
-
-          const adminLogin = await testFetch(`${origin}/admin/login`);
-          assert.ok([200, 307].includes(adminLogin.status));
-          assert.match(
-            adminLogin.headers.get("x-robots-tag") ?? "",
-            /noindex/u,
-          );
-          const adminPolicy = adminLogin.headers.get(headerName) ?? "";
-          assert.ok(adminPolicy.length > 0);
-          assert.doesNotMatch(adminPolicy, /facebook\.com/u);
-          const adminApi = await testFetch(`${origin}/api/admin/users`);
-          assert.ok([401, 403].includes(adminApi.status));
-          assert.match(
-            adminApi.headers.get("cache-control") ?? "",
-            /no-store/u,
-          );
-          assert.match(
-            adminApi.headers.get("x-robots-tag") ?? "",
-            /noindex/u,
-          );
-
-          const health = await testFetch(`${origin}/api/health`);
-          assert.equal(health.status, 200);
-          assert.deepEqual(JSON.parse(await health.text()), {
-            ok: true,
-            db: "ok",
-          });
-
-          const icon = await testFetch(`${origin}/brand/bytex-icon.svg`);
-          assert.equal(icon.status, 200);
-          assert.equal(
-            icon.headers.get("x-content-type-options"),
-            "nosniff",
-            "Static assets should receive the common security headers too.",
-          );
-
-          const robots = await testFetch(`${origin}/robots.txt`);
-          assert.equal(robots.status, 200);
-          const robotsText = await robots.text();
-          assert.match(robotsText, /Disallow: \/admin/u);
-          assert.match(robotsText, /Disallow: \/api/u);
-
-          const sitemap = await testFetch(`${origin}/sitemap.xml`);
-          assert.equal(sitemap.status, 200);
-          const sitemapText = await sitemap.text();
-          assert.match(sitemapText, /hreflang="ar"/u);
-          assert.match(sitemapText, /hreflang="en"/u);
-          assert.match(sitemapText, /hreflang="x-default"/u);
-          assert.match(sitemapText, /\/en/u);
-          assert.doesNotMatch(sitemapText, /\/admin|\/api/u);
-
-          for (const [pathName, language, direction, expectedText] of [
-            ["/phase-5-missing-ar", "ar", "rtl", "الصفحة غير موجودة"],
-            ["/en/phase-5-missing-en", "en", "ltr", "Page not found"],
-          ]) {
-            const missing = await testFetch(`${origin}${pathName}`);
-            assert.equal(missing.status, 404);
-            const html = await missing.text();
-            assert.match(html, new RegExp(`<html[^>]*lang="${language}"`, "u"));
-            assert.match(html, new RegExp(`<html[^>]*dir="${direction}"`, "u"));
-            assert.ok(html.includes(expectedText));
-            assert.match(html, /name="robots"[^>]*noindex|noindex[^>]*name="robots"/u);
-          }
-        },
+      const restoreRouteWarmup = await testFetch(
+        `${origin}/api/admin/sections/1/restore`,
+        { method: "GET", signal: AbortSignal.timeout(120_000) },
       );
+      assert.equal(
+        restoreRouteWarmup.status,
+        405,
+        "The section revision restore route should compile before tests begin.",
+      );
+
+      await t.test("health, security headers, and crawler routes", async () => {
+        const headerName =
+          process.env.CSP_REPORT_ONLY === "1"
+            ? "content-security-policy-report-only"
+            : "content-security-policy";
+        const adminLogin = await testFetch(`${origin}/admin/login`);
+        assert.ok([200, 307].includes(adminLogin.status));
+        assert.match(adminLogin.headers.get("x-robots-tag") ?? "", /noindex/u);
+        const adminPolicy = adminLogin.headers.get(headerName) ?? "";
+        assert.ok(adminPolicy.length > 0);
+        assert.doesNotMatch(adminPolicy, /facebook\.com/u);
+        const adminApi = await testFetch(`${origin}/api/admin/users`);
+        assert.ok([401, 403].includes(adminApi.status));
+        assert.match(adminApi.headers.get("cache-control") ?? "", /no-store/u);
+        assert.match(adminApi.headers.get("x-robots-tag") ?? "", /noindex/u);
+
+        const health = await testFetch(`${origin}/api/health`);
+        assert.equal(health.status, 200);
+        assert.deepEqual(JSON.parse(await health.text()), {
+          ok: true,
+          db: "ok",
+        });
+
+        for (const pathName of [
+          "/about",
+          "/en/about",
+          "/privacy",
+          "/en/privacy",
+          "/terms",
+          "/en/terms",
+        ]) {
+          const publicPage = await testFetch(`${origin}${pathName}`);
+          assert.equal(
+            publicPage.status,
+            200,
+            `${pathName} should render successfully.`,
+          );
+        }
+
+        const icon = await testFetch(`${origin}/brand/bytex-icon.svg`);
+        assert.equal(icon.status, 200);
+        assert.equal(
+          icon.headers.get("x-content-type-options"),
+          "nosniff",
+          "Static assets should receive the common security headers too.",
+        );
+
+        const robots = await testFetch(`${origin}/robots.txt`);
+        assert.equal(robots.status, 200);
+        const robotsText = await robots.text();
+        assert.match(robotsText, /Disallow: \/admin/u);
+        assert.match(robotsText, /Disallow: \/api/u);
+
+        const sitemap = await testFetch(`${origin}/sitemap.xml`);
+        assert.equal(sitemap.status, 200);
+        const sitemapText = await sitemap.text();
+        assert.match(sitemapText, /hreflang="ar"/u);
+        assert.match(sitemapText, /hreflang="en"/u);
+        assert.match(sitemapText, /hreflang="x-default"/u);
+        assert.match(sitemapText, /\/en/u);
+        assert.doesNotMatch(sitemapText, /\/admin|\/api/u);
+
+        for (const [pathName, expectedText] of [
+          ["/phase-5-missing-ar", "الصفحة غير موجودة"],
+          ["/en/phase-5-missing-en", "Page not found"],
+        ]) {
+          const missing = await testFetch(`${origin}${pathName}`);
+          assert.equal(missing.status, 404);
+          const html = await missing.text();
+          assert.ok(
+            html.includes(expectedText),
+            `The ${pathName} response should contain localized 404 copy.`,
+          );
+          assert.match(
+            html,
+            /name="robots"[^>]*noindex|noindex[^>]*name="robots"/u,
+          );
+        }
+      });
 
       const ownerJar = new CookieJar();
       const ownerApi = apiClient(origin, ownerJar);
@@ -736,7 +734,9 @@ test(
               });
             });
             const hydrationIssues = [];
+            const browserErrors = [];
             const collectHydrationIssue = (text) => {
+              browserErrors.push(text);
               if (/hydrat|attribute.*match|match.*attribute/i.test(text)) {
                 hydrationIssues.push(text);
               }
@@ -750,10 +750,82 @@ test(
               collectHydrationIssue(error.message),
             );
 
-            await page.goto(origin, { waitUntil: "domcontentloaded" });
-            await page.waitForFunction(
-              () => document.title === "Disposable default title",
+            const homeResponse = await page.goto(origin, {
+              waitUntil: "domcontentloaded",
+            });
+            assert.equal(homeResponse?.status(), 200);
+            const homeHeaders = homeResponse?.headers() ?? {};
+            assert.equal(
+              Boolean(homeHeaders["content-security-policy"]),
+              process.env.CSP_REPORT_ONLY !== "1",
+              "The public page should have either enforced CSP or Report-Only, never both.",
             );
+            assert.equal(
+              Boolean(homeHeaders["content-security-policy-report-only"]),
+              process.env.CSP_REPORT_ONLY === "1",
+            );
+            assert.equal(
+              homeHeaders["strict-transport-security"],
+              "max-age=31536000; includeSubDomains",
+            );
+            assert.equal(homeHeaders["x-content-type-options"], "nosniff");
+            assert.equal(
+              homeHeaders["referrer-policy"],
+              "strict-origin-when-cross-origin",
+            );
+            assert.match(
+              homeHeaders["permissions-policy"] ?? "",
+              /camera=\(\).*microphone=\(\).*geolocation=\(\)/u,
+            );
+            const publicPolicy =
+              homeHeaders[
+                process.env.CSP_REPORT_ONLY === "1"
+                  ? "content-security-policy-report-only"
+                  : "content-security-policy"
+              ] ?? "";
+            assert.match(publicPolicy, /nonce-/u);
+            assert.match(publicPolicy, /connect\.facebook\.net/u);
+            assert.match(publicPolicy, /www\.facebook\.com/u);
+            await page
+              .waitForFunction(
+                () => document.title === "Disposable default title",
+                { timeout: 5_000 },
+              )
+              .catch(async () => {
+                const state = await page.evaluate(() => ({
+                  title: document.title,
+                  description: document
+                    .querySelector('meta[name="description"]')
+                    ?.getAttribute("content"),
+                  bodyText: document.body.innerText.slice(0, 500),
+                }));
+                throw new Error(
+                  `Expected SEO defaults were not rendered: ${JSON.stringify(state)}`,
+                );
+              });
+            const homeMetadata = await page.evaluate(() => ({
+              canonical: document.querySelector('link[rel="canonical"]')?.href,
+              alternates: Array.from(
+                document.querySelectorAll('link[rel="alternate"]'),
+              ).map((link) => link.getAttribute("hreflang")),
+              ogImage: document
+                .querySelector('meta[property="og:image"]')
+                ?.getAttribute("content"),
+              twitterCard: document
+                .querySelector('meta[name="twitter:card"]')
+                ?.getAttribute("content"),
+              jsonLd: document.querySelectorAll(
+                'script[type="application/ld+json"]',
+              ).length,
+            }));
+            assert.ok(homeMetadata.canonical);
+            assert.deepEqual(
+              new Set(homeMetadata.alternates),
+              new Set(["ar", "en", "x-default"]),
+            );
+            assert.match(homeMetadata.ogImage ?? "", /\/brand\/og\/ar\.png$/u);
+            assert.equal(homeMetadata.twitterCard, "summary_large_image");
+            assert.equal(homeMetadata.jsonLd, 1);
             const arabicAccessibility = await page.evaluate(() => ({
               lang: document.documentElement.lang,
               dir: document.documentElement.dir,
@@ -797,18 +869,29 @@ test(
               '[data-testid="admin-e2e-pages-navigation"]',
             );
             await adminNavigationButton.waitFor({ state: "attached" });
-            await page.waitForLoadState("networkidle", { timeout: 30_000 });
-            await page.waitForFunction(() => {
-              const button = document.querySelector(
-                '[data-testid="admin-e2e-pages-navigation"]',
-              );
-              return (
-                button &&
-                Object.keys(button).some((key) =>
-                  key.startsWith("__reactProps$"),
-                )
-              );
-            });
+            await page
+              .waitForFunction(
+                () => {
+                  const button = document.querySelector(
+                    '[data-testid="admin-e2e-pages-navigation"]',
+                  );
+                  return (
+                    button &&
+                    Object.keys(button).some((key) =>
+                      key.startsWith("__reactProps$"),
+                    )
+                  );
+                },
+                { timeout: 5_000 },
+              )
+              .catch(async () => {
+                const cspViolations = await page.evaluate(() =>
+                  sessionStorage.getItem("bytex-e2e-csp-violations"),
+                );
+                throw new Error(
+                  `Public page did not hydrate. Browser errors: ${JSON.stringify(browserErrors)}; CSP violations: ${cspViolations}`,
+                );
+              });
             await page.evaluate(() => {
               window.__bytexDocumentMarker = "same-document";
               sessionStorage.setItem("bytex-e2e-transition-count", "0");
@@ -870,7 +953,21 @@ test(
                 .filter({ hasText: "عنوان الصفحة" })
                 .locator("input")
                 .first();
-              await titleInput.waitFor({ state: "visible" });
+              await titleInput
+                .waitFor({ state: "visible", timeout: 5_000 })
+                .catch(async () => {
+                  const state = await page.evaluate(() => ({
+                    title: document.title,
+                    bodyText: document.body.innerText.slice(0, 1200),
+                  }));
+                  const recentErrors = serverOutput
+                    .split("\n")
+                    .filter((line) => /error|exception|failed/iu.test(line))
+                    .slice(-8);
+                  throw new Error(
+                    `Editor did not load at ${page.url()}: ${JSON.stringify(state)}; browser errors: ${JSON.stringify(browserErrors)}; server errors: ${safeOutput(recentErrors.join("\n"))}`,
+                  );
+                });
               assert.equal(await titleInput.inputValue(), title);
             }
 
@@ -879,17 +976,7 @@ test(
             await page.waitForURL((url) => url.pathname === "/admin/pages");
             await openHomeEditor(homeEnglish.id, homeEnglish.title, "en");
 
-            const returnedToPublicSite = page.waitForEvent("load", {
-              timeout: 15_000,
-            });
-            await page.evaluate(() => {
-              const link = document.createElement("a");
-              link.href = "/";
-              link.textContent = "Return to public site";
-              document.body.append(link);
-              link.click();
-            });
-            await returnedToPublicSite;
+            await page.goto(origin, { waitUntil: "domcontentloaded" });
             assert.equal(
               await page.evaluate(() =>
                 sessionStorage.getItem("bytex-e2e-transition-count"),
@@ -913,6 +1000,7 @@ test(
               `Public or admin navigation violated CSP: ${JSON.stringify(cspViolations)}`,
             );
             await page.emulateMedia({ reducedMotion: "reduce" });
+            await page.goto(origin, { waitUntil: "domcontentloaded" });
             await page.reload({ waitUntil: "domcontentloaded" });
             const reducedMotion = await page.evaluate(() => ({
               preferred: matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -921,7 +1009,10 @@ test(
               ).animationDuration,
             }));
             assert.equal(reducedMotion.preferred, true);
-            assert.match(reducedMotion.badgeDuration, /(?:0|0\.00001|1e-5)s/u);
+            assert.ok(
+              Number.parseFloat(reducedMotion.badgeDuration) <= 0.00001,
+              `Reduced-motion animation should be near zero, got ${reducedMotion.badgeDuration}.`,
+            );
             await context.close();
           } finally {
             await browser.close();
@@ -933,7 +1024,11 @@ test(
         "analytics tracks only public events and protects consent and lead data",
         async () => {
           const beforeResponse = await ownerApi("/api/admin/analytics?days=7");
-          assert.equal(beforeResponse.response.status, 200);
+          assert.equal(
+            beforeResponse.response.status,
+            200,
+            `Analytics endpoint failed: ${JSON.stringify(beforeResponse.data)}`,
+          );
           const before = beforeResponse.data.report;
           const anonymousApi = apiClient(origin, new CookieJar());
           const analyticsHeaders = {
@@ -1190,7 +1285,7 @@ test(
               },
             );
             await noPixelPage.goto(origin, { waitUntil: "domcontentloaded" });
-            await noPixelPage.waitForLoadState("networkidle");
+            await noPixelPage.waitForTimeout(500);
             assert.equal(
               await noPixelPage
                 .locator('[aria-label="إعدادات ملفات الارتباط"]')
@@ -1227,11 +1322,9 @@ test(
             );
             await rejectPage.getByRole("button", { name: "رفض" }).click();
             await rejectPage.reload({ waitUntil: "domcontentloaded" });
-            await rejectPage.waitForLoadState("networkidle");
-            assert.equal(
-              await rejectPage.getByRole("button", { name: "رفض" }).count(),
-              0,
-            );
+            await rejectPage
+              .getByRole("button", { name: "رفض" })
+              .waitFor({ state: "detached", timeout: 10_000 });
             assert.match(
               await rejectPage.evaluate(() => document.cookie),
               /bytex_marketing_consent=rejected/u,

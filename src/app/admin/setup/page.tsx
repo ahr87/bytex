@@ -25,8 +25,8 @@ export default async function OwnerSetupPage() {
             <OwnerSetupForm />
           ) : (
             <p className="admin-notice" role="status">
-              أضف OWNER_EMAIL و ADMIN_SETUP_TOKEN إلى Replit Secrets لفتح إعداد
-              حساب المالك. لا تظهر قيم الأسرار على هذه الصفحة.
+              إعداد متغيرات بدء المالك في Replit Secrets مطلوب لفتح إعداد
+              الحساب. لا تظهر قيم الإعدادات على هذه الصفحة.
             </p>
           )}
         </section>

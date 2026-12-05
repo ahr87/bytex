@@ -248,7 +248,7 @@ const homeSections = [
       setupLabel: "تأسيس",
       monthlyLabel: "الاشتراك الشهري",
       annualLabel: "الاشتراك السنوي",
-      currencyLabel: "دينار عراقي",
+      currencyLabel: "د.ع",
       featuresLabel: "تتضمن",
       monthlyToggleLabel: "شهري",
       annualToggleLabel: "سنوي · شهران مجانًا",
@@ -326,7 +326,7 @@ const homeSections = [
       setupLabel: "رسوم التأسيس",
       monthlyLabel: "الاشتراك الشهري",
       addonsLabel: "الخدمات الإضافية",
-      currencyLabel: "دينار عراقي",
+      currencyLabel: "د.ع",
     },
   },
   {
@@ -566,7 +566,7 @@ const englishHomeSections = [
       setupLabel: "Setup",
       monthlyLabel: "Monthly subscription",
       annualLabel: "Annual subscription",
-      currencyLabel: "IQD",
+      currencyLabel: "د.ع",
       featuresLabel: "Includes",
       monthlyToggleLabel: "Monthly",
       annualToggleLabel: "Annual · 2 months free",
@@ -646,7 +646,7 @@ const englishHomeSections = [
       setupLabel: "Setup fee",
       monthlyLabel: "Monthly subscription",
       addonsLabel: "Add-ons",
-      currencyLabel: "IQD",
+      currencyLabel: "د.ع",
     },
   },
   {
@@ -716,7 +716,7 @@ const pageSeeds: PageSeed[] = [
           setupLabel: "رسوم التأسيس",
           monthlyLabel: "الاشتراك الشهري",
           annualLabel: "الاشتراك السنوي",
-          currencyLabel: "دينار عراقي",
+          currencyLabel: "د.ع",
           featuresLabel: "تتضمن",
         },
       },
@@ -731,7 +731,7 @@ const pageSeeds: PageSeed[] = [
           setupLabel: "رسوم التأسيس",
           monthlyLabel: "الاشتراك الشهري",
           addonsLabel: "الخدمات الإضافية",
-          currencyLabel: "دينار عراقي",
+          currencyLabel: "د.ع",
         },
       },
       {
@@ -820,7 +820,7 @@ const pageSeeds: PageSeed[] = [
           setupLabel: "رسوم التأسيس",
           monthlyLabel: "الاشتراك الشهري",
           addonsLabel: "الخدمات الإضافية",
-          currencyLabel: "دينار عراقي",
+          currencyLabel: "د.ع",
           form: {
             title: "طلب عرض سعر",
             nameLabel: "الاسم",
@@ -945,7 +945,7 @@ const englishPageSeeds: PageSeed[] = [
           setupLabel: "Setup fee",
           monthlyLabel: "Monthly subscription",
           annualLabel: "Annual subscription",
-          currencyLabel: "IQD",
+          currencyLabel: "د.ع",
           featuresLabel: "Includes",
           monthlyPeriodLabel: "month",
           annualPeriodLabel: "year",
@@ -962,7 +962,7 @@ const englishPageSeeds: PageSeed[] = [
           setupLabel: "Setup fee",
           monthlyLabel: "Monthly subscription",
           addonsLabel: "Add-ons",
-          currencyLabel: "IQD",
+          currencyLabel: "د.ع",
         },
       },
       {
@@ -1084,7 +1084,7 @@ const englishPageSeeds: PageSeed[] = [
           setupLabel: "Setup fee",
           monthlyLabel: "Monthly subscription",
           addonsLabel: "Add-ons",
-          currencyLabel: "IQD",
+          currencyLabel: "د.ع",
           form: {
             title: "Request a quote",
             nameLabel: "Your name",
@@ -1284,7 +1284,9 @@ async function ensureSection(
     seedKey,
     existing.content,
   );
-  if (JSON.stringify(normalizedLaunchCopy) !== JSON.stringify(existing.content)) {
+  if (
+    JSON.stringify(normalizedLaunchCopy) !== JSON.stringify(existing.content)
+  ) {
     await db
       .update(sections)
       .set({

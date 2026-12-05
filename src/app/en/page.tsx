@@ -9,11 +9,12 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   const data = await getPage("home", "en");
   if (!data) return {};
-  const title = firstNonEmptySeoValue(
-    data.page.seoTitle,
-    data.settings?.defaultSeoTitle,
-    data.page.title,
-  );
+  const title =
+    firstNonEmptySeoValue(
+      data.page.seoTitle,
+      data.settings?.defaultSeoTitle,
+      data.page.title,
+    ) ?? data.page.title;
   const description =
     firstNonEmptySeoValue(
       data.page.seoDescription,

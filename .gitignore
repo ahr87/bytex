@@ -1,6 +1,8 @@
 node_modules/
 .next/
 .next-admin-e2e/
+.next-phase5-build/
+backups/
 out/
 coverage/
 *.tsbuildinfo

@@ -65,8 +65,12 @@ These settings and the lockfile URL rewrite are applied only inside the Docker b
 - `npm run db:generate` — generate a versioned migration after a schema change
 - `npm run db:migrate` — apply committed migrations
 - `npm run db:seed` — add initial content without replacing existing edits
+- `npm run db:backup` — write a custom-format dump to `./backups/` (requires PostgreSQL client tools)
+- `npm run db:restore -- <file>` — restore a dump from `./backups/`; requires `CONFIRM_RESTORE=yes`
 - `npm run analytics:aggregate` — roll up prior Baghdad days, then delete raw events after 90 days and leads after 24 months without updates
 - `npm run test:analytics` — analytics privacy, normalization, and SMTP unit tests
+- `npm run test:content` — Western-digit price formatting and SEO fallback tests
+- `npm run test:backup` — test the backup output and restore safety checks without connecting to a database
 
 Drizzle schema definitions are in `src/db/schema.ts`; generated migrations are committed in `drizzle/`.
 
@@ -103,13 +107,29 @@ The editable Arabic and English privacy and terms pages describe the current ana
 
 ## Backups and recovery
 
-This project does not create database dump files inside the repository or its deployed image. For Replit-managed databases, use Replit's supported recovery controls instead:
+For a PostgreSQL server reachable from the shell where you run the command, set `DATABASE_URL` to the exact database you intend to back up and run:
+
+```sh
+npm run db:backup
+```
+
+The script creates `backups/<UTC timestamp>.dump` in PostgreSQL custom format. The `backups/` directory is ignored by Git and Replit deployment. It requires `pg_dump` to be installed. Keep the dump in protected storage outside the repository; it can contain personal and business data.
+
+For Replit-managed databases, use Replit's supported recovery controls as the primary recovery option:
 
 - Development databases can be restored from an Agent checkpoint; database recovery from a checkpoint is best effort.
 - Production point-in-time recovery (PITR) and scheduled backups are managed in the database controls. Check that PITR is enabled and note the actual recovery window before each manual publish; scheduled backups are not enabled by default.
 - A development checkpoint is not a production backup. Review the target environment before restoring because recovery replaces database state.
 
 References: [Replit data recovery](https://docs.replit.com/features/data-and-storage/data-recovery) and [publishing database changes](https://docs.replit.com/features/data-and-storage/publish-database-changes).
+
+To restore a custom-format dump, run this only from a secured environment with `DATABASE_URL` set to the intended target:
+
+```sh
+CONFIRM_RESTORE=yes npm run db:restore -- backups/<timestamp>.dump
+```
+
+The script prints the target host before it checks the confirmation flag. Without the exact `CONFIRM_RESTORE=yes` value it refuses to run. With confirmation, `pg_restore` replaces matching objects from the dump in a single transaction. Review the target and recovery consequences first; do not point it at a live database unless this is the deliberate recovery plan.
 
 ## Media asset locations
 

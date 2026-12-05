@@ -57,6 +57,12 @@ jobs:
       - name: Run unit tests
         run: npm run test:analytics
 
+      - name: Test content formatting and SEO fallbacks
+        run: npm run test:content
+
+      - name: Test safe database backup and restore commands
+        run: npm run test:backup
+
       - name: Test startup environment checks
         run: npm run test:startup
 

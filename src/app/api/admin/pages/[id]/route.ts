@@ -48,7 +48,12 @@ export async function GET(
 
   if (!page) return jsonError(404, "not_found", "Page not found.");
 
-  const legalSlug = page.slug === "privacy" || page.slug === "terms";
+  const legalSlug =
+    page.slug === "privacy"
+      ? "privacy"
+      : page.slug === "terms"
+        ? "terms"
+        : null;
   const liveDraft = {
     slug: page.slug,
     title: page.title,
@@ -57,7 +62,7 @@ export async function GET(
       legalSlug && page.seoDescription
         ? replaceLegacyLegalDescription(
             page.locale,
-            page.slug,
+            legalSlug,
             page.seoDescription,
           )
         : page.seoDescription,
@@ -78,7 +83,7 @@ export async function GET(
         return legalSlug && section.type === "rich_text"
           ? replaceLegacyLegalContent(
               page.locale,
-              page.slug,
+              legalSlug,
               section.seedKey,
               normalized,
             )
@@ -96,7 +101,7 @@ export async function GET(
           legalSlug && savedPayload.seoDescription
             ? replaceLegacyLegalDescription(
                 page.locale,
-                page.slug,
+                legalSlug,
                 savedPayload.seoDescription,
               )
             : savedPayload.seoDescription,
@@ -118,7 +123,7 @@ export async function GET(
                 liveSection?.seedKey
                 ? replaceLegacyLegalContent(
                     page.locale,
-                    page.slug,
+                    legalSlug,
                     liveSection.seedKey,
                     normalized,
                   )
@@ -162,9 +167,7 @@ export async function PUT(
     .limit(1);
   if (!page) return jsonError(404, "not_found", "Page not found.");
 
-  const validation = validatePageDraft(
-    await request.json().catch(() => null),
-  );
+  const validation = validatePageDraft(await request.json().catch(() => null));
   if (!validation.data) {
     return Response.json(
       {
@@ -189,7 +192,11 @@ export async function PUT(
     )
     .limit(1);
   if (duplicate) {
-    return jsonError(409, "slug_exists", "This slug is already used in this language.");
+    return jsonError(
+      409,
+      "slug_exists",
+      "This slug is already used in this language.",
+    );
   }
 
   const draftKey = pageDraftKey(pageId);

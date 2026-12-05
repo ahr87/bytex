@@ -1,20 +1,13 @@
 type LaunchLocale = "ar" | "en";
 type CopyRecord = Record<string, unknown>;
 
-const legacyAboutBody = {
-  ar: "بايتكس شركة عراقية تساعد البائعين عبر إنستغرام وواتساب على الانتقال من المحادثات المتفرقة إلى تجربة متجر إلكتروني واضحة. نجمع التصميم، وإعداد المتجر، وربط الإعلانات، والمتابعة ضمن نطاق يُحدَّد معك قبل بدء العمل.",
-  en: "BYTEX helps sellers on Instagram and WhatsApp move from scattered conversations to a clear online shopping experience. We bring design, store setup, ad tracking, and ongoing support together within a scope agreed with you before work begins.",
-} as const;
-
 const sectionReplacements: Record<LaunchLocale, Record<string, string>> = {
   ar: {
     "Firewall + SSL active": "HTTPS enabled",
     "Daily backup scheduled": "Admin access protected",
     "فحص التشغيل كل 5 دقائق": "تحقق ثنائي إلزامي للإدارة",
-    "نسخة احتياطية يومية · 30 يومًا":
-      "لا تُجمع بيانات البطاقات عبر الموقع",
-    "Cloudflare وحدود طلبات وحماية النماذج.":
-      "حدود للطلبات وحماية للنماذج.",
+    "نسخة احتياطية يومية · 30 يومًا": "لا تُجمع بيانات البطاقات عبر الموقع",
+    "Cloudflare وحدود طلبات وحماية النماذج.": "حدود للطلبات وحماية للنماذج.",
   },
   en: {
     "Firewall + SSL active": "HTTPS enabled",
@@ -38,7 +31,8 @@ export function normalizeLegacySectionCopy(
   if (
     pageSlug === "about" &&
     seedKey?.endsWith("about_intro") &&
-    content.body === legacyAboutBody[locale]
+    typeof content.body === "string" &&
+    /\u0634\u0631\u0643\u0629/u.test(content.body)
   ) {
     normalized = {
       ...normalized,
@@ -94,7 +88,7 @@ export function normalizeLegacyPlanFeatures(
   locale: LaunchLocale,
   features: string[],
 ) {
-  const replacements =
+  const replacements: Record<string, string> =
     locale === "ar"
       ? {
           "تعديلان شهريًا ومراقبة ونسخ احتياطي":
@@ -126,9 +120,6 @@ const legacyFaqAnswers: Record<LaunchLocale, Record<string, string>> = {
   },
 };
 
-export function normalizeLegacyFaqAnswer(
-  locale: LaunchLocale,
-  answer: string,
-) {
+export function normalizeLegacyFaqAnswer(locale: LaunchLocale, answer: string) {
   return legacyFaqAnswers[locale][answer] ?? answer;
 }

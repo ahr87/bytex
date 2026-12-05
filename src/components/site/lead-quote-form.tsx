@@ -299,7 +299,7 @@ export function LeadQuoteForm({
                   <span className="font-semibold text-ink">{plan.name}</span>
                 </span>
                 <bdi className="text-sm font-bold tabular-nums" dir="ltr">
-                  {formatIqd(plan.setupPriceIqd, locale)}
+                  {formatIqd(plan.setupPriceIqd)}
                 </bdi>
               </label>
             ))}
@@ -331,7 +331,7 @@ export function LeadQuoteForm({
                   </span>
                 </span>
                 <bdi className="shrink-0 font-semibold tabular-nums" dir="ltr">
-                  {formatIqd(addon.priceIqd, locale)}
+                  {formatIqd(addon.priceIqd)}
                 </bdi>
               </label>
             ))}

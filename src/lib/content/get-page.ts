@@ -31,7 +31,11 @@ async function queryPage(slug: string, locale: SiteLocale) {
     .select()
     .from(pages)
     .where(
-      and(eq(pages.slug, slug), eq(pages.locale, locale), isNull(pages.deletedAt)),
+      and(
+        eq(pages.slug, slug),
+        eq(pages.locale, locale),
+        isNull(pages.deletedAt),
+      ),
     )
     .limit(1);
 
@@ -169,10 +173,10 @@ async function queryPage(slug: string, locale: SiteLocale) {
         section.type !== testimonialType || visibleTestimonials.length > 0,
     )
     .map((section) => {
-      const parsed = parseSectionContent(section.type, section.content) as Record<
-        string,
-        unknown
-      >;
+      const parsed = parseSectionContent(
+        section.type,
+        section.content,
+      ) as Record<string, unknown>;
       const legalContent =
         section.type === "rich_text" &&
         (page.slug === "privacy" || page.slug === "terms")
@@ -194,14 +198,19 @@ async function queryPage(slug: string, locale: SiteLocale) {
   const lastUpdatedAt = pageSections.reduce<Date | null>((latest, section) => {
     return latest && latest > section.updatedAt ? latest : section.updatedAt;
   }, null);
-  const isLegalPage = page.slug === "privacy" || page.slug === "terms";
+  const legalSlug =
+    page.slug === "privacy"
+      ? "privacy"
+      : page.slug === "terms"
+        ? "terms"
+        : null;
   const normalizedPage =
-    isLegalPage && page.seoDescription
+    legalSlug && page.seoDescription
       ? {
           ...page,
           seoDescription: replaceLegacyLegalDescription(
             locale,
-            page.slug,
+            legalSlug,
             page.seoDescription,
           ),
         }
@@ -227,10 +236,10 @@ async function queryPage(slug: string, locale: SiteLocale) {
             locale === "en" && settings[0].defaultSeoDescriptionEn
               ? settings[0].defaultSeoDescriptionEn
               : settings[0].defaultSeoDescription,
-           ogImageUrl:
-             locale === "en" && settings[0].ogImageUrlEn
-               ? settings[0].ogImageUrlEn
-               : settings[0].ogImageUrl,
+          ogImageUrl:
+            locale === "en" && settings[0].ogImageUrlEn
+              ? settings[0].ogImageUrlEn
+              : settings[0].ogImageUrl,
           primaryCtaText:
             locale === "en" && settings[0].primaryCtaTextEn
               ? settings[0].primaryCtaTextEn
@@ -265,8 +274,8 @@ async function queryPage(slug: string, locale: SiteLocale) {
   };
 }
 
-export function getPage(slug: string, locale: SiteLocale = "ar") {
-  return unstable_cache(
+export async function getPage(slug: string, locale: SiteLocale = "ar") {
+  const data = await unstable_cache(
     () => queryPage(slug, locale),
     ["page-content", locale, slug],
     {
@@ -277,4 +286,15 @@ export function getPage(slug: string, locale: SiteLocale = "ar") {
       ],
     },
   )();
+  if (!data?.lastUpdatedAt) return data;
+
+  const cachedLastUpdatedAt = data.lastUpdatedAt as Date | string;
+  const lastUpdatedAt =
+    cachedLastUpdatedAt instanceof Date
+      ? cachedLastUpdatedAt
+      : new Date(cachedLastUpdatedAt);
+  return {
+    ...data,
+    lastUpdatedAt: Number.isNaN(lastUpdatedAt.getTime()) ? null : lastUpdatedAt,
+  };
 }
