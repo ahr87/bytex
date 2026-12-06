@@ -4,7 +4,7 @@ import { SectionView } from "./sections";
 import { westernizeDigits } from "./types";
 import { HomePage } from "./home-page";
 import { HomeFooter, HomeHeader } from "./home-chrome-server";
-import { MotionEnhancements, PageMotion } from "./motion-enhancements";
+import { DeferredMotionEnhancements } from "./deferred-motion-enhancements";
 import { AdminE2ENavigation } from "./admin-e2e-navigation";
 import PublicAnalytics from "./public-analytics";
 import { publicStructuredData } from "@/lib/seo";
@@ -59,8 +59,12 @@ export function SitePageView({
   ) : null;
   if (displayData.page.slug === "home" && displayData.homeChrome.length > 0) {
     return (
-      <PageMotion>
-        <MotionEnhancements />
+      <div
+        className="min-h-[100dvh]"
+        data-page-motion=""
+        style={{ viewTransitionName: "page-content" }}
+      >
+        <DeferredMotionEnhancements />
         {structuredDataScript}
         <PublicAnalytics
           pixelId={displayData.settings?.metaPixelId}
@@ -68,16 +72,20 @@ export function SitePageView({
         />
         {showAdminE2ENavigation ? <AdminE2ENavigation /> : null}
         <HomePage data={displayData} />
-      </PageMotion>
+      </div>
     );
   }
   const firstSection = displayData.sections[0];
   const hasPageHeading =
     firstSection?.type === "hero" || firstSection?.type === "rich_text";
   return (
-    <PageMotion>
+    <div
+      className="min-h-[100dvh]"
+      data-page-motion=""
+      style={{ viewTransitionName: "page-content" }}
+    >
+      <DeferredMotionEnhancements />
       <div className="site-shell min-h-[100dvh] bg-[#07131f] text-[#e8f1f7]">
-        <MotionEnhancements />
         {structuredDataScript}
         <PublicAnalytics
           pixelId={displayData.settings?.metaPixelId}
@@ -107,6 +115,6 @@ export function SitePageView({
         <HomeFooter data={displayData} />
         <SiteWhatsApp data={displayData} />
       </div>
-    </PageMotion>
+    </div>
   );
 }
