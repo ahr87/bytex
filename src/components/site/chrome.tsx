@@ -137,6 +137,15 @@ export function SiteFooter({ data }: { data: SiteData }) {
                 <bdi dir="ltr">{settings.whatsappNumber}</bdi>
               </a>
             ) : null}
+            {settings?.ecommerceLicenseNumber?.trim() ? (
+              <span>
+                {data.locale === "en"
+                  ? "E-commerce licence"
+                  : "رقم إجازة التجارة الإلكترونية"}
+                :{" "}
+                <bdi dir="ltr">{settings.ecommerceLicenseNumber.trim()}</bdi>
+              </span>
+            ) : null}
           </div>
         </div>
         <nav

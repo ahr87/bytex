@@ -7,6 +7,8 @@ const eslintConfig = defineConfig([
   ...nextTs,
   globalIgnores([
     ".next/**",
+    ".next-admin-e2e/**",
+    ".next-phase5-build/**",
     "node_modules/**",
     "drizzle/**",
     ".local/**",

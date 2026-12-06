@@ -8,6 +8,11 @@ import {
   validatePageDraft,
   publicPagePath,
 } from "@/lib/admin/pages";
+import {
+  replaceLegacyLegalContent,
+  replaceLegacyLegalDescription,
+} from "@/lib/legal-content";
+import { normalizeLegacySectionCopy } from "@/lib/content/launch-copy";
 import { isTrustedMutationOrigin, jsonError } from "@/lib/admin/security";
 
 export const dynamic = "force-dynamic";
@@ -43,11 +48,24 @@ export async function GET(
 
   if (!page) return jsonError(404, "not_found", "Page not found.");
 
+  const legalSlug =
+    page.slug === "privacy"
+      ? "privacy"
+      : page.slug === "terms"
+        ? "terms"
+        : null;
   const liveDraft = {
     slug: page.slug,
     title: page.title,
     seoTitle: page.seoTitle,
-    seoDescription: page.seoDescription,
+    seoDescription:
+      legalSlug && page.seoDescription
+        ? replaceLegacyLegalDescription(
+            page.locale,
+            legalSlug,
+            page.seoDescription,
+          )
+        : page.seoDescription,
     ogImageUrl: page.ogImageUrl,
     sections: liveSections.map((section) => ({
       id: section.id,
@@ -55,11 +73,65 @@ export async function GET(
       sortOrder: section.sortOrder,
       visible: section.visible,
       deleted: Boolean(section.deletedAt),
-      content: section.content,
+      content: (() => {
+        const normalized = normalizeLegacySectionCopy(
+          page.locale,
+          page.slug,
+          section.seedKey,
+          section.content,
+        );
+        return legalSlug && section.type === "rich_text"
+          ? replaceLegacyLegalContent(
+              page.locale,
+              legalSlug,
+              section.seedKey,
+              normalized,
+            )
+          : normalized;
+      })(),
     })),
   };
-  const draft = savedDraft
+  const savedPayload = savedDraft
     ? (savedDraft.payload as typeof liveDraft)
+    : null;
+  const draft = savedPayload
+    ? {
+        ...savedPayload,
+        seoDescription:
+          legalSlug && savedPayload.seoDescription
+            ? replaceLegacyLegalDescription(
+                page.locale,
+                legalSlug,
+                savedPayload.seoDescription,
+              )
+            : savedPayload.seoDescription,
+        sections: savedPayload.sections.map((section) => {
+          const liveSection = liveSections.find(
+            (item) => item.id === section.id,
+          );
+          return {
+            ...section,
+            content: (() => {
+              const normalized = normalizeLegacySectionCopy(
+                page.locale,
+                page.slug,
+                liveSection?.seedKey,
+                section.content,
+              );
+              return legalSlug &&
+                section.type === "rich_text" &&
+                liveSection?.seedKey
+                ? replaceLegacyLegalContent(
+                    page.locale,
+                    legalSlug,
+                    liveSection.seedKey,
+                    normalized,
+                  )
+                : normalized;
+            })(),
+          };
+        }),
+      }
     : liveDraft;
 
   return Response.json({
@@ -95,9 +167,7 @@ export async function PUT(
     .limit(1);
   if (!page) return jsonError(404, "not_found", "Page not found.");
 
-  const validation = validatePageDraft(
-    await request.json().catch(() => null),
-  );
+  const validation = validatePageDraft(await request.json().catch(() => null));
   if (!validation.data) {
     return Response.json(
       {
@@ -122,7 +192,11 @@ export async function PUT(
     )
     .limit(1);
   if (duplicate) {
-    return jsonError(409, "slug_exists", "This slug is already used in this language.");
+    return jsonError(
+      409,
+      "slug_exists",
+      "This slug is already used in this language.",
+    );
   }
 
   const draftKey = pageDraftKey(pageId);

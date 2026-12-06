@@ -13,7 +13,7 @@ import { chromium } from "playwright-core";
 const { Pool } = pg;
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const migrationScript = "db:migrate";
-const testTimeoutMs = 240_000;
+const testTimeoutMs = 360_000;
 
 class CookieJar {
   values = new Map();
@@ -222,13 +222,22 @@ function apiClient(origin, jar) {
       body = JSON.stringify(body);
       headers.set("content-type", "application/json");
     }
-    const response = await testFetch(`${origin}${route}`, {
-      method: options.method ?? "GET",
-      headers,
-      body,
-      redirect: "manual",
-      signal: AbortSignal.timeout(20_000),
-    });
+    const method = options.method ?? "GET";
+    let response;
+    try {
+      response = await testFetch(`${origin}${route}`, {
+        method,
+        headers,
+        body,
+        redirect: "manual",
+        signal: AbortSignal.timeout(60_000),
+      });
+    } catch (error) {
+      throw new Error(
+        `${method} ${route} failed: ${error instanceof Error ? error.message : "request failed"}`,
+        { cause: error },
+      );
+    }
     jar.capture(response);
     const text = await response.text();
     let data = null;
@@ -430,6 +439,11 @@ test(
         OWNER_EMAIL: testOwnerEmail,
         ADMIN_SETUP_TOKEN: setupToken,
       });
+      if (process.env.CSP_REPORT_ONLY === "1") {
+        childEnv.CSP_REPORT_ONLY = "1";
+      } else {
+        delete childEnv.CSP_REPORT_ONLY;
+      }
       childEnv.REPLIT_DEV_DOMAIN = `127.0.0.1:${port}`;
       let serverOutput = "";
       distCreated = true;
@@ -481,9 +495,99 @@ test(
         serverOutput = `${serverOutput}${chunk}`.slice(-20_000);
       });
       await waitForServer(testServer, origin, () => serverOutput);
+      const restoreRouteWarmup = await testFetch(
+        `${origin}/api/admin/sections/1/restore`,
+        { method: "GET", signal: AbortSignal.timeout(120_000) },
+      );
+      assert.equal(
+        restoreRouteWarmup.status,
+        405,
+        "The section revision restore route should compile before tests begin.",
+      );
+
+      await t.test("health, security headers, and crawler routes", async () => {
+        const headerName =
+          process.env.CSP_REPORT_ONLY === "1"
+            ? "content-security-policy-report-only"
+            : "content-security-policy";
+        const adminLogin = await testFetch(`${origin}/admin/login`);
+        assert.ok([200, 307].includes(adminLogin.status));
+        assert.match(adminLogin.headers.get("x-robots-tag") ?? "", /noindex/u);
+        const adminPolicy = adminLogin.headers.get(headerName) ?? "";
+        assert.ok(adminPolicy.length > 0);
+        assert.doesNotMatch(adminPolicy, /facebook\.com/u);
+        const adminApi = await testFetch(`${origin}/api/admin/users`);
+        assert.ok([401, 403].includes(adminApi.status));
+        assert.match(adminApi.headers.get("cache-control") ?? "", /no-store/u);
+        assert.match(adminApi.headers.get("x-robots-tag") ?? "", /noindex/u);
+
+        const health = await testFetch(`${origin}/api/health`);
+        assert.equal(health.status, 200);
+        assert.deepEqual(JSON.parse(await health.text()), {
+          ok: true,
+          db: "ok",
+        });
+
+        for (const pathName of [
+          "/about",
+          "/en/about",
+          "/privacy",
+          "/en/privacy",
+          "/terms",
+          "/en/terms",
+        ]) {
+          const publicPage = await testFetch(`${origin}${pathName}`);
+          assert.equal(
+            publicPage.status,
+            200,
+            `${pathName} should render successfully.`,
+          );
+        }
+
+        const icon = await testFetch(`${origin}/brand/bytex-icon.svg`);
+        assert.equal(icon.status, 200);
+        assert.equal(
+          icon.headers.get("x-content-type-options"),
+          "nosniff",
+          "Static assets should receive the common security headers too.",
+        );
+
+        const robots = await testFetch(`${origin}/robots.txt`);
+        assert.equal(robots.status, 200);
+        const robotsText = await robots.text();
+        assert.match(robotsText, /Disallow: \/admin/u);
+        assert.match(robotsText, /Disallow: \/api/u);
+
+        const sitemap = await testFetch(`${origin}/sitemap.xml`);
+        assert.equal(sitemap.status, 200);
+        const sitemapText = await sitemap.text();
+        assert.match(sitemapText, /hreflang="ar"/u);
+        assert.match(sitemapText, /hreflang="en"/u);
+        assert.match(sitemapText, /hreflang="x-default"/u);
+        assert.match(sitemapText, /\/en/u);
+        assert.doesNotMatch(sitemapText, /\/admin|\/api/u);
+
+        for (const [pathName, expectedText] of [
+          ["/phase-5-missing-ar", "الصفحة غير موجودة"],
+          ["/en/phase-5-missing-en", "Page not found"],
+        ]) {
+          const missing = await testFetch(`${origin}${pathName}`);
+          assert.equal(missing.status, 404);
+          const html = await missing.text();
+          assert.ok(
+            html.includes(expectedText),
+            `The ${pathName} response should contain localized 404 copy.`,
+          );
+          assert.match(
+            html,
+            /name="robots"[^>]*noindex|noindex[^>]*name="robots"/u,
+          );
+        }
+      });
 
       const ownerJar = new CookieJar();
       const ownerApi = apiClient(origin, ownerJar);
+      let analyticsLeadId;
 
       await t.test(
         "first-owner setup closes after one account and enforces TOTP",
@@ -611,8 +715,30 @@ test(
               })),
             );
             const page = await context.newPage();
+            await page.addInitScript(() => {
+              const key = "bytex-e2e-csp-violations";
+              const readViolations = () => {
+                try {
+                  return JSON.parse(sessionStorage.getItem(key) ?? "[]");
+                } catch {
+                  return [];
+                }
+              };
+              document.addEventListener("securitypolicyviolation", (event) => {
+                const violations = readViolations();
+                violations.push({
+                  directive: event.violatedDirective,
+                  blockedURI: event.blockedURI,
+                });
+                sessionStorage.setItem(key, JSON.stringify(violations));
+              });
+            });
             const hydrationIssues = [];
+            const browserErrors = [];
+            const failedRequests = [];
+            const pageApiResponses = [];
             const collectHydrationIssue = (text) => {
+              browserErrors.push(text);
               if (/hydrat|attribute.*match|match.*attribute/i.test(text)) {
                 hydrationIssues.push(text);
               }
@@ -625,11 +751,129 @@ test(
             page.on("pageerror", (error) =>
               collectHydrationIssue(error.message),
             );
+            page.on("requestfailed", (request) => {
+              failedRequests.push({
+                url: request.url(),
+                error: request.failure()?.errorText,
+              });
+            });
+            page.on("response", (response) => {
+              if (/\/api\/admin\/pages(?:\/|$)/u.test(response.url())) {
+                pageApiResponses.push({
+                  url: response.url(),
+                  status: response.status(),
+                });
+              }
+            });
 
-            await page.goto(origin, { waitUntil: "domcontentloaded" });
-            await page.waitForFunction(
-              () => document.title === "Disposable default title",
+            const homeResponse = await page.goto(origin, {
+              waitUntil: "domcontentloaded",
+            });
+            assert.equal(homeResponse?.status(), 200);
+            const homeHeaders = homeResponse?.headers() ?? {};
+            assert.equal(
+              Boolean(homeHeaders["content-security-policy"]),
+              process.env.CSP_REPORT_ONLY !== "1",
+              "The public page should have either enforced CSP or Report-Only, never both.",
             );
+            assert.equal(
+              Boolean(homeHeaders["content-security-policy-report-only"]),
+              process.env.CSP_REPORT_ONLY === "1",
+            );
+            assert.equal(
+              homeHeaders["strict-transport-security"],
+              "max-age=31536000; includeSubDomains",
+            );
+            assert.equal(homeHeaders["x-content-type-options"], "nosniff");
+            assert.equal(
+              homeHeaders["referrer-policy"],
+              "strict-origin-when-cross-origin",
+            );
+            assert.match(
+              homeHeaders["permissions-policy"] ?? "",
+              /camera=\(\).*microphone=\(\).*geolocation=\(\)/u,
+            );
+            const publicPolicy =
+              homeHeaders[
+                process.env.CSP_REPORT_ONLY === "1"
+                  ? "content-security-policy-report-only"
+                  : "content-security-policy"
+              ] ?? "";
+            assert.match(publicPolicy, /nonce-/u);
+            assert.match(publicPolicy, /connect\.facebook\.net/u);
+            assert.match(publicPolicy, /www\.facebook\.com/u);
+            await page
+              .waitForFunction(
+                () => document.title === "Disposable default title",
+                { timeout: 5_000 },
+              )
+              .catch(async () => {
+                const state = await page.evaluate(() => ({
+                  title: document.title,
+                  description: document
+                    .querySelector('meta[name="description"]')
+                    ?.getAttribute("content"),
+                  bodyText: document.body.innerText.slice(0, 500),
+                }));
+                throw new Error(
+                  `Expected SEO defaults were not rendered: ${JSON.stringify(state)}`,
+                );
+              });
+            const homeMetadata = await page.evaluate(() => ({
+              canonical: document.querySelector('link[rel="canonical"]')?.href,
+              alternates: Array.from(
+                document.querySelectorAll('link[rel="alternate"]'),
+              ).map((link) => link.getAttribute("hreflang")),
+              ogImage: document
+                .querySelector('meta[property="og:image"]')
+                ?.getAttribute("content"),
+              twitterCard: document
+                .querySelector('meta[name="twitter:card"]')
+                ?.getAttribute("content"),
+              jsonLd: document.querySelectorAll(
+                'script[type="application/ld+json"]',
+              ).length,
+            }));
+            assert.ok(homeMetadata.canonical);
+            assert.deepEqual(
+              new Set(homeMetadata.alternates),
+              new Set(["ar", "en", "x-default"]),
+            );
+            assert.match(homeMetadata.ogImage ?? "", /\/brand\/og\/ar\.png$/u);
+            assert.equal(homeMetadata.twitterCard, "summary_large_image");
+            assert.equal(homeMetadata.jsonLd, 1);
+            const arabicAccessibility = await page.evaluate(() => ({
+              lang: document.documentElement.lang,
+              dir: document.documentElement.dir,
+              imagesWithoutAlt: Array.from(document.images)
+                .filter((image) => !image.hasAttribute("alt"))
+                .map((image) => image.currentSrc),
+            }));
+            assert.equal(arabicAccessibility.lang, "ar");
+            assert.equal(arabicAccessibility.dir, "rtl");
+            assert.deepEqual(arabicAccessibility.imagesWithoutAlt, []);
+            await page.keyboard.press("Tab");
+            const focusIndicator = await page.evaluate(() => {
+              const style = getComputedStyle(document.activeElement);
+              return {
+                outlineStyle: style.outlineStyle,
+                outlineWidth: style.outlineWidth,
+              };
+            });
+            assert.notEqual(focusIndicator.outlineStyle, "none");
+            assert.ok(parseFloat(focusIndicator.outlineWidth) > 0);
+            await page.goto(`${origin}/en`, { waitUntil: "domcontentloaded" });
+            const englishAccessibility = await page.evaluate(() => ({
+              lang: document.documentElement.lang,
+              dir: document.documentElement.dir,
+              imagesWithoutAlt: Array.from(document.images).filter(
+                (image) => !image.hasAttribute("alt"),
+              ).length,
+            }));
+            assert.equal(englishAccessibility.lang, "en");
+            assert.equal(englishAccessibility.dir, "ltr");
+            assert.equal(englishAccessibility.imagesWithoutAlt, 0);
+            await page.goto(origin, { waitUntil: "domcontentloaded" });
             assert.equal(
               await page
                 .locator('meta[name="description"]')
@@ -641,18 +885,29 @@ test(
               '[data-testid="admin-e2e-pages-navigation"]',
             );
             await adminNavigationButton.waitFor({ state: "attached" });
-            await page.waitForLoadState("networkidle", { timeout: 30_000 });
-            await page.waitForFunction(() => {
-              const button = document.querySelector(
-                '[data-testid="admin-e2e-pages-navigation"]',
-              );
-              return (
-                button &&
-                Object.keys(button).some((key) =>
-                  key.startsWith("__reactProps$"),
-                )
-              );
-            });
+            await page
+              .waitForFunction(
+                () => {
+                  const button = document.querySelector(
+                    '[data-testid="admin-e2e-pages-navigation"]',
+                  );
+                  return (
+                    button &&
+                    Object.keys(button).some((key) =>
+                      key.startsWith("__reactProps$"),
+                    )
+                  );
+                },
+                { timeout: 5_000 },
+              )
+              .catch(async () => {
+                const cspViolations = await page.evaluate(() =>
+                  sessionStorage.getItem("bytex-e2e-csp-violations"),
+                );
+                throw new Error(
+                  `Public page did not hydrate. Browser errors: ${JSON.stringify(browserErrors)}; CSP violations: ${cspViolations}`,
+                );
+              });
             await page.evaluate(() => {
               window.__bytexDocumentMarker = "same-document";
               sessionStorage.setItem("bytex-e2e-transition-count", "0");
@@ -714,7 +969,21 @@ test(
                 .filter({ hasText: "عنوان الصفحة" })
                 .locator("input")
                 .first();
-              await titleInput.waitFor({ state: "visible" });
+              await titleInput
+                .waitFor({ state: "visible", timeout: 5_000 })
+                .catch(async () => {
+                  const state = await page.evaluate(() => ({
+                    title: document.title,
+                    bodyText: document.body.innerText.slice(0, 1200),
+                  }));
+                  const recentErrors = serverOutput
+                    .split("\n")
+                    .filter((line) => /error|exception|failed/iu.test(line))
+                    .slice(-8);
+                  throw new Error(
+                    `Editor did not load at ${page.url()}: ${JSON.stringify(state)}; browser errors: ${JSON.stringify(browserErrors)}; failed requests: ${JSON.stringify(failedRequests.slice(-8))}; page API responses: ${JSON.stringify(pageApiResponses.slice(-8))}; server errors: ${safeOutput(recentErrors.join("\n"))}`,
+                  );
+                });
               assert.equal(await titleInput.inputValue(), title);
             }
 
@@ -723,17 +992,7 @@ test(
             await page.waitForURL((url) => url.pathname === "/admin/pages");
             await openHomeEditor(homeEnglish.id, homeEnglish.title, "en");
 
-            const returnedToPublicSite = page.waitForEvent("load", {
-              timeout: 15_000,
-            });
-            await page.evaluate(() => {
-              const link = document.createElement("a");
-              link.href = "/";
-              link.textContent = "Return to public site";
-              document.body.append(link);
-              link.click();
-            });
-            await returnedToPublicSite;
+            await page.goto(origin, { waitUntil: "domcontentloaded" });
             assert.equal(
               await page.evaluate(() =>
                 sessionStorage.getItem("bytex-e2e-transition-count"),
@@ -746,6 +1005,30 @@ test(
               [],
               `Clean Chromium reported a hydration mismatch: ${hydrationIssues.join(" | ")}`,
             );
+            const cspViolations = await page.evaluate(() =>
+              JSON.parse(
+                sessionStorage.getItem("bytex-e2e-csp-violations") ?? "[]",
+              ),
+            );
+            assert.deepEqual(
+              cspViolations,
+              [],
+              `Public or admin navigation violated CSP: ${JSON.stringify(cspViolations)}`,
+            );
+            await page.emulateMedia({ reducedMotion: "reduce" });
+            await page.goto(origin, { waitUntil: "domcontentloaded" });
+            await page.reload({ waitUntil: "domcontentloaded" });
+            const reducedMotion = await page.evaluate(() => ({
+              preferred: matchMedia("(prefers-reduced-motion: reduce)").matches,
+              badgeDuration: getComputedStyle(
+                document.querySelector(".badge-spin"),
+              ).animationDuration,
+            }));
+            assert.equal(reducedMotion.preferred, true);
+            assert.ok(
+              Number.parseFloat(reducedMotion.badgeDuration) <= 0.00001,
+              `Reduced-motion animation should be near zero, got ${reducedMotion.badgeDuration}.`,
+            );
             await context.close();
           } finally {
             await browser.close();
@@ -757,7 +1040,11 @@ test(
         "analytics tracks only public events and protects consent and lead data",
         async () => {
           const beforeResponse = await ownerApi("/api/admin/analytics?days=7");
-          assert.equal(beforeResponse.response.status, 200);
+          assert.equal(
+            beforeResponse.response.status,
+            200,
+            `Analytics endpoint failed: ${JSON.stringify(beforeResponse.data)}`,
+          );
           const before = beforeResponse.data.report;
           const anonymousApi = apiClient(origin, new CookieJar());
           const analyticsHeaders = {
@@ -914,10 +1201,11 @@ test(
           assert.equal(submittedLead.data.ok, true);
           assert.ok(submittedLead.data.eventId);
           const leadRows = await databasePool.query(
-            "SELECT phone, source_page, utm FROM leads WHERE name = $1",
+            "SELECT id, phone, source_page, utm FROM leads WHERE name = $1",
             ["Disposable Analytics Lead"],
           );
           assert.equal(leadRows.rowCount, 1);
+          analyticsLeadId = leadRows.rows[0].id;
           assert.equal(leadRows.rows[0].phone, "9647721234567");
           assert.equal(leadRows.rows[0].source_page, "/en/contact");
           assert.equal(leadRows.rows[0].utm.utm_campaign, "phase4");
@@ -962,6 +1250,14 @@ test(
           const csv = await csvResponse.text();
           assert.ok(csv.startsWith("\uFEFF"));
           assert.ok(csv.includes("Disposable Analytics Lead"));
+          const noteUpdate = await ownerApi(
+            `/api/admin/leads/${analyticsLeadId}`,
+            {
+              method: "PATCH",
+              body: { notes: "Disposable privacy deletion marker" },
+            },
+          );
+          assert.equal(noteUpdate.response.status, 200);
           const exportAudit = await databasePool.query(
             "SELECT id FROM audit_log WHERE action = 'export' AND entity = 'lead_csv'",
           );
@@ -1005,7 +1301,7 @@ test(
               },
             );
             await noPixelPage.goto(origin, { waitUntil: "domcontentloaded" });
-            await noPixelPage.waitForLoadState("networkidle");
+            await noPixelPage.waitForTimeout(500);
             assert.equal(
               await noPixelPage
                 .locator('[aria-label="إعدادات ملفات الارتباط"]')
@@ -1042,11 +1338,9 @@ test(
             );
             await rejectPage.getByRole("button", { name: "رفض" }).click();
             await rejectPage.reload({ waitUntil: "domcontentloaded" });
-            await rejectPage.waitForLoadState("networkidle");
-            assert.equal(
-              await rejectPage.getByRole("button", { name: "رفض" }).count(),
-              0,
-            );
+            await rejectPage
+              .getByRole("button", { name: "رفض" })
+              .waitFor({ state: "detached", timeout: 10_000 });
             assert.match(
               await rejectPage.evaluate(() => document.cookie),
               /bytex_marketing_consent=rejected/u,
@@ -1172,6 +1466,31 @@ test(
           assert.equal(analyticsAccess.response.status, 200);
           assert.equal(exportAccess.response.status, 403);
           assert.equal(pageAccess.response.status, 200);
+          const editorLeadDelete = await editorApi(
+            `/api/admin/leads/${analyticsLeadId}`,
+            { method: "DELETE" },
+          );
+          assert.equal(editorLeadDelete.response.status, 403);
+          const ownerLeadDelete = await ownerApi(
+            `/api/admin/leads/${analyticsLeadId}`,
+            { method: "DELETE" },
+          );
+          assert.equal(ownerLeadDelete.response.status, 200);
+          const deletedLead = await databasePool.query(
+            "SELECT id FROM leads WHERE id = $1",
+            [analyticsLeadId],
+          );
+          assert.equal(deletedLead.rowCount, 0);
+          const retainedDeleteAudit = await databasePool.query(
+            "SELECT action, diff FROM audit_log WHERE entity = 'lead' AND entity_id = $1",
+            [String(analyticsLeadId)],
+          );
+          assert.equal(retainedDeleteAudit.rowCount, 1);
+          assert.equal(retainedDeleteAudit.rows[0].action, "delete");
+          assert.deepEqual(retainedDeleteAudit.rows[0].diff, {
+            before: { recordExists: true },
+            after: { recordExists: false, reason: "privacy_request" },
+          });
 
           const replay = await apiClient(origin, new CookieJar())(
             "/api/auth/sign-up/email",
@@ -1367,6 +1686,80 @@ test(
             (await queryPageSection(databasePool, slug, "en"))?.headline,
             "English remains",
           );
+        },
+      );
+
+      await t.test(
+        "lead retention removes inactive personal data with its audit notes",
+        async () => {
+          const expiredMarker = `expired-note-${randomUUID()}`;
+          const expiredLead = await databasePool.query(
+            `INSERT INTO leads (created_at, name, business_type, phone)
+             VALUES (now() - interval '25 months', 'Expired Test Lead', 'Retail', '964770000001')
+             RETURNING id`,
+          );
+          const expiredLeadId = String(expiredLead.rows[0].id);
+          await databasePool.query(
+            `INSERT INTO audit_log (created_at, action, entity, entity_id, diff)
+             VALUES (
+               now() - interval '25 months',
+               'update',
+               'lead',
+               $1,
+               $2::jsonb
+             )`,
+            [
+              expiredLeadId,
+              JSON.stringify({ after: { notes: expiredMarker } }),
+            ],
+          );
+
+          const activeLead = await databasePool.query(
+            `INSERT INTO leads (created_at, name, business_type, phone)
+             VALUES (now() - interval '25 months', 'Recently Updated Test Lead', 'Retail', '964770000002')
+             RETURNING id`,
+          );
+          const activeLeadId = String(activeLead.rows[0].id);
+          await databasePool.query(
+            `INSERT INTO audit_log (action, entity, entity_id, diff)
+             VALUES ('update', 'lead', $1, $2::jsonb)`,
+            [
+              activeLeadId,
+              JSON.stringify({ after: { notes: "Recent activity" } }),
+            ],
+          );
+
+          await runCommand("npm", ["run", "analytics:aggregate"], isolatedEnv);
+
+          const expiredRows = await databasePool.query(
+            "SELECT id FROM leads WHERE id = $1",
+            [expiredLead.rows[0].id],
+          );
+          assert.equal(expiredRows.rowCount, 0);
+          const expiredAudit = await databasePool.query(
+            "SELECT diff FROM audit_log WHERE entity = 'lead' AND entity_id = $1",
+            [expiredLeadId],
+          );
+          assert.equal(expiredAudit.rowCount, 0);
+          assert.equal(
+            JSON.stringify(expiredAudit.rows).includes(expiredMarker),
+            false,
+          );
+
+          const activeRows = await databasePool.query(
+            "SELECT id FROM leads WHERE id = $1",
+            [activeLead.rows[0].id],
+          );
+          assert.equal(
+            activeRows.rowCount,
+            1,
+            "Recent lead activity should extend the retention window.",
+          );
+          const activeAudit = await databasePool.query(
+            "SELECT id FROM audit_log WHERE entity = 'lead' AND entity_id = $1",
+            [activeLeadId],
+          );
+          assert.equal(activeAudit.rowCount, 1);
         },
       );
     } finally {

@@ -33,6 +33,7 @@ export default function LeadManager({ isOwner }: { isOwner: boolean }) {
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<number | null>(null);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
@@ -105,6 +106,35 @@ export default function LeadManager({ isOwner }: { isOwner: boolean }) {
       setError("تعذّر حفظ الطلب.");
     } finally {
       setSavingId(null);
+    }
+  }
+
+  async function deleteLead(lead: Lead) {
+    if (
+      !window.confirm(
+        `حذف طلب ${lead.name} نهائيًا؟ لا يمكن استعادته بعد الحذف.`,
+      )
+    ) {
+      return;
+    }
+    setDeletingId(lead.id);
+    setError("");
+    setMessage("");
+    try {
+      const response = await fetch(`/api/admin/leads/${lead.id}`, {
+        method: "DELETE",
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        setError(data.message || "تعذّر حذف الطلب.");
+        return;
+      }
+      setLeads((current) => current.filter((item) => item.id !== lead.id));
+      setMessage(`تم حذف الطلب #${lead.id}.`);
+    } catch {
+      setError("تعذّر حذف الطلب.");
+    } finally {
+      setDeletingId(null);
     }
   }
 
@@ -286,12 +316,24 @@ export default function LeadManager({ isOwner }: { isOwner: boolean }) {
                 <div className="admin-row-actions">
                   <button
                     className="admin-button"
-                    disabled={savingId === lead.id}
+                    disabled={savingId === lead.id || deletingId === lead.id}
                     onClick={() => saveLead(lead)}
                     type="button"
                   >
                     {savingId === lead.id ? "جارٍ الحفظ…" : "حفظ التحديث"}
                   </button>
+                  {isOwner ? (
+                    <button
+                      className="admin-button admin-button-danger"
+                      disabled={
+                        savingId === lead.id || deletingId === lead.id
+                      }
+                      onClick={() => deleteLead(lead)}
+                      type="button"
+                    >
+                      {deletingId === lead.id ? "جارٍ الحذف…" : "حذف بيانات الطلب"}
+                    </button>
+                  ) : null}
                 </div>
               </article>
             );

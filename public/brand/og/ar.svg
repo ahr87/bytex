@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1b29"/>
+      <stop offset="1" stop-color="#07131f"/>
+    </linearGradient>
+    <linearGradient id="glow" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#19b3a6" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#19b3a6" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <circle cx="1030" cy="90" r="300" fill="url(#glow)"/>
+  <path d="M0 520 330 300 520 630H0Z" fill="#11283a" opacity=".62"/>
+  <circle cx="1010" cy="315" r="144" fill="#10233a" stroke="#19b3a6" stroke-opacity=".4" stroke-width="2"/>
+  <g transform="translate(876 181)">
+    <path d="M48 22 150 124" fill="none" stroke="#fff" stroke-linecap="round" stroke-width="26"/>
+    <path d="m48 124 92-92" fill="none" stroke="#19b3a6" stroke-linecap="round" stroke-width="26"/>
+    <path d="M108 24h48v48" fill="none" stroke="#19b3a6" stroke-linecap="round" stroke-linejoin="round" stroke-width="20"/>
+    <rect x="28" y="148" width="20" height="20" rx="5" fill="#e4483a"/>
+    <rect x="55" y="148" width="20" height="20" rx="5" fill="#e4483a" opacity=".65"/>
+  </g>
+  <text x="1060" y="505" text-anchor="middle" fill="#d8f5f0" font-family="DejaVu Sans, sans-serif" font-size="24" font-weight="700" letter-spacing="3">BYTEX</text>
+  <text x="350" y="232" text-anchor="end" direction="rtl" unicode-bidi="plaintext" fill="#ffffff" font-family="DejaVu Sans, sans-serif" font-size="46" font-weight="700">متجرك الإلكتروني</text>
+  <text x="350" y="292" text-anchor="end" direction="rtl" unicode-bidi="plaintext" fill="#d6e2e9" font-family="DejaVu Sans, sans-serif" font-size="27">تصميم وإدارة متاجر في العراق</text>
+  <rect x="180" y="346" width="400" height="3" rx="2" fill="#19b3a6" opacity=".85"/>
+  <text x="350" y="396" text-anchor="end" direction="rtl" unicode-bidi="plaintext" fill="#93aab9" font-family="DejaVu Sans, sans-serif" font-size="19">تجربة رقمية تحمل علامتك</text>
+</svg>

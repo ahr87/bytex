@@ -1,26 +1,34 @@
 import { headers } from "next/headers";
-import { SitePage } from "@/components/site/site-page";
-import { getPage } from "@/lib/content/get-page";
 import type { SiteLocale } from "@/lib/site-locale";
-
-export const dynamic = "force-dynamic";
 
 export default async function NotFound() {
   const locale: SiteLocale =
     (await headers()).get("x-bytex-locale") === "en" ? "en" : "ar";
-  const data = await getPage("not-found", locale).catch(() => null);
-  if (!data) {
-    return (
-      <main
-        className="min-h-screen bg-ink px-page py-section text-paper"
-        dir={locale === "en" ? "ltr" : "rtl"}
-      >
-        <h1 className="mx-auto max-w-site text-3xl font-bold">
-          {locale === "en" ? "404 — Page not found" : "404"}
+  const english = locale === "en";
+  return (
+    <main
+      className="grid min-h-screen place-items-center bg-ink px-page py-section text-paper"
+      dir={english ? "ltr" : "rtl"}
+    >
+      <div className="mx-auto max-w-site text-center">
+        <p className="font-brand text-sm font-bold tracking-[0.2em] text-teal">
+          BYTEX
+        </p>
+        <h1 className="mt-5 text-3xl font-bold sm:text-5xl">
+          {english ? "Page not found" : "الصفحة غير موجودة"}
         </h1>
-      </main>
-    );
-  }
-
-  return <SitePage data={data} />;
+        <p className="mt-4 text-paper/70">
+          {english
+            ? "The page may have moved or the address may be incorrect."
+            : "ربما نُقلت الصفحة أو أن العنوان غير صحيح."}
+        </p>
+        <a
+          href={english ? "/en" : "/"}
+          className="mt-8 inline-flex min-h-12 items-center justify-center rounded-full bg-teal px-6 font-bold text-ink"
+        >
+          {english ? "Return home" : "العودة إلى الرئيسية"}
+        </a>
+      </div>
+    </main>
+  );
 }

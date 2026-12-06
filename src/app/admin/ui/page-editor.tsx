@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { sectionContentSchemas } from "@/lib/content/section-schemas";
 import { sectionTypes, type SectionType } from "@/lib/content/types";
-import { SitePage } from "@/components/site/site-page";
+import { SitePageView } from "@/components/site/site-page-view";
 import type { SiteData } from "@/components/site/types";
 import {
   createDefaultSectionContent,
@@ -504,6 +504,12 @@ export default function PageEditor({
             {page.published ? "منشورة" : "غير منشورة"}
             {page.deletedAt ? " · مخفية" : ""}
           </p>
+          {draft.slug === "privacy" || draft.slug === "terms" ? (
+            <p className="admin-notice mt-3" role="note">
+              يتطلب مراجعة قانونية قبل النشر · Requires legal review before
+              publication
+            </p>
+          ) : null}
         </div>
         <div className="admin-row-actions">
           <Link
@@ -840,7 +846,12 @@ export default function PageEditor({
               className="admin-preview-frame"
               dir={page.locale === "ar" ? "rtl" : "ltr"}
             >
-              {previewData ? <SitePage data={previewData} /> : null}
+              {previewData ? (
+                <SitePageView
+                  data={previewData}
+                  includeStructuredData={false}
+                />
+              ) : null}
             </div>
           </section>
         </aside>

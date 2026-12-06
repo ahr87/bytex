@@ -91,6 +91,7 @@ export function MotionEnhancements() {
     let cancelled = false;
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
     const coarse = window.matchMedia("(hover: none), (pointer: coarse)");
+    const narrow = window.matchMedia("(max-width: 768px)");
     const onAnchorClick = (event: MouseEvent) => {
       if (media.matches || !("startViewTransition" in document)) return;
       const target = event.target;
@@ -153,7 +154,7 @@ export function MotionEnhancements() {
       document.removeEventListener("click", onAnchorClick, true);
     const removePageLinkListener = () =>
       document.removeEventListener("click", onPageLinkClick, true);
-    if (media.matches || coarse.matches) {
+    if (media.matches || coarse.matches || narrow.matches) {
       return () => {
         cancelled = true;
         removeAnchorListener();

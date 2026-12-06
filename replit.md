@@ -9,7 +9,7 @@ The web preview runs on port `5000` with `npm run dev`.
 3. Insert the Arabic and English site content with `npm run db:seed`.
 4. Start the preview with `npm run dev`.
 
-R2 variables are listed in `.env.example`; image uploads are not part of Phase 1 and the app can run without them.
+R2 uploads are optional. When R2 is not configured, admins can select existing repository images, but new uploads are disabled.
 
 ## Project conventions
 

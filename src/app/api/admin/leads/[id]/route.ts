@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { auditLog, leads } from "@/db/schema";
@@ -45,7 +45,10 @@ export async function PATCH(
     notes: parsed.data.notes ?? lead.notes,
   };
   await db.transaction(async (tx) => {
-    await tx.update(leads).set(after).where(eq(leads.id, id));
+    await tx
+      .update(leads)
+      .set(after)
+      .where(eq(leads.id, id));
     await tx.insert(auditLog).values({
       adminId: access.identity.userId,
       action: "update",
@@ -59,4 +62,50 @@ export async function PATCH(
   });
 
   return Response.json({ ok: true, lead: { id, ...after } });
+}
+
+export async function DELETE(
+  request: Request,
+  context: RouteContext<"/api/admin/leads/[id]">,
+) {
+  const access = await requireAdminApi(request, { ownerOnly: true });
+  if (access.response) return access.response;
+  if (!isTrustedMutationOrigin(request)) {
+    return jsonError(403, "invalid_origin", "Request origin is not allowed.");
+  }
+
+  const id = Number((await context.params).id);
+  if (!Number.isSafeInteger(id) || id < 1) {
+    return jsonError(400, "invalid_id", "Invalid lead.");
+  }
+  const [lead] = await db
+    .select({ id: leads.id })
+    .from(leads)
+    .where(eq(leads.id, id))
+    .limit(1);
+  if (!lead) return jsonError(404, "not_found", "Lead not found.");
+
+  await db.transaction(async (tx) => {
+    await tx
+      .delete(auditLog)
+      .where(
+        and(
+          eq(auditLog.entity, "lead"),
+          eq(auditLog.entityId, String(id)),
+        ),
+      );
+    await tx.delete(leads).where(eq(leads.id, id));
+    await tx.insert(auditLog).values({
+      adminId: access.identity.userId,
+      action: "delete",
+      entity: "lead",
+      entityId: String(id),
+      diff: {
+        before: { recordExists: true },
+        after: { recordExists: false, reason: "privacy_request" },
+      },
+    });
+  });
+
+  return Response.json({ ok: true });
 }

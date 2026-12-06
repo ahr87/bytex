@@ -13,6 +13,15 @@ import {
 } from "@/db/schema";
 import { parseSectionContent } from "@/lib/content/section-schemas";
 import type { SectionType } from "@/lib/content/types";
+import {
+  replaceLegacyLegalContent,
+  replaceLegacyLegalDescription,
+} from "@/lib/legal-content";
+import {
+  normalizeLegacyFaqAnswer,
+  normalizeLegacyPlanFeatures,
+  normalizeLegacySectionCopy,
+} from "@/lib/content/launch-copy";
 import type { SiteLocale } from "@/lib/site-locale";
 
 const testimonialType = "testimonials" satisfies SectionType;
@@ -22,7 +31,11 @@ async function queryPage(slug: string, locale: SiteLocale) {
     .select()
     .from(pages)
     .where(
-      and(eq(pages.slug, slug), eq(pages.locale, locale), isNull(pages.deletedAt)),
+      and(
+        eq(pages.slug, slug),
+        eq(pages.locale, locale),
+        isNull(pages.deletedAt),
+      ),
     )
     .limit(1);
 
@@ -84,13 +97,21 @@ async function queryPage(slug: string, locale: SiteLocale) {
   const visibleSections = pageSections.filter((section) => section.visible);
   const homeChrome = homeSections
     .filter((section) => section.visible)
-    .map((section) => ({
-      ...section,
-      content: parseSectionContent(section.type, section.content) as Record<
-        string,
-        unknown
-      >,
-    }));
+    .map((section) => {
+      const parsed = parseSectionContent(
+        section.type,
+        section.content,
+      ) as Record<string, unknown>;
+      return {
+        ...section,
+        content: normalizeLegacySectionCopy(
+          locale,
+          page.slug === "home" ? page.slug : "home",
+          section.seedKey,
+          parsed,
+        ),
+      };
+    });
   const visibleTypes = new Set(visibleSections.map((section) => section.type));
   const [
     visiblePlans,
@@ -151,16 +172,53 @@ async function queryPage(slug: string, locale: SiteLocale) {
       (section) =>
         section.type !== testimonialType || visibleTestimonials.length > 0,
     )
-    .map((section) => ({
-      ...section,
-      content: parseSectionContent(section.type, section.content) as Record<
-        string,
-        unknown
-      >,
-    }));
+    .map((section) => {
+      const parsed = parseSectionContent(
+        section.type,
+        section.content,
+      ) as Record<string, unknown>;
+      const legalContent =
+        section.type === "rich_text" &&
+        (page.slug === "privacy" || page.slug === "terms")
+          ? replaceLegacyLegalContent(
+              locale,
+              page.slug,
+              section.seedKey,
+              parsed,
+            )
+          : parsed;
+      const content = normalizeLegacySectionCopy(
+        locale,
+        page.slug,
+        section.seedKey,
+        legalContent,
+      );
+      return { ...section, content };
+    });
+  const lastUpdatedAt = pageSections.reduce<Date | null>((latest, section) => {
+    return latest && latest > section.updatedAt ? latest : section.updatedAt;
+  }, null);
+  const legalSlug =
+    page.slug === "privacy"
+      ? "privacy"
+      : page.slug === "terms"
+        ? "terms"
+        : null;
+  const normalizedPage =
+    legalSlug && page.seoDescription
+      ? {
+          ...page,
+          seoDescription: replaceLegacyLegalDescription(
+            locale,
+            legalSlug,
+            page.seoDescription,
+          ),
+        }
+      : page;
 
   return {
-    page,
+    page: normalizedPage,
+    lastUpdatedAt,
     locale,
     settings: settings[0]
       ? {
@@ -178,6 +236,10 @@ async function queryPage(slug: string, locale: SiteLocale) {
             locale === "en" && settings[0].defaultSeoDescriptionEn
               ? settings[0].defaultSeoDescriptionEn
               : settings[0].defaultSeoDescription,
+          ogImageUrl:
+            locale === "en" && settings[0].ogImageUrlEn
+              ? settings[0].ogImageUrlEn
+              : settings[0].ogImageUrl,
           primaryCtaText:
             locale === "en" && settings[0].primaryCtaTextEn
               ? settings[0].primaryCtaTextEn
@@ -191,24 +253,29 @@ async function queryPage(slug: string, locale: SiteLocale) {
       ...plan,
       name: locale === "en" && plan.nameEn ? plan.nameEn : plan.name,
       badge: locale === "en" && plan.badgeEn ? plan.badgeEn : plan.badge,
-      features:
+      features: normalizeLegacyPlanFeatures(
+        locale,
         locale === "en" && plan.featuresEn.length
           ? plan.featuresEn
           : plan.features,
+      ),
     })),
     addons: visibleAddons.map((addon) => ({
       ...addon,
       name: locale === "en" && addon.nameEn ? addon.nameEn : addon.name,
       unit: locale === "en" && addon.unitEn ? addon.unitEn : addon.unit,
     })),
-    faqs: visibleFaqs,
+    faqs: visibleFaqs.map((faq) => ({
+      ...faq,
+      answer: normalizeLegacyFaqAnswer(locale, faq.answer),
+    })),
     portfolio: visiblePortfolio,
     testimonials: visibleTestimonials,
   };
 }
 
-export function getPage(slug: string, locale: SiteLocale = "ar") {
-  return unstable_cache(
+export async function getPage(slug: string, locale: SiteLocale = "ar") {
+  const data = await unstable_cache(
     () => queryPage(slug, locale),
     ["page-content", locale, slug],
     {
@@ -219,4 +286,15 @@ export function getPage(slug: string, locale: SiteLocale = "ar") {
       ],
     },
   )();
+  if (!data?.lastUpdatedAt) return data;
+
+  const cachedLastUpdatedAt = data.lastUpdatedAt as Date | string;
+  const lastUpdatedAt =
+    cachedLastUpdatedAt instanceof Date
+      ? cachedLastUpdatedAt
+      : new Date(cachedLastUpdatedAt);
+  return {
+    ...data,
+    lastUpdatedAt: Number.isNaN(lastUpdatedAt.getTime()) ? null : lastUpdatedAt,
+  };
 }

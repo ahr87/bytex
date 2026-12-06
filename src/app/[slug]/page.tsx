@@ -2,11 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SitePage } from "@/components/site/site-page";
 import { getPage } from "@/lib/content/get-page";
-import {
-  firstNonEmptySeoValue,
-  localizedAlternates,
-  localizedOpenGraph,
-} from "@/lib/seo";
+import { firstNonEmptySeoValue, publicPageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -21,29 +17,29 @@ export async function generateMetadata({
   const data = await getPage(slug, "ar");
   if (!data) return {};
 
-  const title = firstNonEmptySeoValue(
-    data.page.seoTitle,
-    data.settings?.defaultSeoTitle,
-    data.page.title,
-  );
-  const description = firstNonEmptySeoValue(
-    data.page.seoDescription,
-    data.settings?.defaultSeoDescription,
-  );
-  const image = data.page.ogImageUrl || data.settings?.ogImageUrl || undefined;
+  const title =
+    firstNonEmptySeoValue(
+      data.page.seoTitle,
+      data.settings?.defaultSeoTitle,
+      data.page.title,
+    ) ?? data.page.title;
+  const description =
+    firstNonEmptySeoValue(
+      data.page.seoDescription,
+      data.settings?.defaultSeoDescription,
+    ) ?? "متاجر إلكترونية مخصصة للبائعين في العراق.";
 
-  return {
+  return publicPageMetadata({
+    locale: "ar",
+    slug,
     title,
     description,
-    alternates: localizedAlternates(slug, "ar"),
-    openGraph: {
-      ...localizedOpenGraph("ar"),
-      title,
-      description,
-      images: image ? [image] : undefined,
-      type: "website",
-    },
-  };
+    image: firstNonEmptySeoValue(
+      data.page.ogImageUrl,
+      data.settings?.ogImageUrl,
+    ),
+    maintenanceMode: data.settings?.maintenanceMode,
+  });
 }
 
 export default async function ContentPage({ params }: PageProps) {

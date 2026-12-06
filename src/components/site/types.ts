@@ -46,11 +46,11 @@ export function westernizeDigits<T>(value: T): T {
   ) as T;
 }
 
-export function formatIqd(value: number, locale: SiteLocale = "ar"): string {
+export function formatIqd(value: number): string {
   const amount = new Intl.NumberFormat("en-US", {
     maximumFractionDigits: 0,
   }).format(value);
-  return locale === "en" ? `IQD ${amount}` : `${amount} د.ع`;
+  return `${amount} د.ع`;
 }
 
 export function pageHref(slug: string, locale: SiteLocale = "ar"): string {

@@ -1,0 +1,38 @@
+.faqItem {
+  display: block;
+}
+
+.faqSummary {
+  list-style: none;
+}
+
+.faqSummary::-webkit-details-marker {
+  display: none;
+}
+
+.faqPanel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.45s ease;
+}
+
+.faqItem[open] .faqPanel {
+  grid-template-rows: 1fr;
+}
+
+.faqPanel > div {
+  overflow: hidden;
+}
+
+.faqToggle::before {
+  content: "+";
+}
+
+.faqItem[open] .faqToggle {
+  background: #19b3a6;
+  color: #04201d;
+}
+
+.faqItem[open] .faqToggle::before {
+  content: "−";
+}

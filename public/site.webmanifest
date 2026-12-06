@@ -1,0 +1,17 @@
+{
+  "name": "BYTEX | بايتكس",
+  "short_name": "BYTEX",
+  "description": "Online-store design and management",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#07131f",
+  "theme_color": "#07131f",
+  "icons": [
+    {
+      "src": "/brand/bytex-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
