@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 function isAdminOrApiPath(pathname: string) {
   return (
@@ -34,31 +34,24 @@ function startPublicViewTransition(callback: () => void | Promise<void>) {
   }
 }
 
-function supportsViewTransitions() {
-  const viewDocument = document as Document & {
-    startViewTransition?: unknown;
-  };
-  return typeof viewDocument.startViewTransition === "function";
-}
-
-export function MotionEnhancements() {
+export function PageMotion({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const router = useRouter();
+  const pageRef = useRef<HTMLDivElement>(null);
   const previousPath = useRef(pathname);
 
   useEffect(() => {
+    const element = pageRef.current;
     const previous = previousPath.current;
     previousPath.current = pathname;
     if (
+      !element ||
       previous === pathname ||
       isAdminOrApiPath(pathname) ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
-      supportsViewTransitions()
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
     ) {
       return;
     }
-    const element = document.querySelector<HTMLElement>("[data-page-motion]");
-    if (!element) return;
+    if ("startViewTransition" in document) return;
     let cancelled = false;
     void import("motion").then(({ animate }) => {
       if (!cancelled && element.isConnected) {
@@ -74,6 +67,24 @@ export function MotionEnhancements() {
     };
   }, [pathname]);
 
+  return (
+    <div
+      ref={pageRef}
+      className="min-h-[100dvh]"
+      style={
+        isAdminOrApiPath(pathname)
+          ? undefined
+          : { viewTransitionName: "page-content" }
+      }
+    >
+      {children}
+    </div>
+  );
+}
+
+export function MotionEnhancements() {
+  const pathname = usePathname();
+  const router = useRouter();
   useEffect(() => {
     if (isAdminOrApiPath(pathname)) return;
     let cleanup: (() => void) | undefined;
