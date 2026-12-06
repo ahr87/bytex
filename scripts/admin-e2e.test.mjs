@@ -735,6 +735,8 @@ test(
             });
             const hydrationIssues = [];
             const browserErrors = [];
+            const failedRequests = [];
+            const pageApiResponses = [];
             const collectHydrationIssue = (text) => {
               browserErrors.push(text);
               if (/hydrat|attribute.*match|match.*attribute/i.test(text)) {
@@ -749,6 +751,20 @@ test(
             page.on("pageerror", (error) =>
               collectHydrationIssue(error.message),
             );
+            page.on("requestfailed", (request) => {
+              failedRequests.push({
+                url: request.url(),
+                error: request.failure()?.errorText,
+              });
+            });
+            page.on("response", (response) => {
+              if (/\/api\/admin\/pages(?:\/|$)/u.test(response.url())) {
+                pageApiResponses.push({
+                  url: response.url(),
+                  status: response.status(),
+                });
+              }
+            });
 
             const homeResponse = await page.goto(origin, {
               waitUntil: "domcontentloaded",
@@ -965,7 +981,7 @@ test(
                     .filter((line) => /error|exception|failed/iu.test(line))
                     .slice(-8);
                   throw new Error(
-                    `Editor did not load at ${page.url()}: ${JSON.stringify(state)}; browser errors: ${JSON.stringify(browserErrors)}; server errors: ${safeOutput(recentErrors.join("\n"))}`,
+                    `Editor did not load at ${page.url()}: ${JSON.stringify(state)}; browser errors: ${JSON.stringify(browserErrors)}; failed requests: ${JSON.stringify(failedRequests.slice(-8))}; page API responses: ${JSON.stringify(pageApiResponses.slice(-8))}; server errors: ${safeOutput(recentErrors.join("\n"))}`,
                   );
                 });
               assert.equal(await titleInput.inputValue(), title);

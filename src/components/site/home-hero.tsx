@@ -139,7 +139,7 @@ export function Hero({
               height={900}
               fetchPriority="high"
               loading="eager"
-              sizes="(max-width: 640px) 95vw, (max-width: 1023px) 580px, (max-width: 1440px) 45vw, 540px"
+              sizes="(max-width: 640px) min(580px, calc(100vw - 40px)), (max-width: 1023px) min(580px, calc(100vw - 64px)), (max-width: 1440px) 45vw, 540px"
               className="float-soft relative z-[1] h-auto w-[min(106%,640px)] drop-shadow-[0_40px_60px_rgba(0,0,0,.4)]"
             />
           ) : null}
