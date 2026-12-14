@@ -699,16 +699,6 @@ test(
         }
       });
 
-      await t.test("initial seed renders both home page locales", async () => {
-        const arabicHome = await testFetch(`${origin}/`);
-        assert.equal(arabicHome.status, 200);
-        assert.ok((await arabicHome.text()).includes("متجرك"));
-
-        const englishHome = await testFetch(`${origin}/en`);
-        assert.equal(englishHome.status, 200);
-        assert.ok((await englishHome.text()).includes("Your store"));
-      });
-
       const ownerJar = new CookieJar();
       const ownerApi = apiClient(origin, ownerJar);
       let analyticsLeadId;
@@ -1935,6 +1925,18 @@ test(
           assert.equal(activeAudit.rowCount, 1);
         },
       );
+
+      await t.test("initial seed renders both home page locales", async () => {
+        const arabicHome = await testFetch(`${origin}/`);
+        assert.equal(arabicHome.status, 200);
+        assert.ok((await arabicHome.text()).includes("متجرك"));
+
+        const englishHome = await testFetch(`${origin}/en`);
+        assert.equal(englishHome.status, 200);
+        const englishHtml = await englishHome.text();
+        assert.ok(englishHtml.includes("Your"));
+        assert.ok(englishHtml.includes("store"));
+      });
     } finally {
       await stopChild(testServer);
       let cleanupError;
