@@ -45,6 +45,11 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  if (process.env.NEXT_PHASE !== "phase-production-build") {
+    const { ensureServerStartup } = await import("@/lib/server-startup");
+    await ensureServerStartup();
+  }
+
   const locale = (await headers()).get("x-bytex-locale") === "en" ? "en" : "ar";
   return (
     <html

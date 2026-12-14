@@ -1847,6 +1847,9 @@ test(
             ],
           );
 
+          await databasePool.query(
+            "DELETE FROM maintenance_runs WHERE job_name = 'daily_analytics_and_retention'",
+          );
           await runCommand("npm", ["run", "analytics:aggregate"], isolatedEnv);
 
           const expiredRows = await databasePool.query(

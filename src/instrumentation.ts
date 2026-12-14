@@ -1,15 +1,49 @@
 export function register() {
-  if (process.env.NEXT_PHASE === "phase-production-build") {
+  if (
+    process.env.NEXT_RUNTIME !== "nodejs" ||
+    process.env.NEXT_PHASE === "phase-production-build"
+  ) {
     return;
   }
 
-  if (process.env.NEXT_RUNTIME === "edge") {
-    // Next compiles this branch separately from the PostgreSQL-backed Node startup.
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    return require("./instrumentation.edge").registerEdge();
+  const missing = ["DATABASE_URL", "SESSION_SECRET"].filter(
+    (name) => !process.env[name]?.trim(),
+  );
+  if (missing.length) {
+    throw new Error(
+      `Missing required server environment variables: ${missing.join(", ")}`,
+    );
   }
 
-  // Keep Node-only PostgreSQL modules out of Next's Edge proxy bundle.
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  return require("./instrumentation.node").registerNode();
+  const smtpKeys = [
+    "SMTP_HOST",
+    "SMTP_PORT",
+    "SMTP_USER",
+    "SMTP_PASS",
+    "SMTP_FROM",
+  ];
+  if (smtpKeys.some((name) => !process.env[name]?.trim())) {
+    console.warn(
+      "Optional SMTP configuration is incomplete; lead email alerts may be unavailable.",
+    );
+  }
+
+  const r2Keys = [
+    "R2_ACCOUNT_ID",
+    "R2_ACCESS_KEY_ID",
+    "R2_SECRET_ACCESS_KEY",
+    "R2_BUCKET",
+    "R2_PUBLIC_URL",
+  ];
+  if (r2Keys.some((name) => !process.env[name]?.trim())) {
+    console.warn(
+      "Optional Cloudflare R2 is not fully configured; the media fallback remains active.",
+    );
+  }
+
+  if (!process.env.META_PIXEL_ACCESS_TOKEN?.trim()) {
+    console.warn(
+      "Optional Meta Conversions API is not configured; consent-gated browser Pixel events remain available when enabled.",
+    );
+  }
 }
