@@ -332,6 +332,13 @@ export const maintenanceRuns = pgTable("maintenance_runs", {
     .defaultNow(),
 });
 
+export const initialSeedMarkers = pgTable("initial_seed_markers", {
+  seedKey: text("seed_key").primaryKey(),
+  seededAt: timestamp("seeded_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
 export const requestRateLimits = pgTable(
   "request_rate_limits",
   {

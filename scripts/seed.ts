@@ -1,5 +1,9 @@
 import "dotenv/config";
 import { db, pool } from "@/db/client";
+import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
+import type { NodePgDatabase } from "drizzle-orm/node-postgres";
+import * as schema from "@/db/schema";
 import {
   addons,
   faqs,
@@ -15,6 +19,8 @@ import { normalizeLegacySectionCopy } from "@/lib/content/launch-copy";
 import type { SectionType } from "@/lib/content/types";
 import { legalContent } from "@/lib/legal-content";
 import { backfillLegacyLegalContent } from "@/lib/legal-content-seed";
+
+type SeedDatabase = NodePgDatabase<typeof schema>;
 
 const whyItems = [
   {
@@ -1202,9 +1208,9 @@ const englishPageSeeds: PageSeed[] = [
   },
 ];
 
-async function ensurePage(values: PageSeed) {
+async function ensurePage(database: SeedDatabase, values: PageSeed) {
   const locale = values.locale ?? "ar";
-  const [inserted] = await db
+  const [inserted] = await database
     .insert(pages)
     .values({
       slug: values.slug,
@@ -1219,7 +1225,7 @@ async function ensurePage(values: PageSeed) {
     .returning();
 
   if (inserted) return inserted;
-  const [existing] = await db
+  const [existing] = await database
     .select()
     .from(pages)
     .where(and(eq(pages.slug, values.slug), eq(pages.locale, locale)))
@@ -1230,6 +1236,7 @@ async function ensurePage(values: PageSeed) {
 }
 
 async function ensureSection(
+  database: SeedDatabase,
   pageId: number,
   section: SeedSection,
   seedPrefix: string,
@@ -1240,7 +1247,7 @@ async function ensureSection(
     locale === "ar"
       ? `${seedPrefix}:${section.key}`
       : `en:${seedPrefix}:${section.key}`;
-  const [inserted] = await db
+  const [inserted] = await database
     .insert(sections)
     .values({
       pageId,
@@ -1254,7 +1261,7 @@ async function ensureSection(
     .returning();
 
   if (inserted) return;
-  const [existing] = await db
+  const [existing] = await database
     .select()
     .from(sections)
     .where(eq(sections.seedKey, seedKey))
@@ -1271,7 +1278,7 @@ async function ensureSection(
   if (
     JSON.stringify(normalizedLaunchCopy) !== JSON.stringify(existing.content)
   ) {
-    await db
+    await database
       .update(sections)
       .set({
         content: normalizedLaunchCopy,
@@ -1282,7 +1289,7 @@ async function ensureSection(
   }
 
   if (replaceExisting) {
-    await db
+    await database
       .update(sections)
       .set({
         pageId,
@@ -1301,15 +1308,15 @@ async function ensureSection(
   };
   const parsedContent = parseSectionContent(section.type, mergedContent);
   if (JSON.stringify(parsedContent) !== JSON.stringify(existing.content)) {
-    await db
+    await database
       .update(sections)
       .set({ content: parsedContent })
       .where(eq(sections.id, existing.id));
   }
 }
 
-async function seed() {
-  await db
+export async function seedContent(database: SeedDatabase = db) {
+  await database
     .insert(siteSettings)
     .values({
       id: 1,
@@ -1331,15 +1338,15 @@ async function seed() {
     })
     .onConflictDoNothing();
 
-  await db
+  await database
     .update(siteSettings)
     .set({ siteName: "BYTEX | بايتكس" })
     .where(and(eq(siteSettings.id, 1), eq(siteSettings.siteName, "بايتكس")));
-  await db
+  await database
     .update(siteSettings)
     .set({ instagramUrl: "https://www.instagram.com/bytex.iq/" })
     .where(and(eq(siteSettings.id, 1), eq(siteSettings.instagramUrl, "")));
-  await db
+  await database
     .update(siteSettings)
     .set({
       defaultSeoTitleEn: "BYTEX | Online stores in Iraq",
@@ -1356,7 +1363,7 @@ async function seed() {
       ),
     );
 
-  const existingHome = await ensurePage({
+  const existingHome = await ensurePage(database, {
     slug: "home",
     title: "بايتكس",
     seoTitle: "بايتكس | متجرك الإلكتروني في العراق",
@@ -1367,9 +1374,9 @@ async function seed() {
   });
 
   for (const section of homeSections) {
-    await ensureSection(existingHome.id, section, "home", true);
+    await ensureSection(database, existingHome.id, section, "home", true);
   }
-  const existingEnglishHome = await ensurePage({
+  const existingEnglishHome = await ensurePage(database, {
     locale: "en",
     slug: "home",
     title: "BYTEX",
@@ -1380,23 +1387,37 @@ async function seed() {
     sections: [],
   });
   for (const section of englishHomeSections) {
-    await ensureSection(existingEnglishHome.id, section, "home", false, "en");
+    await ensureSection(
+      database,
+      existingEnglishHome.id,
+      section,
+      "home",
+      false,
+      "en",
+    );
   }
 
   for (const pageSeed of pageSeeds) {
-    const page = await ensurePage(pageSeed);
+    const page = await ensurePage(database, pageSeed);
     for (const section of pageSeed.sections) {
-      await ensureSection(page.id, section, pageSeed.slug);
+      await ensureSection(database, page.id, section, pageSeed.slug);
     }
   }
   for (const pageSeed of englishPageSeeds) {
-    const page = await ensurePage(pageSeed);
+    const page = await ensurePage(database, pageSeed);
     for (const section of pageSeed.sections) {
-      await ensureSection(page.id, section, pageSeed.slug, false, "en");
+      await ensureSection(
+        database,
+        page.id,
+        section,
+        pageSeed.slug,
+        false,
+        "en",
+      );
     }
   }
 
-  await db
+  await database
     .insert(plans)
     .values([
       {
@@ -1458,7 +1479,7 @@ async function seed() {
       },
     });
 
-  await db
+  await database
     .insert(addons)
     .values([
       {
@@ -1494,7 +1515,7 @@ async function seed() {
       },
     });
 
-  await db
+  await database
     .update(faqs)
     .set({ visible: false })
     .where(
@@ -1517,7 +1538,7 @@ async function seed() {
       ),
     );
 
-  await db
+  await database
     .insert(faqs)
     .values([
       {
@@ -1559,7 +1580,7 @@ async function seed() {
         visible: true,
       },
     });
-  await db
+  await database
     .insert(faqs)
     .values([
       {
@@ -1607,7 +1628,7 @@ async function seed() {
       },
     });
 
-  await db
+  await database
     .insert(portfolioItems)
     .values([
       {
@@ -1639,7 +1660,7 @@ async function seed() {
       target: [portfolioItems.seedKey, portfolioItems.locale],
     });
 
-  await db
+  await database
     .insert(portfolioItems)
     .values([
       {
@@ -1670,16 +1691,24 @@ async function seed() {
     .onConflictDoNothing({
       target: [portfolioItems.seedKey, portfolioItems.locale],
     });
-
-  await backfillLegacyLegalContent();
 }
 
-seed()
-  .then(() => console.info("Seed data inserted where records were missing."))
-  .catch((error: unknown) => {
+async function runSeedCommand() {
+  try {
+    await seedContent();
+    await backfillLegacyLegalContent();
+    console.info("Seed data inserted where records were missing.");
+  } catch (error) {
     console.error("Seed failed:", error);
     process.exitCode = 1;
-  })
-  .finally(async () => {
+  } finally {
     await pool.end();
-  });
+  }
+}
+
+if (
+  process.argv[1] &&
+  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
+  void runSeedCommand();
+}

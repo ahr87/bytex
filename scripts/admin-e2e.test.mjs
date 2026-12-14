@@ -401,7 +401,49 @@ test(
         migratedTable.rows[0]?.table_name,
         "Migrations must create tables in the disposable schema.",
       );
-      await runCommand("npm", ["run", "db:seed"], isolatedEnv);
+      await runCommand("npm", ["run", "db:seed:initial"], isolatedEnv);
+      const seedCountsQuery = `SELECT
+         (SELECT count(*)::int FROM pages) AS pages,
+         (SELECT count(*)::int FROM sections) AS sections,
+         (SELECT count(*)::int FROM plans) AS plans,
+         (SELECT count(*)::int FROM addons) AS addons,
+         (SELECT count(*)::int FROM faqs) AS faqs,
+         (SELECT count(*)::int FROM portfolio_items) AS portfolio_items,
+         (SELECT count(*)::int FROM testimonials) AS testimonials,
+         (SELECT count(*)::int FROM site_settings) AS site_settings,
+         (SELECT count(*)::int FROM users) AS users,
+         (SELECT count(*)::int FROM admins) AS admins,
+         (SELECT count(*)::int FROM leads) AS leads,
+         (SELECT count(*)::int FROM events) AS events,
+         (SELECT count(*)::int FROM initial_seed_markers) AS seed_markers`;
+      const seedTableCounts = await databasePool.query(seedCountsQuery);
+      const repeatedSeedOutput = await runCommand(
+        "npm",
+        ["run", "db:seed:initial"],
+        isolatedEnv,
+      );
+      assert.match(repeatedSeedOutput, /content exists, skipping/u);
+      const countsAfterRepeat = await databasePool.query(seedCountsQuery);
+      assert.deepEqual(countsAfterRepeat.rows, seedTableCounts.rows);
+      for (const table of [
+        "pages",
+        "sections",
+        "plans",
+        "addons",
+        "faqs",
+        "portfolio_items",
+        "site_settings",
+      ]) {
+        assert.ok(
+          seedTableCounts.rows[0][table] > 0,
+          `${table} should be seeded.`,
+        );
+      }
+      assert.equal(seedTableCounts.rows[0].users, 0);
+      assert.equal(seedTableCounts.rows[0].admins, 0);
+      assert.equal(seedTableCounts.rows[0].leads, 0);
+      assert.equal(seedTableCounts.rows[0].events, 0);
+      assert.equal(seedTableCounts.rows[0].seed_markers, 1);
       const legacyArabicPrivacyBody =
         "هذه مسودة أولية قابلة للتحرير وليست نصًا قانونيًا نهائيًا. نستخدم تحليلات داخلية للطرف الأول لقياس زيارات الصفحات والتفاعل مع الموقع؛ لا تعتمد هذه التحليلات على ملفات ارتباط أو أدوات تتبع تابعة لجهات خارجية. لا يُحمّل Meta Pixel ولا تُرسل إليه أحداث التحويل إلا بعد موافقتك الصريحة عبر خيار «قبول»؛ يمكنك رفضه أو تغيير اختيارك من «إعدادات ملفات الارتباط» في التذييل. عند الموافقة فقط، قد نرسل إلى Meta أحداثًا مرتبطة بالزيارة أو التواصل، مع معرّفات ومعلومات اتصال مجزأة تشفيريًا لأغراض قياس الإعلانات. نحتفظ بأحداث التحليلات الخام لمدة 90 يومًا ثم نحذفها، ونبقي ملخصات إحصائية يومية. تُستخدم بيانات نموذج الطلب للرد عليك ومتابعة طلبك، وقد تُرسل تفاصيله إلى بريد تنبيهات المالك إذا فُعّلت هذه الميزة. لا ترسل كلمات مرور أو بيانات دفع عبر النموذج. راجع واعتمد هذه المسودة بما يتوافق مع القوانين المعمول بها قبل النشر النهائي.";
       await databasePool.query(
@@ -1883,6 +1925,18 @@ test(
           assert.equal(activeAudit.rowCount, 1);
         },
       );
+
+      await t.test("initial seed renders both home page locales", async () => {
+        const arabicHome = await testFetch(`${origin}/`);
+        assert.equal(arabicHome.status, 200);
+        assert.ok((await arabicHome.text()).includes("متجرك"));
+
+        const englishHome = await testFetch(`${origin}/en`);
+        assert.equal(englishHome.status, 200);
+        const englishHtml = await englishHome.text();
+        assert.ok(englishHtml.includes("Your"));
+        assert.ok(englishHtml.includes("store"));
+      });
     } finally {
       await stopChild(testServer);
       let cleanupError;
