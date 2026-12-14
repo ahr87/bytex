@@ -13,11 +13,8 @@ import { and, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import { parseSectionContent } from "@/lib/content/section-schemas";
 import { normalizeLegacySectionCopy } from "@/lib/content/launch-copy";
 import type { SectionType } from "@/lib/content/types";
-import {
-  legalContent,
-  replaceLegacyLegalContent,
-  replaceLegacyLegalDescription,
-} from "@/lib/legal-content";
+import { legalContent } from "@/lib/legal-content";
+import { backfillLegacyLegalContent } from "@/lib/legal-content-seed";
 
 const whyItems = [
   {
@@ -1229,19 +1226,6 @@ async function ensurePage(values: PageSeed) {
     .limit(1);
   if (!existing)
     throw new Error(`Could not create or load page: ${locale}/${values.slug}`);
-  if (values.slug === "privacy" || values.slug === "terms") {
-    const seoDescription = replaceLegacyLegalDescription(
-      locale,
-      values.slug,
-      existing.seoDescription,
-    );
-    if (seoDescription !== existing.seoDescription) {
-      await db
-        .update(pages)
-        .set({ seoDescription })
-        .where(eq(pages.id, existing.id));
-    }
-  }
   return existing;
 }
 
@@ -1295,28 +1279,6 @@ async function ensureSection(
       })
       .where(eq(sections.id, existing.id));
     return;
-  }
-
-  if (
-    (seedPrefix === "privacy" || seedPrefix === "terms") &&
-    section.type === "rich_text"
-  ) {
-    const updatedContent = replaceLegacyLegalContent(
-      locale,
-      seedPrefix,
-      seedKey,
-      existing.content,
-    );
-    if (JSON.stringify(updatedContent) !== JSON.stringify(existing.content)) {
-      await db
-        .update(sections)
-        .set({
-          content: updatedContent,
-          updatedAt: new Date(),
-        })
-        .where(eq(sections.id, existing.id));
-      return;
-    }
   }
 
   if (replaceExisting) {
@@ -1708,6 +1670,8 @@ async function seed() {
     .onConflictDoNothing({
       target: [portfolioItems.seedKey, portfolioItems.locale],
     });
+
+  await backfillLegacyLegalContent();
 }
 
 seed()

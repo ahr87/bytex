@@ -8,10 +8,6 @@ import {
   validatePageDraft,
   publicPagePath,
 } from "@/lib/admin/pages";
-import {
-  replaceLegacyLegalContent,
-  replaceLegacyLegalDescription,
-} from "@/lib/legal-content";
 import { normalizeLegacySectionCopy } from "@/lib/content/launch-copy";
 import { isTrustedMutationOrigin, jsonError } from "@/lib/admin/security";
 
@@ -48,24 +44,11 @@ export async function GET(
 
   if (!page) return jsonError(404, "not_found", "Page not found.");
 
-  const legalSlug =
-    page.slug === "privacy"
-      ? "privacy"
-      : page.slug === "terms"
-        ? "terms"
-        : null;
   const liveDraft = {
     slug: page.slug,
     title: page.title,
     seoTitle: page.seoTitle,
-    seoDescription:
-      legalSlug && page.seoDescription
-        ? replaceLegacyLegalDescription(
-            page.locale,
-            legalSlug,
-            page.seoDescription,
-          )
-        : page.seoDescription,
+    seoDescription: page.seoDescription,
     ogImageUrl: page.ogImageUrl,
     sections: liveSections.map((section) => ({
       id: section.id,
@@ -80,59 +63,14 @@ export async function GET(
           section.seedKey,
           section.content,
         );
-        return legalSlug && section.type === "rich_text"
-          ? replaceLegacyLegalContent(
-              page.locale,
-              legalSlug,
-              section.seedKey,
-              normalized,
-            )
-          : normalized;
+        return normalized;
       })(),
     })),
   };
   const savedPayload = savedDraft
     ? (savedDraft.payload as typeof liveDraft)
     : null;
-  const draft = savedPayload
-    ? {
-        ...savedPayload,
-        seoDescription:
-          legalSlug && savedPayload.seoDescription
-            ? replaceLegacyLegalDescription(
-                page.locale,
-                legalSlug,
-                savedPayload.seoDescription,
-              )
-            : savedPayload.seoDescription,
-        sections: savedPayload.sections.map((section) => {
-          const liveSection = liveSections.find(
-            (item) => item.id === section.id,
-          );
-          return {
-            ...section,
-            content: (() => {
-              const normalized = normalizeLegacySectionCopy(
-                page.locale,
-                page.slug,
-                liveSection?.seedKey,
-                section.content,
-              );
-              return legalSlug &&
-                section.type === "rich_text" &&
-                liveSection?.seedKey
-                ? replaceLegacyLegalContent(
-                    page.locale,
-                    legalSlug,
-                    liveSection.seedKey,
-                    normalized,
-                  )
-                : normalized;
-            })(),
-          };
-        }),
-      }
-    : liveDraft;
+  const draft = savedPayload ?? liveDraft;
 
   return Response.json({
     page: {

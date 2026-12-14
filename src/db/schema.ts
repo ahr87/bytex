@@ -324,6 +324,14 @@ export const dailyStats = pgTable(
   ],
 );
 
+export const maintenanceRuns = pgTable("maintenance_runs", {
+  jobName: text("job_name").primaryKey(),
+  lastRunDate: date("last_run_date", { mode: "string" }).notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
 export const requestRateLimits = pgTable(
   "request_rate_limits",
   {

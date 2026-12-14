@@ -7,7 +7,7 @@ function runRegister(overrides = {}) {
     const script = `
       import { register } from "./src/instrumentation.ts";
       try {
-        register();
+        await register();
       } catch (error) {
         console.error(error.message);
         process.exitCode = 2;
@@ -20,7 +20,7 @@ function runRegister(overrides = {}) {
         cwd: process.cwd(),
         env: {
           PATH: process.env.PATH ?? "/usr/bin",
-          NODE_ENV: "production",
+          NODE_ENV: "test",
           NEXT_RUNTIME: "nodejs",
           NEXT_PHASE: "phase-production-server",
           ...overrides,
