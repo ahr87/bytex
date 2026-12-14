@@ -650,7 +650,12 @@ function RichText({
     isLegalPage && data.lastUpdatedAt
       ? new Intl.DateTimeFormat(
           data.locale === "en" ? "en-GB" : "ar-IQ-u-nu-latn",
-          { day: "numeric", month: "long", year: "numeric" },
+          {
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+            timeZone: "UTC",
+          },
         ).format(data.lastUpdatedAt)
       : null;
   return (

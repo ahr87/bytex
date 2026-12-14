@@ -402,6 +402,36 @@ test(
         "Migrations must create tables in the disposable schema.",
       );
       await runCommand("npm", ["run", "db:seed"], isolatedEnv);
+      const legacyArabicPrivacyBody =
+        "هذه مسودة أولية قابلة للتحرير وليست نصًا قانونيًا نهائيًا. نستخدم تحليلات داخلية للطرف الأول لقياس زيارات الصفحات والتفاعل مع الموقع؛ لا تعتمد هذه التحليلات على ملفات ارتباط أو أدوات تتبع تابعة لجهات خارجية. لا يُحمّل Meta Pixel ولا تُرسل إليه أحداث التحويل إلا بعد موافقتك الصريحة عبر خيار «قبول»؛ يمكنك رفضه أو تغيير اختيارك من «إعدادات ملفات الارتباط» في التذييل. عند الموافقة فقط، قد نرسل إلى Meta أحداثًا مرتبطة بالزيارة أو التواصل، مع معرّفات ومعلومات اتصال مجزأة تشفيريًا لأغراض قياس الإعلانات. نحتفظ بأحداث التحليلات الخام لمدة 90 يومًا ثم نحذفها، ونبقي ملخصات إحصائية يومية. تُستخدم بيانات نموذج الطلب للرد عليك ومتابعة طلبك، وقد تُرسل تفاصيله إلى بريد تنبيهات المالك إذا فُعّلت هذه الميزة. لا ترسل كلمات مرور أو بيانات دفع عبر النموذج. راجع واعتمد هذه المسودة بما يتوافق مع القوانين المعمول بها قبل النشر النهائي.";
+      await databasePool.query(
+        `UPDATE sections
+         SET content = jsonb_build_object('title', $1::text, 'body', $2::text),
+             updated_at = '2026-12-02T09:51:08.504Z'
+         WHERE seed_key = 'privacy:privacy_draft'`,
+        ["مسودة قابلة للتحرير", legacyArabicPrivacyBody],
+      );
+      await databasePool.query(
+        `UPDATE pages
+         SET seo_description = $1::text
+         WHERE slug = 'privacy' AND locale = 'ar'`,
+        ["مسودة سياسة الخصوصية لمراجعتها وتعديلها قبل النشر الرسمي."],
+      );
+      await databasePool.query(
+        `UPDATE sections
+         SET content = jsonb_build_object(
+               'title', 'Draft for review',
+               'body', 'An editor changed this privacy text before the backfill.'
+             ),
+             updated_at = '2026-12-03T07:05:32.592Z'
+         WHERE seed_key = 'en:privacy:privacy_draft'`,
+      );
+      await databasePool.query(
+        `UPDATE pages
+         SET seo_description = $1::text
+         WHERE slug = 'privacy' AND locale = 'en'`,
+        ["A draft privacy policy for review and approval before publication."],
+      );
 
       const port = await findFreePort();
       const origin = `https://127.0.0.1:${port}`;
@@ -495,6 +525,48 @@ test(
         serverOutput = `${serverOutput}${chunk}`.slice(-20_000);
       });
       await waitForServer(testServer, origin, () => serverOutput);
+      await t.test(
+        "legal seed replaces only exact legacy bodies and preserves edited copy",
+        async () => {
+          const legalRows = await databasePool.query(
+            `SELECT p.locale::text AS locale, p.slug,
+                    p.seo_description, s.content->>'title' AS title,
+                    s.content->>'body' AS body,
+                    to_char(s.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS updated_day
+             FROM pages p
+             JOIN sections s ON s.page_id = p.id
+             WHERE p.slug IN ('privacy', 'terms')
+               AND p.locale::text IN ('ar', 'en')
+             ORDER BY p.locale, p.slug`,
+          );
+          assert.equal(legalRows.rowCount, 4);
+          for (const row of legalRows.rows) {
+            assert.equal(row.updated_day, "2026-12-14");
+          }
+          const migratedArabic = legalRows.rows.find(
+            (row) => row.locale === "ar" && row.slug === "privacy",
+          );
+          assert.equal(migratedArabic?.title, "خصوصيتك وبياناتك");
+          assert.ok(migratedArabic?.body.startsWith("1. من نحن:"));
+          assert.equal(
+            migratedArabic?.seo_description,
+            "كيف تستخدم بايتكس بيانات طلبات المتجر والتحليلات وملفات الارتباط.",
+          );
+
+          const preservedEnglish = legalRows.rows.find(
+            (row) => row.locale === "en" && row.slug === "privacy",
+          );
+          assert.equal(
+            preservedEnglish?.body,
+            "An editor changed this privacy text before the backfill.",
+          );
+          assert.equal(preservedEnglish?.title, "Your privacy and data");
+          assert.equal(
+            preservedEnglish?.seo_description,
+            "How BYTEX handles quote requests, analytics, cookies, and marketing consent.",
+          );
+        },
+      );
       const restoreRouteWarmup = await testFetch(
         `${origin}/api/admin/sections/1/restore`,
         { method: "GET", signal: AbortSignal.timeout(120_000) },
@@ -1686,6 +1758,52 @@ test(
             (await queryPageSection(databasePool, slug, "en"))?.headline,
             "English remains",
           );
+        },
+      );
+
+      await t.test(
+        "editing and publishing a legal page changes public database content",
+        async () => {
+          const pageResult = await databasePool.query(
+            "SELECT id FROM pages WHERE slug = 'privacy' AND locale = 'ar'",
+          );
+          assert.equal(pageResult.rowCount, 1);
+          const pageId = pageResult.rows[0].id;
+          const current = await ownerApi(`/api/admin/pages/${pageId}`);
+          assert.equal(current.response.status, 200);
+          const draft = structuredClone(current.data.draft);
+          const legalSection = draft.sections.find(
+            (section) => section.type === "rich_text",
+          );
+          assert.ok(
+            legalSection,
+            "The privacy page should have a rich-text section.",
+          );
+          const marker = `Owner-approved privacy copy ${randomUUID()}`;
+          legalSection.content.title = "سياسة خصوصية محدّثة";
+          legalSection.content.body = `النص الذي حرّره المالك.\n\n${marker}`;
+
+          const saved = await ownerApi(`/api/admin/pages/${pageId}`, {
+            method: "PUT",
+            body: draft,
+          });
+          assert.equal(saved.response.status, 200);
+          const beforePublish = await testFetch(`${origin}/privacy`);
+          assert.equal(beforePublish.status, 200);
+          assert.doesNotMatch(await beforePublish.text(), new RegExp(marker));
+
+          const published = await ownerApi(
+            `/api/admin/pages/${pageId}/publish`,
+            { method: "POST", body: { action: "publish" } },
+          );
+          assert.equal(published.response.status, 200);
+          const publicPage = await testFetch(`${origin}/privacy`);
+          assert.equal(publicPage.status, 200);
+          const publicHtml = await publicPage.text();
+          assert.ok(publicHtml.includes(marker));
+          assert.ok(publicHtml.includes("سياسة خصوصية محدّثة"));
+          assert.ok(publicHtml.includes("14 كانون الأول 2026"));
+          assert.doesNotMatch(publicHtml, /مسودة قابلة للتحرير/u);
         },
       );
 

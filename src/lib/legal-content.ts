@@ -1,3 +1,4 @@
+// Seed/backfill source only. Public pages render the content stored in PostgreSQL.
 export const legalContent = {
   ar: {
     privacy: {
@@ -28,7 +29,7 @@ export const legalContent = {
       title: "شروط استخدام الخدمات",
       body: `1. النطاق: تنطبق هذه الشروط عند استخدام موقع BYTEX أو طلب خدمات تصميم وإدارة متجر إلكتروني. إرسال نموذج التواصل لا ينشئ عقدًا ولا يلزم أي طرف ببدء العمل. يحدد عرض السعر أو الاتفاق المكتوب الخدمات والنطاق والجدول والرسوم والإضافات المعتمدة؛ وعند التعارض في تفاصيل مشروع معين، يسود الاتفاق المكتوب.
 
-2. الأسعار والدفع: تعرض الأسعار بالدينار العراقي. الباقة الأساسية: 99,000 د.ع رسوم إعداد مرة واحدة، ثم 29,000 د.ع شهريًا أو 290,000 د.ع سنويًا. باقة المتجر والنمو: 199,000 د.ع رسوم إعداد مرة واحدة، ثم 59,000 د.ع شهريًا أو 590,000 د.ع سنويًا. الإضافات والضرائب أو الرسوم الخارجية لا تدخل في السعر إلا إذا ذكرها عرض السعر. لا يجمع هذا الموقع مدفوعات البطاقات؛ يوضح الاتفاق المكتوب وسيلة الدفع وتاريخ الاستحقاق ودورة الفوترة.
+2. الأسعار والدفع: تعرض الأسعار بالدينار العراقي. خطة «متجر»: 99,000 د.ع رسوم إعداد مرة واحدة، ثم 29,000 د.ع شهريًا أو 290,000 د.ع سنويًا. خطة «متجر + نمو»: 199,000 د.ع رسوم إعداد مرة واحدة، ثم 59,000 د.ع شهريًا أو 590,000 د.ع سنويًا. هذه أسعار تأسيسية لأول 10 عملاء، وقد تتغير للعملاء الجدد؛ يحتفظ المشتركون الحاليون بالسعر المحدد في اتفاقهم المكتوب. الإضافات والضرائب أو الرسوم الخارجية لا تدخل في السعر إلا إذا ذكرها عرض السعر. لا يجمع هذا الموقع مدفوعات البطاقات؛ يوضح الاتفاق المكتوب وسيلة الدفع وتاريخ الاستحقاق ودورة الفوترة.
 
 3. التنفيذ والتعاون: يحدد الاتفاق المكتوب المخرجات والمسؤوليات والموعد التقديري. أي مدة منشورة أو مذكورة تقديرية وتتأثر بتوفير المحتوى والموافقات والخدمات الخارجية؛ لا نضمن موعد تسليم ثابتًا ما لم ينص الاتفاق المكتوب صراحة على ذلك. يلتزم العميل بتقديم معلومات ومحتوى صحيحين، وبامتلاك حق استخدام الصور والعلامات والبيانات التي يرسلها، وبالرد على طلبات الاعتماد في الوقت المناسب.
 
@@ -72,7 +73,7 @@ export const legalContent = {
       title: "Service terms",
       body: `1. Scope: These terms apply when you use the BYTEX website or request online-store design and management services. Sending a contact form does not create a contract or require either party to begin work. A written quote or agreement sets the services, scope, schedule, fees, and approved add-ons. For project-specific details, the written agreement controls if it conflicts with this page.
 
-2. Prices and payment: Prices are shown in Iraqi dinars. The Store plan has a one-time setup fee of 99,000 د.ع, then 29,000 د.ع monthly or 290,000 د.ع yearly. The Store + Growth plan has a one-time setup fee of 199,000 د.ع, then 59,000 د.ع monthly or 590,000 د.ع yearly. Add-ons and third-party charges are excluded unless listed in the quote. This website does not collect card payments; the written agreement states the payment method, due dates, and billing cycle.
+2. Prices and payment: Prices are shown in Iraqi dinars. The “Store” plan has a one-time setup fee of 99,000 د.ع, then 29,000 د.ع monthly or 290,000 د.ع yearly. The “Store + Growth” plan has a one-time setup fee of 199,000 د.ع, then 59,000 د.ع monthly or 590,000 د.ع yearly. These are founding prices for the first 10 clients and may change for new clients; existing subscribers keep the price stated in their written agreement. Add-ons and third-party charges are excluded unless listed in the quote. This website does not collect card payments; the written agreement states the payment method, due dates, and billing cycle.
 
 3. Delivery and cooperation: The written agreement defines deliverables, responsibilities, and an estimated schedule. Any stated delivery period is an estimate affected by content, approvals, and third-party services; no fixed delivery date is guaranteed unless the written agreement expressly says so. You must provide accurate information, have rights to the content and images you supply, and respond to approval requests in a timely way.
 
@@ -92,40 +93,43 @@ export const legalContent = {
 export type LegalSlug = keyof (typeof legalContent)["ar"];
 export type LegalLocale = keyof typeof legalContent;
 
-const legacyLegalTitles = new Set([
-  "مسودة قابلة للتحرير",
-  "Draft for review",
-  "Editable draft",
-]);
+export const legalLastUpdatedAt = "2026-12-14T00:00:00.000Z";
 
-export function replaceLegacyLegalContent(
-  locale: LegalLocale,
-  slug: LegalSlug,
-  seedKey: string | null | undefined,
-  content: Record<string, unknown>,
-) {
-  if (
-    !seedKey?.includes(`${slug}_draft`) ||
-    typeof content.title !== "string" ||
-    !legacyLegalTitles.has(content.title)
-  ) {
-    return content;
-  }
-
-  return {
-    ...content,
-    title: legalContent[locale][slug].title,
-    body: legalContent[locale][slug].body,
-  };
-}
-
-export function replaceLegacyLegalDescription(
-  locale: LegalLocale,
-  slug: LegalSlug,
-  description: string | null,
-) {
-  if (!description || !/(draft|مسودة)/iu.test(description)) {
-    return description;
-  }
-  return legalContent[locale][slug].seoDescription;
-}
+export const legacyLegalSeedRows = {
+  ar: {
+    privacy: {
+      seedKey: "privacy:privacy_draft",
+      legacyTitle: "مسودة قابلة للتحرير",
+      legacyBody:
+        "هذه مسودة أولية قابلة للتحرير وليست نصًا قانونيًا نهائيًا. نستخدم تحليلات داخلية للطرف الأول لقياس زيارات الصفحات والتفاعل مع الموقع؛ لا تعتمد هذه التحليلات على ملفات ارتباط أو أدوات تتبع تابعة لجهات خارجية. لا يُحمّل Meta Pixel ولا تُرسل إليه أحداث التحويل إلا بعد موافقتك الصريحة عبر خيار «قبول»؛ يمكنك رفضه أو تغيير اختيارك من «إعدادات ملفات الارتباط» في التذييل. عند الموافقة فقط، قد نرسل إلى Meta أحداثًا مرتبطة بالزيارة أو التواصل، مع معرّفات ومعلومات اتصال مجزأة تشفيريًا لأغراض قياس الإعلانات. نحتفظ بأحداث التحليلات الخام لمدة 90 يومًا ثم نحذفها، ونبقي ملخصات إحصائية يومية. تُستخدم بيانات نموذج الطلب للرد عليك ومتابعة طلبك، وقد تُرسل تفاصيله إلى بريد تنبيهات المالك إذا فُعّلت هذه الميزة. لا ترسل كلمات مرور أو بيانات دفع عبر النموذج. راجع واعتمد هذه المسودة بما يتوافق مع القوانين المعمول بها قبل النشر النهائي.",
+      legacySeoDescription:
+        "مسودة سياسة الخصوصية لمراجعتها وتعديلها قبل النشر الرسمي.",
+    },
+    terms: {
+      seedKey: "terms:terms_draft",
+      legacyTitle: "مسودة قابلة للتحرير",
+      legacyBody:
+        "هذه مسودة أولية وليست شروطًا قانونية نهائية. إرسال نموذج التواصل لا ينشئ عقدًا أو التزامًا ببدء الخدمة. يوضّح عرض السعر والاتفاق المكتوب نطاق العمل، والأسعار، والاستضافة، والصيانة، والملكية، ومدة التنفيذ، والتعديلات، وشروط الإيقاف. راجع النص النهائي واعتمده قانونيًا قبل نشره أو الاعتماد عليه.",
+      legacySeoDescription:
+        "مسودة شروط الخدمة لمراجعتها وتعديلها قبل النشر الرسمي.",
+    },
+  },
+  en: {
+    privacy: {
+      seedKey: "en:privacy:privacy_draft",
+      legacyTitle: "Draft for review",
+      legacyBody:
+        "This editable draft is not final legal advice. We use first-party analytics to measure page visits and site interactions; these analytics do not rely on cookies or third-party trackers. The Meta Pixel is not loaded and conversion events are not sent to Meta unless you explicitly choose Accept. You can reject it or change your choice using Cookie settings in the footer. Only after consent, we may send Meta visit or contact events with cryptographically hashed identifiers and contact details to measure advertising. Raw analytics events are kept for 90 days and then deleted; daily statistical summaries remain. Information submitted through the quote form is used to respond and manage your request, and may be sent to the owner's lead-alert email if that feature is enabled. Do not submit passwords or payment details through the form. Review and approve this draft for applicable laws before final publication.",
+      legacySeoDescription:
+        "A draft privacy policy for review and approval before publication.",
+    },
+    terms: {
+      seedKey: "en:terms:terms_draft",
+      legacyTitle: "Draft for review",
+      legacyBody:
+        "This is an initial draft, not final legal terms. Sending a contact form does not create a contract or require either party to start work. The written quote and agreement should define the scope, prices, hosting, maintenance, ownership, delivery timeline, revisions, and cancellation terms. Have the final text reviewed and approved before publishing or relying on it.",
+      legacySeoDescription:
+        "A draft of the service terms for review and approval before publication.",
+    },
+  },
+} as const;

@@ -4,18 +4,19 @@ import { IBM_Plex_Sans_Arabic, Inter, Poppins } from "next/font/google";
 import "./globals.css";
 
 const arabicFont = IBM_Plex_Sans_Arabic({
-  subsets: ["arabic"],
+  subsets: ["arabic", "latin"],
   weight: ["400", "500", "700"],
   display: "swap",
   variable: "--font-arabic",
-  preload: true,
+  preload: false,
 });
 
 const englishFont = Inter({
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
   display: "swap",
   variable: "--font-inter",
-  preload: true,
+  preload: false,
 });
 
 const wordmarkFont = Poppins({

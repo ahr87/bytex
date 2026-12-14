@@ -14,10 +14,6 @@ import {
 import { parseSectionContent } from "@/lib/content/section-schemas";
 import type { SectionType } from "@/lib/content/types";
 import {
-  replaceLegacyLegalContent,
-  replaceLegacyLegalDescription,
-} from "@/lib/legal-content";
-import {
   normalizeLegacyFaqAnswer,
   normalizeLegacyPlanFeatures,
   normalizeLegacySectionCopy,
@@ -177,47 +173,19 @@ async function queryPage(slug: string, locale: SiteLocale) {
         section.type,
         section.content,
       ) as Record<string, unknown>;
-      const legalContent =
-        section.type === "rich_text" &&
-        (page.slug === "privacy" || page.slug === "terms")
-          ? replaceLegacyLegalContent(
-              locale,
-              page.slug,
-              section.seedKey,
-              parsed,
-            )
-          : parsed;
       const content = normalizeLegacySectionCopy(
         locale,
         page.slug,
         section.seedKey,
-        legalContent,
+        parsed,
       );
       return { ...section, content };
     });
   const lastUpdatedAt = pageSections.reduce<Date | null>((latest, section) => {
     return latest && latest > section.updatedAt ? latest : section.updatedAt;
   }, null);
-  const legalSlug =
-    page.slug === "privacy"
-      ? "privacy"
-      : page.slug === "terms"
-        ? "terms"
-        : null;
-  const normalizedPage =
-    legalSlug && page.seoDescription
-      ? {
-          ...page,
-          seoDescription: replaceLegacyLegalDescription(
-            locale,
-            legalSlug,
-            page.seoDescription,
-          ),
-        }
-      : page;
-
   return {
-    page: normalizedPage,
+    page,
     lastUpdatedAt,
     locale,
     settings: settings[0]
