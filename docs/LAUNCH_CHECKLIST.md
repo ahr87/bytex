@@ -51,15 +51,18 @@ The manual `pg_restore` command is destructive to matching database objects. It 
 ## 4. Publish manually on Autoscale
 
 - [ ] In the Replit Project Editor, open **Publish** (or **Tools → Publishing**) and select **Autoscale** under **Adjust settings**.
-- [ ] Review the build and run settings, production Secrets, and database target. Confirm `NEXT_PUBLIC_SITE_URL` is already set to `https://bytexiq.com`.
+- [ ] Review the build command `npm run build`, run command `npm run start:production`, production Secrets, and database target. Confirm `NEXT_PUBLIC_SITE_URL` is already set to `https://bytexiq.com`.
+- [ ] Replit applies the development-to-production schema diff during Publish. The production run command then performs the safe initial content seed before starting Next.js.
 - [ ] Select **Publish** yourself after review. Wait for the successful build and open the generated production URL.
 
-Do not point production at a development database. Do not run `npm run db:seed` against production; it can change seeded site content.
+Do not point production at a development database. Do not run `npm run db:seed` against production; it can change seeded site content. Do not add custom schema migrations to the production build or startup command; Replit applies the managed schema during Publish.
 
-## 5. Apply and verify database migrations
+## 5. Verify the production schema and initial content
 
-- [ ] In the production runtime/environment with the Production `DATABASE_URL`, run `npm run db:migrate`.
-- [ ] Confirm the command finishes successfully and applies the committed migrations. Do not paste the database URL into chat or commit it.
+- [ ] Review the Publish result to confirm Replit applied the schema changes successfully.
+- [ ] On the first app start with no page content, `npm run start:production` runs `npm run db:seed:initial` in one transaction before `npm start`. It creates public site content and a seed marker, but never creates users/admins or touches leads/events.
+- [ ] If any page or initial-seed marker already exists, the initial seed logs `content exists, skipping` and makes no content changes.
+- [ ] Confirm the production startup logs show the initial seed result before Next.js starts. Do not paste the database URL into chat or commit it.
 - [ ] Check `/api/health` returns HTTP 200 with `{"ok":true,"db":"ok"}`.
 
 ## 6. Create the production owner
