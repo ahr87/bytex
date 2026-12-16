@@ -1,4 +1,5 @@
 import type { Pool } from "pg";
+import { missingRequiredTableError } from "@/lib/required-table-errors";
 
 export function baghdadDay(date: Date) {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -173,7 +174,7 @@ export async function runDailyMaintenance(
     return { status: "completed", day, expiredLeadCount: expiredIds.length };
   } catch (error) {
     await client.query("ROLLBACK");
-    throw error;
+    throw missingRequiredTableError("Daily maintenance", error) ?? error;
   } finally {
     client.release();
   }

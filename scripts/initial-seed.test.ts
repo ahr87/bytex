@@ -7,6 +7,7 @@ type SeedState = {
   hasPages: boolean;
   hasMarker: boolean;
   writes: string[];
+  missingTable?: string;
 };
 
 function fakePool(state: SeedState) {
@@ -15,6 +16,12 @@ function fakePool(state: SeedState) {
     async query(query: string, values?: unknown[]) {
       queries.push(query);
       if (query.includes("EXISTS (SELECT 1 FROM pages)")) {
+        if (state.missingTable) {
+          throw Object.assign(
+            new Error(`relation "${state.missingTable}" does not exist`),
+            { code: "42P01" },
+          );
+        }
         return {
           rows: [
             {
@@ -79,6 +86,20 @@ test("a second initial-seed run skips all writes", async () => {
       /^\s*(INSERT|UPDATE|DELETE)\b/iu.test(query),
     ),
     false,
+  );
+});
+
+test("a missing required table reports the migration needed", async () => {
+  const database = fakePool({
+    hasPages: false,
+    hasMarker: false,
+    writes: [],
+    missingTable: "initial_seed_markers",
+  });
+
+  await assert.rejects(
+    runInitialSeed(database.pool, (client) => client, async () => {}),
+    /Initial content seed stopped because "initial_seed_markers" is missing/u,
   );
 });
 

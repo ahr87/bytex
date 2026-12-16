@@ -142,3 +142,23 @@ test("maintenance records the day and deletes leads only after a successful clai
     /< now\(\) - interval '24 months'/u,
   );
 });
+
+test("a missing required table reports the migration needed", async () => {
+  const database = fakePool((query) => {
+    if (query.includes("pg_try_advisory_xact_lock")) {
+      return { rows: [{ locked: true }] };
+    }
+    if (query.includes("SELECT last_run_date::text")) {
+      throw Object.assign(
+        new Error('relation "maintenance_runs" does not exist'),
+        { code: "42P01" },
+      );
+    }
+    return {};
+  });
+
+  await assert.rejects(
+    runDailyMaintenance(database.pool, new Date("2026-12-14T12:00:00.000Z")),
+    /Daily maintenance stopped because "maintenance_runs" is missing/u,
+  );
+});
