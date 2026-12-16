@@ -1,4 +1,5 @@
 import type { Pool, PoolClient } from "pg";
+import { missingRequiredTableError } from "@/lib/required-table-errors";
 
 export const initialSeedMarkerKey = "bytex_initial_content_v1";
 
@@ -44,7 +45,7 @@ export async function runInitialSeed<Database>(
     return "seeded";
   } catch (error) {
     await client.query("ROLLBACK");
-    throw error;
+    throw missingRequiredTableError("Initial content seed", error) ?? error;
   } finally {
     client.release();
   }

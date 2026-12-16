@@ -11,6 +11,12 @@ The web preview runs on port `5000` with `npm run dev`.
 
 R2 uploads are optional. When R2 is not configured, admins can select existing repository images, but new uploads are disabled.
 
+## Database migration automation
+
+- Replit runs `scripts/post-merge.sh` after Replit task merges. It applies Drizzle migrations to the Development database before rebuilding.
+- Direct Agent commits and external GitHub pushes do not trigger that post-merge hook. After changing migrations in those flows, run the configured Replit post-merge setup or run `npm run db:migrate` against Development.
+- Never run Drizzle migrations against Production. Replit Publish applies the schema diff from Development to Production.
+
 ## Project conventions
 
 - Keep database access in server-only modules under `src/db` and `src/lib`.
