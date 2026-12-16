@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { asRecord, asRecordList, asText, asTextList } from "./types";
@@ -21,15 +22,16 @@ export function Hero({
     ? headlineParts
     : [{ text: asText(content.headline), highlight: false }];
   let wordSequence = 0;
-  const headlineGroups = words.map((part) => ({
-    highlight: Boolean(part.highlight),
-    words: asText(part.text)
-      .trim()
-      .split(/\s+/u)
-      .filter(Boolean)
-      .map((text) => ({ text, index: wordSequence++ })),
-  }));
-  const totalWords = wordSequence;
+  const headlineGroups = words
+    .map((part) => ({
+      highlight: Boolean(part.highlight),
+      words: asText(part.text)
+        .trim()
+        .split(/\s+/u)
+        .filter(Boolean)
+        .map((text) => ({ text, index: wordSequence++ })),
+    }))
+    .filter((group) => group.words.length > 0);
   return (
     <section
       id="hero-spotlight"
@@ -54,23 +56,21 @@ export function Hero({
           ) : null}
           <h1 className="hero-words-enter max-w-4xl text-[clamp(2.7rem,7vw,5.75rem)] font-bold leading-[1.17] tracking-[-.045em]">
             {headlineGroups.map((group, groupIndex) => {
-              const renderedWords = group.words.map((word) => (
-                <span
-                  key={word.index}
-                  style={{
-                    animationDelay: `${120 + word.index * 70}ms`,
-                    marginInlineEnd: word.index < totalWords - 1 ? "0.25em" : 0,
-                  }}
-                  className={`hero-word inline-block ${group.highlight ? "text-teal" : ""}`}
-                >
-                  {word.text}
-                </span>
+              const renderedWords = group.words.map((word, wordIndex) => (
+                <Fragment key={word.index}>
+                  <span
+                    style={{
+                      animationDelay: `${120 + word.index * 70}ms`,
+                    }}
+                    className={`hero-word inline-block ${group.highlight ? "text-teal" : ""}`}
+                  >
+                    {word.text}
+                  </span>
+                  {wordIndex < group.words.length - 1 ? " " : null}
+                </Fragment>
               ));
-              return group.highlight ? (
-                <span
-                  key={`highlight-${groupIndex}`}
-                  className="hero-highlight relative inline-block"
-                >
+              const renderedGroup = group.highlight ? (
+                <span className="hero-highlight relative inline-block">
                   {renderedWords}
                   <span
                     aria-hidden="true"
@@ -83,6 +83,12 @@ export function Hero({
                 </span>
               ) : (
                 renderedWords
+              );
+              return (
+                <Fragment key={`headline-group-${groupIndex}`}>
+                  {renderedGroup}
+                  {groupIndex < headlineGroups.length - 1 ? " " : null}
+                </Fragment>
               );
             })}
           </h1>
