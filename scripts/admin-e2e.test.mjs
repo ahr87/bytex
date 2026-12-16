@@ -13,7 +13,7 @@ import { chromium } from "playwright-core";
 const { Pool } = pg;
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const migrationScript = "db:migrate";
-const testTimeoutMs = 360_000;
+const testTimeoutMs = 480_000;
 
 class CookieJar {
   values = new Map();
@@ -446,6 +446,30 @@ test(
       assert.equal(seedTableCounts.rows[0].seed_markers, 1);
       const legacyArabicPrivacyBody =
         "هذه مسودة أولية قابلة للتحرير وليست نصًا قانونيًا نهائيًا. نستخدم تحليلات داخلية للطرف الأول لقياس زيارات الصفحات والتفاعل مع الموقع؛ لا تعتمد هذه التحليلات على ملفات ارتباط أو أدوات تتبع تابعة لجهات خارجية. لا يُحمّل Meta Pixel ولا تُرسل إليه أحداث التحويل إلا بعد موافقتك الصريحة عبر خيار «قبول»؛ يمكنك رفضه أو تغيير اختيارك من «إعدادات ملفات الارتباط» في التذييل. عند الموافقة فقط، قد نرسل إلى Meta أحداثًا مرتبطة بالزيارة أو التواصل، مع معرّفات ومعلومات اتصال مجزأة تشفيريًا لأغراض قياس الإعلانات. نحتفظ بأحداث التحليلات الخام لمدة 90 يومًا ثم نحذفها، ونبقي ملخصات إحصائية يومية. تُستخدم بيانات نموذج الطلب للرد عليك ومتابعة طلبك، وقد تُرسل تفاصيله إلى بريد تنبيهات المالك إذا فُعّلت هذه الميزة. لا ترسل كلمات مرور أو بيانات دفع عبر النموذج. راجع واعتمد هذه المسودة بما يتوافق مع القوانين المعمول بها قبل النشر النهائي.";
+      const legalSeedKeys = [
+        "privacy:privacy_draft",
+        "terms:terms_draft",
+        "en:privacy:privacy_draft",
+        "en:terms:terms_draft",
+      ];
+      const originalLegalSections = await databasePool.query(
+        `SELECT seed_key, content->>'title' AS title, content->>'body' AS body
+         FROM sections
+         WHERE seed_key = ANY($1::text[])`,
+        [legalSeedKeys],
+      );
+      assert.equal(originalLegalSections.rowCount, legalSeedKeys.length);
+      const originalLegalBySeedKey = new Map(
+        originalLegalSections.rows.map((row) => [row.seed_key, row]),
+      );
+
+      await databasePool.query(
+        `UPDATE sections
+         SET updated_at = '2026-12-14T00:00:00Z'
+         WHERE seed_key = ANY($1::text[])`,
+        [legalSeedKeys],
+      );
+
       await databasePool.query(
         `UPDATE sections
          SET content = jsonb_build_object('title', $1::text, 'body', $2::text),
@@ -473,6 +497,75 @@ test(
          SET seo_description = $1::text
          WHERE slug = 'privacy' AND locale = 'en'`,
         ["A draft privacy policy for review and approval before publication."],
+      );
+
+      await t.test(
+        "legal backfill replaces exact placeholders and preserves edits",
+        async () => {
+          const snapshotLegalRows = async () =>
+            databasePool.query(
+              `SELECT seed_key, content::text AS content,
+                      content->>'title' AS title,
+                      content->>'body' AS body,
+                      updated_at::text AS updated_at
+               FROM sections
+               WHERE seed_key = ANY($1::text[])
+               ORDER BY seed_key`,
+              [legalSeedKeys],
+            );
+          const snapshotLegalPages = async () =>
+            databasePool.query(
+              `SELECT slug, locale::text AS locale, seo_description
+               FROM pages
+               WHERE slug IN ('privacy', 'terms')
+               ORDER BY slug, locale`,
+            );
+
+          const firstOutput = await runCommand(
+            "npm",
+            ["run", "db:backfill:legal"],
+            isolatedEnv,
+          );
+          assert.match(firstOutput, /Legal content backfill complete:/u);
+
+          const firstSections = await snapshotLegalRows();
+          const firstPages = await snapshotLegalPages();
+          const firstBySeedKey = new Map(
+            firstSections.rows.map((row) => [row.seed_key, row]),
+          );
+          const restoredArabicPrivacy = firstBySeedKey.get(
+            "privacy:privacy_draft",
+          );
+          const originalArabicPrivacy = originalLegalBySeedKey.get(
+            "privacy:privacy_draft",
+          );
+          assert.equal(restoredArabicPrivacy?.title, originalArabicPrivacy?.title);
+          assert.equal(restoredArabicPrivacy?.body, originalArabicPrivacy?.body);
+
+          const editedEnglishPrivacy = firstBySeedKey.get(
+            "en:privacy:privacy_draft",
+          );
+          assert.equal(
+            editedEnglishPrivacy?.title,
+            originalLegalBySeedKey.get("en:privacy:privacy_draft")?.title,
+          );
+          assert.equal(
+            editedEnglishPrivacy?.body,
+            "An editor changed this privacy text before the backfill.",
+          );
+
+          const secondOutput = await runCommand(
+            "npm",
+            ["run", "db:backfill:legal"],
+            isolatedEnv,
+          );
+          assert.match(
+            secondOutput,
+            /Legal content backfill complete: 0 sections, 0 page descriptions, and 0 saved drafts updated\./u,
+          );
+          assert.deepEqual((await snapshotLegalRows()).rows, firstSections.rows);
+          assert.deepEqual((await snapshotLegalPages()).rows, firstPages.rows);
+        },
       );
 
       const port = await findFreePort();
@@ -1844,7 +1937,22 @@ test(
           const publicHtml = await publicPage.text();
           assert.ok(publicHtml.includes(marker));
           assert.ok(publicHtml.includes("سياسة خصوصية محدّثة"));
-          assert.ok(publicHtml.includes("14 كانون الأول 2026"));
+          const latestLegalSectionUpdate = await databasePool.query(
+            `SELECT MAX(updated_at) AS updated_at
+             FROM sections
+             WHERE page_id = $1 AND deleted_at IS NULL`,
+            [pageId],
+          );
+          const publishedUpdatedDate = new Intl.DateTimeFormat(
+            "ar-IQ-u-nu-latn",
+            {
+              day: "numeric",
+              month: "long",
+              year: "numeric",
+              timeZone: "UTC",
+            },
+          ).format(latestLegalSectionUpdate.rows[0].updated_at);
+          assert.ok(publicHtml.includes(publishedUpdatedDate));
           assert.doesNotMatch(publicHtml, /مسودة قابلة للتحرير/u);
         },
       );
