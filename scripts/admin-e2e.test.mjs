@@ -1300,6 +1300,11 @@ test(
                 .first()
                 .isVisible(),
             );
+            assert.equal(
+              await page.locator("a.fixed.bottom-5.start-5").isVisible(),
+              false,
+              "The floating chat bubble must not cover calculator controls on mobile.",
+            );
             const pageWidths = await page.evaluate(() => ({
               viewport: document.documentElement.clientWidth,
               content: document.documentElement.scrollWidth,

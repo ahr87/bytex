@@ -117,7 +117,7 @@ export async function ProfitPage({ locale }: { locale: SiteLocale }) {
           />
         </main>
         <HomeFooter data={displayData} />
-        <SiteWhatsApp data={displayData} />
+        <SiteWhatsApp data={displayData} hideOnMobile />
       </div>
     </PageMotion>
   );

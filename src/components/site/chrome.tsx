@@ -167,7 +167,13 @@ export function SiteFooter({ data }: { data: SiteData }) {
   );
 }
 
-export function SiteWhatsApp({ data }: { data: SiteData }) {
+export function SiteWhatsApp({
+  data,
+  hideOnMobile = false,
+}: {
+  data: SiteData;
+  hideOnMobile?: boolean;
+}) {
   const number = data.settings?.whatsappNumber?.replace(/\D/g, "");
   const message = data.settings?.primaryCtaText;
   if (!number || !message) return null;
@@ -175,7 +181,7 @@ export function SiteWhatsApp({ data }: { data: SiteData }) {
   return (
     <a
       aria-label={message}
-      className="fixed bottom-5 start-5 z-50 inline-flex h-12 w-12 items-center justify-center rounded-full bg-teal text-ink shadow-lg outline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink"
+      className={`fixed bottom-5 start-5 z-50 ${hideOnMobile ? "hidden sm:inline-flex" : "inline-flex"} h-12 w-12 items-center justify-center rounded-full bg-teal text-ink shadow-lg outline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink`}
       href={`https://wa.me/${number}?text=${encodeURIComponent(message)}`}
       rel="noreferrer"
       target="_blank"
