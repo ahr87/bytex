@@ -46,12 +46,22 @@ export const leadStatusEnum = pgEnum("lead_status", [
   "lost",
 ]);
 
+export const sellerLeadStatusEnum = pgEnum("seller_lead_status", [
+  "new",
+  "contacted",
+  "interviewed",
+  "paid",
+  "not_interested",
+]);
+
 export const eventTypeEnum = pgEnum("event_type", [
   "page_view",
   "cta_click",
   "whatsapp_click",
   "quote_calculator_used",
+  "profit_calculator_used",
   "quote_submitted",
+  "seller_lead_submitted",
   "language_switch",
   "quote_submit",
   "plan_view",
@@ -258,6 +268,36 @@ export const leads = pgTable("leads", {
   status: leadStatusEnum("status").notNull().default("new"),
   notes: text("notes").notNull().default(""),
 });
+
+export const sellerLeads = pgTable(
+  "seller_leads",
+  {
+    id: serial("id").primaryKey(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    name: text("name").notNull(),
+    phone: text("phone").notNull(),
+    page: text("page").notNull(),
+    ordersRange: text("orders_range").notNull(),
+    mainPain: text("main_pain").notNull(),
+    calculatorSnapshot: jsonb("calculator_snapshot")
+      .$type<{
+        inputs: Record<string, number | string | boolean>;
+        results: Record<string, number>;
+      }>()
+      .notNull(),
+    utmSource: text("utm_source"),
+    utmCampaign: text("utm_campaign"),
+    utmContent: text("utm_content"),
+    status: sellerLeadStatusEnum("status").notNull().default("new"),
+    notes: text("notes").notNull().default(""),
+  },
+  (table) => [
+    index("seller_leads_created_at_idx").on(table.createdAt),
+    index("seller_leads_status_created_at_idx").on(table.status, table.createdAt),
+  ],
+);
 
 export const events = pgTable(
   "events",

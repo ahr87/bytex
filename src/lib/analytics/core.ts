@@ -5,7 +5,9 @@ export const analyticsEventNames = [
   "page_view",
   "whatsapp_click",
   "quote_calculator_used",
+  "profit_calculator_used",
   "quote_submitted",
+  "seller_lead_submitted",
   "cta_click",
   "language_switch",
 ] as const;

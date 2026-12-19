@@ -1244,6 +1244,219 @@ test(
       );
 
       await t.test(
+        "profit calculator captures mobile leads, analytics, and admin updates",
+        async () => {
+          for (const [pathName, expectedTitle] of [
+            ["/profit", "تبيع هواية"],
+            ["/en/profit", "You sell a lot"],
+          ]) {
+            const response = await testFetch(`${origin}${pathName}`);
+            assert.equal(response.status, 200);
+            assert.ok((await response.text()).includes(expectedTitle));
+          }
+
+          const browser = await chromium.launch({
+            executablePath: "/repl/tools/bin/chromium",
+            headless: true,
+            args: [
+              "--no-sandbox",
+              "--disable-extensions",
+              "--disable-dev-shm-usage",
+              "--disable-gpu",
+              "--no-zygote",
+              "--renderer-process-limit=2",
+            ],
+          });
+          try {
+            const context = await browser.newContext({
+              ignoreHTTPSErrors: true,
+              viewport: { width: 375, height: 812 },
+            });
+            await context.addCookies([
+              {
+                name: "bytex_marketing_consent",
+                value: "rejected",
+                url: origin,
+                secure: true,
+                sameSite: "Lax",
+              },
+            ]);
+            const page = await context.newPage();
+            const response = await page.goto(
+              `${origin}/profit?utm_source=mobile-e2e&utm_campaign=profit-launch&utm_content=ad-01`,
+              { waitUntil: "domcontentloaded" },
+            );
+            assert.equal(response?.status(), 200);
+            await page.getByRole("heading", { level: 1 }).waitFor();
+            assert.equal(
+              await page.getByRole("heading", { level: 1 }).innerText(),
+              "تبيع هواية… بس تعرف شكد تربح فعلاً؟",
+            );
+            assert.ok(
+              await page
+                .getByText("خسارتك من الراجع هالشهر")
+                .first()
+                .isVisible(),
+            );
+            const pageWidths = await page.evaluate(() => ({
+              viewport: document.documentElement.clientWidth,
+              content: document.documentElement.scrollWidth,
+            }));
+            assert.ok(
+              pageWidths.content <= pageWidths.viewport,
+              `The 375px calculator layout overflows horizontally: ${JSON.stringify(pageWidths)}`,
+            );
+
+            await page.locator("#lead-name").fill("Disposable Profit Seller");
+            await page.locator("#lead-phone").fill("07721234567");
+            await page.locator("#lead-page").fill("Test Boutique");
+            await page
+              .locator("#lead-orders-range")
+              .selectOption("100_300");
+            await page.locator("#lead-main-pain").selectOption("returns");
+            await page.locator(".consent input").check();
+            await page.waitForTimeout(2_600);
+            await page.getByRole("button", { name: "اطلب تواصل سريع" }).click();
+            await page
+              .getByText(
+                "وصلنا طلبك. راح نتواصل وياك خلال ساعتين بأوقات الدوام.",
+              )
+              .waitFor({ timeout: 15_000 });
+
+            let leadRow;
+            for (let attempt = 0; attempt < 20; attempt += 1) {
+              const result = await databasePool.query(
+                `SELECT id, phone, page, orders_range, main_pain,
+                        calculator_snapshot, utm_source, utm_campaign,
+                        utm_content
+                   FROM seller_leads
+                  WHERE name = $1`,
+                ["Disposable Profit Seller"],
+              );
+              leadRow = result.rows[0];
+              if (leadRow) break;
+              await new Promise((resolve) => setTimeout(resolve, 250));
+            }
+            assert.ok(leadRow, "The calculator lead should be stored.");
+            assert.equal(leadRow.phone, "+9647721234567");
+            assert.equal(leadRow.page, "Test Boutique");
+            assert.equal(leadRow.orders_range, "100_300");
+            assert.equal(leadRow.main_pain, "returns");
+            assert.equal(leadRow.utm_source, "mobile-e2e");
+            assert.equal(leadRow.utm_campaign, "profit-launch");
+            assert.equal(leadRow.utm_content, "ad-01");
+            assert.equal(
+              Number(leadRow.calculator_snapshot.results.netProfitIqd),
+              2_105_000,
+            );
+            const calculatedEvent = await databasePool.query(
+              "SELECT type FROM events WHERE path = '/profit' AND type = 'profit_calculator_used' LIMIT 1",
+            );
+            assert.equal(calculatedEvent.rowCount, 1);
+
+            const rateTestApi = apiClient(origin, new CookieJar());
+            for (let requestNumber = 1; requestNumber <= 6; requestNumber += 1) {
+              const submission = await rateTestApi("/api/seller-leads", {
+                method: "POST",
+                headers: {
+                  "x-forwarded-for": "198.51.100.77",
+                  "user-agent": "Seller lead rate-limit test",
+                },
+                body: {
+                  locale: "ar",
+                  name: `Disposable rate test ${requestNumber}`,
+                  phone: "07721234567",
+                  page: "Rate test",
+                  ordersRange: "under_100",
+                  mainPain: "order_tracking",
+                  calculatorSnapshot: {
+                    ordersSent: 200,
+                    averagePriceIqd: 35_000,
+                    averageCostIqd: 18_000,
+                    deliveryPayer: "customer",
+                    deliveryFeeIqd: 5_000,
+                    returnRatePercent: 15,
+                    returnFeeIqd: 5_000,
+                    adSpend: 300,
+                    adCurrency: "USD",
+                    usdRate: 1_450,
+                    otherCostsIqd: 200_000,
+                  },
+                  consent: true,
+                  website: "",
+                  formStartedAt: Date.now() - 5_000,
+                },
+              });
+              assert.equal(
+                submission.response.status,
+                requestNumber <= 5 ? 201 : 429,
+                `Seller lead submission ${requestNumber} should respect the five-per-minute limit.`,
+              );
+            }
+
+            const adminList = await ownerApi("/api/admin/seller-leads");
+            assert.equal(adminList.response.status, 200);
+            assert.ok(
+              adminList.data.leads.some(
+                (lead) => lead.id === leadRow.id,
+              ),
+            );
+            const csvResponse = await testFetch(
+              `${origin}/api/admin/seller-leads/export`,
+              {
+                headers: new Headers({
+                  origin,
+                  cookie: ownerJar.header(),
+                }),
+              },
+            );
+            assert.equal(csvResponse.status, 200);
+            assert.ok(
+              (await csvResponse.text()).includes("Disposable Profit Seller"),
+            );
+
+            await context.addCookies(
+              [...ownerJar.values].map(([name, value]) => ({
+                name,
+                value,
+                url: origin,
+                secure: true,
+                httpOnly: true,
+                sameSite: "Lax",
+              })),
+            );
+            await page.goto(`${origin}/admin/leads?view=seller`, {
+              waitUntil: "domcontentloaded",
+            });
+            await page
+              .getByRole("heading", { name: "طلبات حاسبة الربح" })
+              .waitFor();
+            const leadCard = page
+              .locator(".admin-lead-card")
+              .filter({ hasText: "Disposable Profit Seller" });
+            await leadCard.locator("select").selectOption("contacted");
+            await leadCard.locator("textarea").fill("Disposable E2E follow-up.");
+            await leadCard
+              .getByRole("button", { name: "حفظ التحديث" })
+              .click();
+            await page
+              .getByRole("status")
+              .filter({ hasText: `تم حفظ تحديث الطلب #${leadRow.id}.` })
+              .waitFor();
+            const saved = await databasePool.query(
+              "SELECT status, notes FROM seller_leads WHERE id = $1",
+              [leadRow.id],
+            );
+            assert.equal(saved.rows[0]?.status, "contacted");
+            assert.equal(saved.rows[0]?.notes, "Disposable E2E follow-up.");
+            await context.close();
+          } finally {
+            await browser.close();
+          }
+        },
+      );
+
+      await t.test(
         "analytics tracks only public events and protects consent and lead data",
         async () => {
           const beforeResponse = await ownerApi("/api/admin/analytics?days=7");
@@ -1318,6 +1531,17 @@ test(
             },
           });
           assert.equal(forgedLead.response.status, 400);
+          const forgedSellerLead = await anonymousApi("/api/track", {
+            method: "POST",
+            headers: analyticsHeaders,
+            body: {
+              eventName: "seller_lead_submitted",
+              eventId: randomUUID(),
+              path: "/profit",
+              locale: "ar",
+            },
+          });
+          assert.equal(forgedSellerLead.response.status, 400);
 
           for (const [userAgent, extraHeaders] of [
             ["Googlebot", {}],
@@ -1997,6 +2221,64 @@ test(
             ],
           );
 
+          const expiredSellerLead = await databasePool.query(
+            `INSERT INTO seller_leads (
+               created_at, name, phone, page, orders_range, main_pain,
+               calculator_snapshot
+             )
+             VALUES (
+               now() - interval '25 months',
+               'Expired Calculator Lead',
+               '+964770000003',
+               'Test page',
+               'under_100',
+               'returns',
+               '{}'::jsonb
+             )
+             RETURNING id`,
+          );
+          const expiredSellerLeadId = String(expiredSellerLead.rows[0].id);
+          await databasePool.query(
+            `INSERT INTO audit_log (created_at, action, entity, entity_id, diff)
+             VALUES (
+               now() - interval '25 months',
+               'update',
+               'seller_lead',
+               $1,
+               $2::jsonb
+             )`,
+            [
+              expiredSellerLeadId,
+              JSON.stringify({ after: { notes: expiredMarker } }),
+            ],
+          );
+
+          const activeSellerLead = await databasePool.query(
+            `INSERT INTO seller_leads (
+               created_at, name, phone, page, orders_range, main_pain,
+               calculator_snapshot
+             )
+             VALUES (
+               now() - interval '25 months',
+               'Recently Updated Calculator Lead',
+               '+964770000004',
+               'Test page',
+               'under_100',
+               'returns',
+               '{}'::jsonb
+             )
+             RETURNING id`,
+          );
+          const activeSellerLeadId = String(activeSellerLead.rows[0].id);
+          await databasePool.query(
+            `INSERT INTO audit_log (action, entity, entity_id, diff)
+             VALUES ('update', 'seller_lead', $1, $2::jsonb)`,
+            [
+              activeSellerLeadId,
+              JSON.stringify({ after: { notes: "Recent activity" } }),
+            ],
+          );
+
           await databasePool.query(
             "DELETE FROM maintenance_runs WHERE job_name = 'daily_analytics_and_retention'",
           );
@@ -2031,6 +2313,36 @@ test(
             [activeLeadId],
           );
           assert.equal(activeAudit.rowCount, 1);
+
+          const expiredSellerRows = await databasePool.query(
+            "SELECT id FROM seller_leads WHERE id = $1",
+            [expiredSellerLead.rows[0].id],
+          );
+          assert.equal(expiredSellerRows.rowCount, 0);
+          const expiredSellerAudit = await databasePool.query(
+            "SELECT diff FROM audit_log WHERE entity = 'seller_lead' AND entity_id = $1",
+            [expiredSellerLeadId],
+          );
+          assert.equal(expiredSellerAudit.rowCount, 0);
+          assert.equal(
+            JSON.stringify(expiredSellerAudit.rows).includes(expiredMarker),
+            false,
+          );
+
+          const activeSellerRows = await databasePool.query(
+            "SELECT id FROM seller_leads WHERE id = $1",
+            [activeSellerLead.rows[0].id],
+          );
+          assert.equal(
+            activeSellerRows.rowCount,
+            1,
+            "Recent calculator-lead activity should extend the retention window.",
+          );
+          const activeSellerAudit = await databasePool.query(
+            "SELECT id FROM audit_log WHERE entity = 'seller_lead' AND entity_id = $1",
+            [activeSellerLeadId],
+          );
+          assert.equal(activeSellerAudit.rowCount, 1);
         },
       );
 

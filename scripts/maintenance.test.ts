@@ -63,6 +63,12 @@ test("a competing app instance skips the destructive maintenance queries", async
   );
   assert.equal(
     database.queries.some(({ query }) =>
+      query.includes("DELETE FROM seller_leads"),
+    ),
+    false,
+  );
+  assert.equal(
+    database.queries.some(({ query }) =>
       query.includes("INSERT INTO maintenance_runs"),
     ),
     false,
@@ -92,19 +98,26 @@ test("a completed Baghdad day is not processed again", async () => {
   );
   assert.equal(
     database.queries.some(({ query }) =>
+      query.includes("DELETE FROM seller_leads"),
+    ),
+    false,
+  );
+  assert.equal(
+    database.queries.some(({ query }) =>
       query.includes("INSERT INTO maintenance_runs"),
     ),
     false,
   );
 });
 
-test("maintenance records the day and deletes leads only after a successful claim", async () => {
+test("maintenance records the day and deletes inactive quote and calculator leads", async () => {
   const database = fakePool((query) => {
     if (query.includes("pg_try_advisory_xact_lock")) {
       return { rows: [{ locked: true }] };
     }
     if (query.includes("SELECT last_run_date::text")) return { rows: [] };
     if (query.includes("SELECT lead.id")) return { rows: [{ id: 41 }] };
+    if (query.includes("SELECT seller_lead.id")) return { rows: [{ id: 52 }] };
     return {};
   });
 
@@ -117,6 +130,7 @@ test("maintenance records the day and deletes leads only after a successful clai
     status: "completed",
     day: "2026-12-14",
     expiredLeadCount: 1,
+    expiredSellerLeadCount: 1,
   });
   const marker = database.queries.find(({ query }) =>
     query.includes("INSERT INTO maintenance_runs"),
@@ -133,12 +147,28 @@ test("maintenance records the day and deletes leads only after a successful clai
   assert.ok(
     database.queries.some(({ query }) => query.includes("DELETE FROM leads")),
   );
+  assert.ok(
+    database.queries.some(({ query }) =>
+      query.includes("DELETE FROM seller_leads"),
+    ),
+  );
   const expiredLeadQuery = database.queries.find(({ query }) =>
     query.includes("SELECT lead.id"),
   );
   assert.match(expiredLeadQuery?.query ?? "", /MAX\(audit\.created_at\)/u);
   assert.match(
     expiredLeadQuery?.query ?? "",
+    /< now\(\) - interval '24 months'/u,
+  );
+  const expiredSellerLeadQuery = database.queries.find(({ query }) =>
+    query.includes("SELECT seller_lead.id"),
+  );
+  assert.match(
+    expiredSellerLeadQuery?.query ?? "",
+    /MAX\(audit\.created_at\)/u,
+  );
+  assert.match(
+    expiredSellerLeadQuery?.query ?? "",
     /< now\(\) - interval '24 months'/u,
   );
 });

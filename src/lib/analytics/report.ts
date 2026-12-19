@@ -96,7 +96,12 @@ function metricForToday(
   const increment = (metric: AnalyticsMetric, eventType: string) => {
     if (eventType === "page_view") metric.pageViews += 1;
     if (eventType === "whatsapp_click") metric.whatsappClicks += 1;
-    if (eventType === "quote_calculator_used") metric.calculatorUses += 1;
+    if (
+      eventType === "quote_calculator_used" ||
+      eventType === "profit_calculator_used"
+    ) {
+      metric.calculatorUses += 1;
+    }
     if (eventType === "quote_submitted" || eventType === "quote_submit") {
       metric.quoteSubmissions += 1;
     }
@@ -124,7 +129,8 @@ function metricForToday(
     const stage =
       row.type === "whatsapp_click"
         ? "whatsappVisitors"
-        : row.type === "quote_calculator_used"
+        : row.type === "quote_calculator_used" ||
+            row.type === "profit_calculator_used"
           ? "calculatorVisitors"
           : row.type === "quote_submitted" || row.type === "quote_submit"
             ? "quoteVisitors"

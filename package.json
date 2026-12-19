@@ -12,6 +12,7 @@
     "audit:client-bundle": "node scripts/check-client-bundle.mjs",
     "test:admin:e2e": "node --test scripts/admin-e2e.test.mjs",
     "test:analytics": "NODE_OPTIONS='--conditions=react-server' tsx --test scripts/analytics.test.ts",
+    "test:profit": "tsx --test scripts/profit-calculator.test.ts",
     "test:maintenance": "tsx --test scripts/maintenance.test.ts",
     "test:initial-seed": "tsx --test scripts/initial-seed.test.ts",
     "test:content": "tsx --test scripts/content.test.ts",

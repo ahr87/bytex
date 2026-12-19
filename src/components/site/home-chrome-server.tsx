@@ -17,7 +17,7 @@ export function HomeHeader({ data }: { data: SiteData }) {
   const heroContent = asRecord(hero?.content);
   const isHome = data.page.slug === "home";
   const homePath = localizedPagePath("home", data.locale);
-  const navItems: MenuLink[] = [
+  const sectionNavItems: MenuLink[] = [
     ["why_bytex", "why"],
     ["process_steps", "how"],
     ["tech_stack", "tech"],
@@ -31,6 +31,11 @@ export function HomeHeader({ data }: { data: SiteData }) {
       ? [{ label, href: isHome ? `#${id}` : `${homePath}#${id}` }]
       : [];
   });
+  const calculatorLink = {
+    label: data.locale === "en" ? "Calculate your profit" : "احسب ربحك",
+    href: localizedPagePath("profit", data.locale),
+  };
+  const navItems = [...sectionNavItems, calculatorLink];
   const menuLinks = Array.isArray(heroContent.mobileMenuLinks)
     ? heroContent.mobileMenuLinks
         .map((item) => asRecord(item))
@@ -50,6 +55,7 @@ export function HomeHeader({ data }: { data: SiteData }) {
           };
         })
     : [];
+  menuLinks.push(calculatorLink);
   const menuOpenLabel = asText(heroContent.menuOpenLabel);
   const menuCloseLabel = asText(heroContent.menuCloseLabel);
   const menuLabel =
@@ -183,6 +189,15 @@ export function HomeFooter({ data }: { data: SiteData }) {
               </Link>
             </span>
           ))}
+          <span className="inline-flex gap-2">
+            {legalLinks.length ? <span aria-hidden="true">·</span> : null}
+            <Link
+              href={localizedPagePath("profit", data.locale)}
+              className="text-inherit no-underline hover:text-teal"
+            >
+              {data.locale === "en" ? "Calculate your profit" : "احسب ربحك"}
+            </Link>
+          </span>
         </nav>
         <LocaleSwitch
           className="inline-flex min-h-9 min-w-12 items-center justify-center rounded-full border border-white/15 px-3 text-xs font-bold text-[#cfe0ea] no-underline hover:border-teal hover:text-white"

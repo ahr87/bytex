@@ -118,8 +118,16 @@ export async function POST(request: Request) {
     );
   }
 
-  if (parsed.data.eventName === "quote_submitted") {
-    if (!(await hasEventIdForType(parsed.data.eventId, "quote_submitted"))) {
+  if (
+    parsed.data.eventName === "quote_submitted" ||
+    parsed.data.eventName === "seller_lead_submitted"
+  ) {
+    if (
+      !(await hasEventIdForType(
+        parsed.data.eventId,
+        parsed.data.eventName,
+      ))
+    ) {
       return Response.json(
         { ok: false, code: "unverified_conversion" },
         { status: 400 },
@@ -154,7 +162,8 @@ export async function POST(request: Request) {
 
   const pixelEvent =
     parsed.data.eventName === "page_view" ||
-    parsed.data.eventName === "whatsapp_click";
+    parsed.data.eventName === "whatsapp_click" ||
+    parsed.data.eventName === "profit_calculator_used";
   if (pixelEvent && context.consented && process.env.META_PIXEL_ACCESS_TOKEN) {
     const origin = request.headers.get("origin");
     if (origin) {

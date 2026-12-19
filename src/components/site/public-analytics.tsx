@@ -8,7 +8,9 @@ type ClientEventName =
   | "page_view"
   | "whatsapp_click"
   | "quote_calculator_used"
+  | "profit_calculator_used"
   | "quote_submitted"
+  | "seller_lead_submitted"
   | "cta_click"
   | "language_switch";
 
@@ -97,7 +99,13 @@ function initializeMetaPixel(pixelId: string) {
 function pixelEventName(eventName: ClientEventName) {
   if (eventName === "page_view") return "PageView";
   if (eventName === "whatsapp_click") return "Contact";
-  if (eventName === "quote_submitted") return "Lead";
+  if (eventName === "profit_calculator_used") return "ViewContent";
+  if (
+    eventName === "quote_submitted" ||
+    eventName === "seller_lead_submitted"
+  ) {
+    return "Lead";
+  }
   return null;
 }
 
@@ -161,14 +169,20 @@ export default function PublicAnalytics({
   const [ready, setReady] = useState(false);
   const [isAdmin, setIsAdmin] = useState(true);
   const [bannerOpen, setBannerOpen] = useState(false);
+  const queuedEvents = useRef<TrackDetail[]>([]);
   const pageEventId = useRef("");
   const lastTrackedPath = useRef<string | null>(null);
   const calculatorTracked = useRef(false);
+  const profitCalculatorTracked = useRef(false);
   const enabledPixelId = validPixelId(pixelId) ? pixelId : null;
 
   const track = useCallback(
     (detail: TrackDetail) => {
-      if (!ready || isAdmin) return;
+      if (!ready) {
+        queuedEvents.current.push(detail);
+        return;
+      }
+      if (isAdmin) return;
       if (
         !detail.path &&
         (pathname.startsWith("/admin") || pathname.startsWith("/api"))
@@ -193,6 +207,14 @@ export default function PublicAnalytics({
     },
     [consent, enabledPixelId, isAdmin, locale, pathname, ready],
   );
+
+  useEffect(() => {
+    if (!ready) return;
+    const pending = queuedEvents.current.splice(0);
+    if (!isAdmin) {
+      pending.forEach((detail) => track(detail));
+    }
+  }, [isAdmin, ready, track]);
 
   useEffect(() => {
     const choice = readConsentCookie();
@@ -272,6 +294,10 @@ export default function PublicAnalytics({
       if (detail?.eventName === "quote_calculator_used") {
         if (calculatorTracked.current) return;
         calculatorTracked.current = true;
+      }
+      if (detail?.eventName === "profit_calculator_used") {
+        if (profitCalculatorTracked.current) return;
+        profitCalculatorTracked.current = true;
       }
       track(detail);
     };

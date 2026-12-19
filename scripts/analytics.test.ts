@@ -1,4 +1,5 @@
 import { strict as assert } from "node:assert";
+import { createHash } from "node:crypto";
 import { test } from "node:test";
 import {
   analyticsEventNames,
@@ -11,6 +12,7 @@ import {
   sendLeadAlert,
   type LeadAlert,
 } from "@/lib/analytics/lead-alerts";
+import { sendMetaConversionsEvent } from "@/lib/analytics/meta";
 
 test("daily visitor hashes rotate at Baghdad day boundaries", () => {
   const first = createDailyVisitorHash(
@@ -42,7 +44,9 @@ test("only the supported first-party event types are accepted", () => {
     "page_view",
     "whatsapp_click",
     "quote_calculator_used",
+    "profit_calculator_used",
     "quote_submitted",
+    "seller_lead_submitted",
     "cta_click",
     "language_switch",
   ]);
@@ -94,6 +98,64 @@ test("Iraqi mobile numbers normalize to Western international format", () => {
   assert.equal(normalizeIraqiPhone("+964 (772) 123-4567"), "9647721234567");
   assert.equal(normalizeIraqiPhone("٠٧٧٢١٢٣٤٥٦٧"), "9647721234567");
   assert.equal(normalizeIraqiPhone("1234567"), null);
+});
+
+test("Meta conversions use deduplicated event IDs and hash E.164 phone values", async () => {
+  const previousToken = process.env.META_PIXEL_ACCESS_TOKEN;
+  const previousFetch = globalThis.fetch;
+  const calls: Array<{ url: string; body: string }> = [];
+  process.env.META_PIXEL_ACCESS_TOKEN = "test-only-token";
+  globalThis.fetch = async (input, init) => {
+    calls.push({
+      url: String(input),
+      body: String(init?.body ?? ""),
+    });
+    return new Response(null, { status: 200 });
+  };
+
+  try {
+    const eventId = "d36c3a7e-36e4-40eb-b06b-c45b9da5631a";
+    const leadSent = await sendMetaConversionsEvent({
+      pixelId: "123456789",
+      eventName: "seller_lead_submitted",
+      eventId,
+      path: "/profit",
+      siteOrigin: "https://bytexiq.com",
+      visitorHash: "a".repeat(64),
+      phone: "+9647721234567",
+    });
+    assert.equal(leadSent, true);
+
+    const leadRequest = calls[0];
+    assert.match(leadRequest.url, /graph\.facebook\.com\/v27\.0\/123456789\/events/u);
+    const leadForm = new URLSearchParams(leadRequest.body);
+    const leadEvent = JSON.parse(leadForm.get("data") ?? "[]")[0];
+    const expectedPhoneHash = createHash("sha256")
+      .update("+9647721234567")
+      .digest("hex");
+    assert.equal(leadEvent.event_name, "Lead");
+    assert.equal(leadEvent.event_id, eventId);
+    assert.equal(leadEvent.user_data.ph[0], expectedPhoneHash);
+
+    const viewSent = await sendMetaConversionsEvent({
+      pixelId: "123456789",
+      eventName: "profit_calculator_used",
+      eventId: "f46c8a7e-36e4-40eb-b06b-c45b9da5631b",
+      path: "/en/profit",
+      siteOrigin: "https://bytexiq.com",
+      visitorHash: "b".repeat(64),
+    });
+    assert.equal(viewSent, true);
+    const viewEvent = JSON.parse(
+      new URLSearchParams(calls[1].body).get("data") ?? "[]",
+    )[0];
+    assert.equal(viewEvent.event_name, "ViewContent");
+    assert.equal(viewEvent.event_source_url, "https://bytexiq.com/en/profit");
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousToken === undefined) delete process.env.META_PIXEL_ACCESS_TOKEN;
+    else process.env.META_PIXEL_ACCESS_TOKEN = previousToken;
+  }
 });
 
 const alertLead: LeadAlert = {

@@ -33,8 +33,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       ),
     )
     .groupBy(pages.id);
-  const slugs = [...new Set(grouped.map((page) => page.slug))];
-  return slugs.flatMap((slug) => {
+  const slugs = [
+    ...new Set(grouped.map((page) => page.slug).filter((slug) => slug !== "profit")),
+  ];
+  const contentPages = slugs.flatMap((slug) => {
     const locales = grouped.filter((page) => page.slug === slug);
     const languages = {
       ...(locales.some((page) => page.locale === "ar")
@@ -64,4 +66,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       };
     });
   });
+  const profitPaths = {
+    ar: new URL(localizedPagePath("profit", "ar"), siteUrl).toString(),
+    en: new URL(localizedPagePath("profit", "en"), siteUrl).toString(),
+  };
+  const profitAlternates = {
+    ...profitPaths,
+    "x-default": profitPaths.ar,
+  };
+  return [
+    ...contentPages,
+    ...(["ar", "en"] as const).map((locale) => ({
+      url: profitPaths[locale],
+      alternates: { languages: profitAlternates },
+    })),
+  ];
 }

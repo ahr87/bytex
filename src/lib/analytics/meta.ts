@@ -14,7 +14,9 @@ export function isValidMetaPixelId(
 const metaEvents: Partial<Record<AnalyticsEventName, string>> = {
   page_view: "PageView",
   whatsapp_click: "Contact",
+  profit_calculator_used: "ViewContent",
   quote_submitted: "Lead",
+  seller_lead_submitted: "Lead",
 };
 
 export async function sendMetaConversionsEvent(input: {

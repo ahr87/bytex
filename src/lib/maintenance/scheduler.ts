@@ -9,7 +9,7 @@ function runAndLog() {
     .then((result) => {
       if (result.status === "completed") {
         console.info(
-          `Daily maintenance completed for ${result.day}; removed ${result.expiredLeadCount} expired lead records.`,
+          `Daily maintenance completed for ${result.day}; removed ${result.expiredLeadCount} expired quote leads and ${result.expiredSellerLeadCount} expired calculator leads.`,
         );
       }
     })

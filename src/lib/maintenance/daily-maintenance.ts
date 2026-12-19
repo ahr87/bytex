@@ -73,11 +73,11 @@ SELECT
   dimension_label,
   COUNT(DISTINCT visitor)::integer,
   COUNT(DISTINCT visitor) FILTER (WHERE event_type = 'whatsapp_click')::integer,
-  COUNT(DISTINCT visitor) FILTER (WHERE event_type = 'quote_calculator_used')::integer,
+  COUNT(DISTINCT visitor) FILTER (WHERE event_type IN ('quote_calculator_used', 'profit_calculator_used'))::integer,
   COUNT(DISTINCT visitor) FILTER (WHERE event_type IN ('quote_submitted', 'quote_submit'))::integer,
   COUNT(*) FILTER (WHERE event_type = 'page_view')::integer,
   COUNT(*) FILTER (WHERE event_type = 'whatsapp_click')::integer,
-  COUNT(*) FILTER (WHERE event_type = 'quote_calculator_used')::integer,
+  COUNT(*) FILTER (WHERE event_type IN ('quote_calculator_used', 'profit_calculator_used'))::integer,
   COUNT(*) FILTER (WHERE event_type IN ('quote_submitted', 'quote_submit'))::integer,
   COUNT(*) FILTER (WHERE event_type = 'cta_click')::integer,
   COUNT(*) FILTER (WHERE event_type = 'language_switch')::integer,
@@ -100,7 +100,12 @@ ON CONFLICT (day, dimension_type, dimension_key) DO UPDATE SET
 `;
 
 export type DailyMaintenanceResult =
-  | { status: "completed"; day: string; expiredLeadCount: number }
+  | {
+      status: "completed";
+      day: string;
+      expiredLeadCount: number;
+      expiredSellerLeadCount: number;
+    }
   | { status: "already-ran"; day: string }
   | { status: "locked"; day: string };
 
@@ -166,12 +171,41 @@ export async function runDailyMaintenance(
         expiredIds,
       ]);
     }
+    const { rows: expiredSellerLeads } = await client.query<{ id: number }>(
+      `SELECT seller_lead.id
+       FROM seller_leads AS seller_lead
+       WHERE COALESCE(
+         (
+           SELECT MAX(audit.created_at)
+           FROM audit_log AS audit
+           WHERE audit.entity = 'seller_lead'
+             AND audit.entity_id = seller_lead.id::text
+         ),
+         seller_lead.created_at
+       ) < now() - interval '24 months'`,
+    );
+    const expiredSellerLeadIds = expiredSellerLeads.map(({ id }) => id);
+    if (expiredSellerLeadIds.length) {
+      await client.query(
+        "DELETE FROM audit_log WHERE entity = 'seller_lead' AND entity_id = ANY($1::text[])",
+        [expiredSellerLeadIds.map(String)],
+      );
+      await client.query(
+        "DELETE FROM seller_leads WHERE id = ANY($1::int[])",
+        [expiredSellerLeadIds],
+      );
+    }
     await client.query(
       "DELETE FROM request_rate_limits WHERE expires_at < now()",
     );
     await client.query("COMMIT");
 
-    return { status: "completed", day, expiredLeadCount: expiredIds.length };
+    return {
+      status: "completed",
+      day,
+      expiredLeadCount: expiredIds.length,
+      expiredSellerLeadCount: expiredSellerLeadIds.length,
+    };
   } catch (error) {
     await client.query("ROLLBACK");
     throw missingRequiredTableError("Daily maintenance", error) ?? error;
