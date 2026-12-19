@@ -8,6 +8,7 @@ import type {
   ProfitCalculation,
   ProfitCalculatorInput,
 } from "@/lib/profit-calculator";
+import type { ProfitCalculatorContent } from "@/lib/content/section-schemas";
 import { calculateProfit } from "@/lib/profit-calculator";
 import styles from "./profit-calculator.module.css";
 
@@ -16,6 +17,7 @@ type Locale = "ar" | "en";
 export type ProfitCalculatorProps = {
   locale: Locale;
   whatsappNumber: string;
+  copy: ProfitCalculatorContent;
   onResultsFirstCalculated?: () => void;
   onLeadCreated?: (eventId: string) => void;
 };
@@ -41,18 +43,6 @@ type LeadFields = {
   website: string;
 };
 
-const defaultFields: Fields = {
-  ordersSent: "200",
-  averagePriceIqd: "35,000",
-  averageCostIqd: "18,000",
-  deliveryFeeIqd: "5,000",
-  returnRatePercent: 15,
-  returnFeeIqd: "5,000",
-  adSpend: "300",
-  usdRate: "1,450",
-  otherCostsIqd: "200,000",
-};
-
 const parseAmount = (value: string) => {
   const parsed = Number(value.replace(/,/gu, ""));
   return Number.isFinite(parsed) ? Math.max(0, parsed) : 0;
@@ -72,6 +62,20 @@ const formatNumber = (value: number) =>
   new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(
     Math.round(Math.abs(value)),
   );
+
+function getInitialFields(copy: ProfitCalculatorContent): Fields {
+  return {
+    ordersSent: formatNumber(copy.defaults.ordersSent),
+    averagePriceIqd: formatNumber(copy.defaults.averagePriceIqd),
+    averageCostIqd: formatNumber(copy.defaults.averageCostIqd),
+    deliveryFeeIqd: formatNumber(copy.defaults.deliveryFeeIqd),
+    returnRatePercent: copy.defaults.returnRatePercent,
+    returnFeeIqd: formatNumber(copy.defaults.returnFeeIqd),
+    adSpend: formatNumber(copy.defaults.adSpend),
+    usdRate: formatNumber(copy.defaults.usdRate),
+    otherCostsIqd: formatNumber(copy.defaults.otherCostsIqd),
+  };
+}
 
 function AmountInput({
   id,
@@ -134,13 +138,19 @@ function AmountInput({
 export default function ProfitCalculator({
   locale,
   whatsappNumber,
+  copy,
   onResultsFirstCalculated,
   onLeadCreated,
 }: ProfitCalculatorProps) {
   const english = locale === "en";
-  const [fields, setFields] = useState<Fields>(defaultFields);
-  const [deliveryPayer, setDeliveryPayer] = useState<DeliveryPayer>("customer");
-  const [adCurrency, setAdCurrency] = useState<AdCurrency>("USD");
+  const text = copy;
+  const [fields, setFields] = useState<Fields>(() => getInitialFields(copy));
+  const [deliveryPayer, setDeliveryPayer] = useState<DeliveryPayer>(
+    copy.defaults.deliveryPayer,
+  );
+  const [adCurrency, setAdCurrency] = useState<AdCurrency>(
+    copy.defaults.adCurrency,
+  );
   const [returnFeeEdited, setReturnFeeEdited] = useState(false);
   const [lead, setLead] = useState<LeadFields>({
     name: "",
@@ -184,84 +194,6 @@ export default function ProfitCalculator({
     onResultsFirstCalculated?.();
   }, [firstCalculated, onResultsFirstCalculated]);
 
-  const text = {
-    title: english ? "You sell a lot… but do you know what you really earn?" : "تبيع هواية… بس تعرف شكد تربح فعلاً؟",
-    subtitle: english
-      ? "Calculate your net profit after delivery, returns, and ads — in a minute, for free."
-      : "احسب ربحك الصافي بعد التوصيل والراجع والإعلانات — بدقيقة وببلاش.",
-    sampleHint: english
-      ? "Example figures are prefilled. Replace them with your monthly numbers."
-      : "الأرقام المعروضة مثال؛ بدّلها بأرقامك الشهرية.",
-    calculator: english ? "Your monthly numbers" : "أرقامك بالشهر",
-    orders: english ? "Orders sent per month" : "الطلبات المرسلة بالشهر",
-    price: english ? "Average selling price" : "معدل سعر البيع",
-    priceHint: english
-      ? "Per order, excluding delivery."
-      : "للطلب الواحد، بدون أجرة التوصيل.",
-    cost: english ? "Average product cost" : "معدل كلفة المنتج",
-    costHint: english
-      ? "Include shipping to your location."
-      : "تشمل الشحن لحدّك.",
-    deliveryPayer: english ? "Who pays delivery?" : "منو يدفع التوصيل؟",
-    customer: english ? "Customer" : "الزبون",
-    seller: english ? "Seller" : "أنت",
-    deliveryFee: english ? "Delivery fee" : "أجرة التوصيل",
-    returnRate: english ? "Return rate" : "نسبة الراجع",
-    returnFee: english ? "Return delivery fee" : "أجرة توصيل الراجع",
-    returnHint: english
-      ? "Follows the delivery fee unless you change it."
-      : "تتبع أجرة التوصيل إلا إذا غيّرتها.",
-    adSpend: english ? "Monthly ad spend" : "صرف الإعلانات بالشهر",
-    usdRate: english ? "USD exchange rate (IQD)" : "سعر صرف الدولار (د.ع)",
-    otherCosts: english ? "Other monthly costs" : "مصاريف شهرية ثانية",
-    results: english ? "Your estimated result" : "نتيجتك التقريبية",
-    netProfit: english ? "Net profit this month" : "ربحك الصافي هالشهر",
-    margin: english ? "Net margin" : "هامش الربح الصافي",
-    perOrder: english ? "Profit per delivered order" : "ربحك لكل طلب واصل",
-    returnedOrders: english ? "Estimated returned orders" : "الطلبات الراجعة المتوقعة",
-    adPerOrder: english ? "Ad cost per delivered order" : "كلفة الإعلان لكل طلب واصل",
-    returnsLoss: english ? "Your return loss this month" : "خسارتك من الراجع هالشهر",
-    breakdown: english ? "Where the money goes" : "وين تروح الفلوس",
-    revenue: english ? "Revenue" : "الإيراد",
-    goods: english ? "Product cost" : "كلفة المنتجات",
-    delivery: english ? "Delivery paid by seller" : "التوصيل على البائع",
-    ads: english ? "Ads" : "الإعلانات",
-    other: english ? "Other costs" : "مصاريف ثانية",
-    profit: english ? "Net profit" : "الربح الصافي",
-    loss: english ? "Net loss" : "صافي الخسارة",
-    leadTitle: english
-      ? "Want these numbers automatically every day?"
-      : "تريد تعرف هالأرقام كل يوم تلقائياً؟",
-    leadIntro: english
-      ? "Join the first 10 founding sellers and get the launch discount."
-      : "سجّل بأول 10 بائعين مؤسسين واحصل على خصم الإطلاق.",
-    name: english ? "Your name" : "اسمك",
-    phone: english ? "WhatsApp number" : "رقم واتساب",
-    page: english ? "Page name or link" : "اسم الصفحة أو رابطها",
-    orderRange: english ? "Orders per month" : "طلباتك بالشهر",
-    pain: english ? "What takes the most effort?" : "شنو أكثر شي متعبك؟",
-    consent: english
-      ? "Contact me on WhatsApp about the system only."
-      : "نتواصل وياك على واتساب بخصوص النظام فقط.",
-    submit: english ? "Request a quick follow-up" : "اطلب تواصل سريع",
-    sending: english ? "Sending…" : "دا نرسل طلبك…",
-    success: english
-      ? "We got your request. We’ll contact you within two hours during business hours."
-      : "وصلنا طلبك. راح نتواصل وياك خلال ساعتين بأوقات الدوام.",
-    followUp: english ? "Continue on WhatsApp" : "تابعنا على واتساب",
-    formError: english
-      ? "We couldn’t send your request. Check your connection and try again."
-      : "ما قدرنا نرسل طلبك. تأكد من الاتصال وحاول مرة ثانية.",
-    formErrorAction: english
-      ? "Your details are still here. Try again, or contact us on WhatsApp."
-      : "معلوماتك بعدها موجودة. حاول مرة ثانية أو راسلنا على واتساب.",
-    sentOrdersHint: english ? "Whole orders" : "عدد الطلبات",
-    currency: english ? "Currency" : "العملة",
-    iqd: english ? "IQD" : "د.ع",
-    usd: english ? "USD" : "دولار",
-    select: english ? "Choose one" : "اختار",
-  };
-
   const setAmount = (key: keyof Fields, value: string) => {
     setFields((current) => ({
       ...current,
@@ -273,7 +205,8 @@ export default function ProfitCalculator({
     setFirstCalculated(true);
   };
 
-  const money = (value: number) => `${formatNumber(value)} د.ع`;
+  const money = (value: number) =>
+    `${formatNumber(value)} ${copy.currencySuffix}`;
   const signedMoney = (value: number) =>
     `${value < 0 ? "−" : ""}${money(value)}`;
   const breakdown = [
@@ -295,20 +228,12 @@ export default function ProfitCalculator({
     1,
   );
   const whatsappHref = `https://wa.me/${whatsappNumber.replace(/\D/gu, "")}?text=${encodeURIComponent(
-    english ? "I sent a BYTEX calculator request." : "قدمت طلب تواصل من حاسبة BYTEX.",
+    copy.whatsappMessage,
   )}`;
 
   async function submitLead(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSubmitError("");
-    if (!consent) {
-      setSubmitError(
-        english
-          ? "Please agree to WhatsApp contact to continue."
-          : "وافق على التواصل عبر واتساب حتى نكمل.",
-      );
-      return;
-    }
     setSubmitting(true);
     try {
       const params = new URLSearchParams(window.location.search);
@@ -336,42 +261,16 @@ export default function ProfitCalculator({
         | { ok?: boolean; eventId?: string; error?: string; message?: string }
         | null;
       if (!response.ok || !data?.ok || !data.eventId) {
-        const serverMessage = data?.message || data?.error;
-        throw new Error(
-          serverMessage ||
-            (response.status >= 500
-              ? english
-                ? "The service is temporarily unavailable."
-                : "الخدمة متوقفة مؤقتاً."
-              : text.formError),
-        );
+        throw new Error(text.formError);
       }
       setSuccess(true);
       onLeadCreated?.(data.eventId);
-    } catch (error) {
-      const detail =
-        error instanceof Error && error.message ? error.message : text.formError;
-      setSubmitError(`${detail} ${text.formErrorAction}`);
+    } catch {
+      setSubmitError(`${text.formError} ${text.formErrorAction}`);
     } finally {
       setSubmitting(false);
     }
   }
-
-  const painOptions = english
-    ? [
-        ["order_tracking", "Recording orders"],
-        ["returns", "Returns"],
-        ["delivery_reconciliation", "Matching delivery payments"],
-        ["inventory", "Inventory"],
-        ["profit_visibility", "I don’t know my profit"],
-      ]
-    : [
-        ["order_tracking", "تسجيل الطلبات"],
-        ["returns", "الراجع"],
-        ["delivery_reconciliation", "مطابقة فلوس التوصيل"],
-        ["inventory", "المخزون"],
-        ["profit_visibility", "ما أعرف ربحي"],
-      ];
 
   return (
     <section
@@ -383,7 +282,7 @@ export default function ProfitCalculator({
       <div className={styles.shell}>
         <header className={styles.header}>
           <span className={styles.eyebrow}>
-            {english ? "BYTEX · PROFIT CHECK" : "BYTEX · حاسبة الربح"}
+            {text.eyebrow}
           </span>
           <h1>{text.title}</h1>
           <p>{text.subtitle}</p>
@@ -410,7 +309,7 @@ export default function ProfitCalculator({
                 value={fields.averagePriceIqd}
                 onChange={(value) => setAmount("averagePriceIqd", value)}
                 hint={text.priceHint}
-                suffix="د.ع"
+                suffix={text.currencySuffix}
               />
               <AmountInput
                 id="average-cost"
@@ -418,7 +317,7 @@ export default function ProfitCalculator({
                 value={fields.averageCostIqd}
                 onChange={(value) => setAmount("averageCostIqd", value)}
                 hint={text.costHint}
-                suffix="د.ع"
+                suffix={text.currencySuffix}
               />
               <fieldset className={styles.fieldset}>
                 <legend className={styles.label}>{text.deliveryPayer}</legend>
@@ -445,7 +344,7 @@ export default function ProfitCalculator({
                 label={text.deliveryFee}
                 value={fields.deliveryFeeIqd}
                 onChange={(value) => setAmount("deliveryFeeIqd", value)}
-                suffix="د.ع"
+                suffix={text.currencySuffix}
               />
               <div className={styles.field}>
                 <label className={styles.label} htmlFor="return-rate">
@@ -472,7 +371,7 @@ export default function ProfitCalculator({
                   aria-valuetext={`${formatNumber(fields.returnRatePercent)}%`}
                 />
                 <div className={styles.rangeScale} dir="ltr">
-                  <span>0%</span><span>50%</span>
+                    <span>0%</span><span>50%</span>
                 </div>
               </div>
               <AmountInput
@@ -484,7 +383,7 @@ export default function ProfitCalculator({
                   setAmount("returnFeeIqd", value);
                 }}
                 hint={returnFeeEdited ? undefined : text.returnHint}
-                suffix="د.ع"
+                suffix={text.currencySuffix}
               />
               <div className={styles.field}>
                 <label className={styles.label} htmlFor="ad-spend">{text.adSpend}</label>
@@ -499,7 +398,7 @@ export default function ProfitCalculator({
                       value={fields.adSpend}
                       onChange={(event) => setAmount("adSpend", formatWhileTyping(event.target.value))}
                     />
-                    <span className={styles.inputSuffix}>{adCurrency === "USD" ? "$" : "د.ع"}</span>
+                    <span className={styles.inputSuffix}>{adCurrency === "USD" ? "$" : text.currencySuffix}</span>
                   </div>
                   <div className={styles.currencyToggle} role="group" aria-label={text.currency}>
                     {(["IQD", "USD"] as const).map((currency) => (
@@ -525,7 +424,7 @@ export default function ProfitCalculator({
                   label={text.usdRate}
                   value={fields.usdRate}
                   onChange={(value) => setAmount("usdRate", value)}
-                  suffix="د.ع"
+                  suffix={text.currencySuffix}
                   min={1}
                 />
               ) : null}
@@ -534,7 +433,7 @@ export default function ProfitCalculator({
                 label={text.otherCosts}
                 value={fields.otherCostsIqd}
                 onChange={(value) => setAmount("otherCostsIqd", value)}
-                suffix="د.ع"
+                suffix={text.currencySuffix}
               />
             </div>
           </section>
@@ -555,8 +454,8 @@ export default function ProfitCalculator({
               </strong>
               <span className={styles.profitNote}>
                 {english
-                  ? `${formatNumber(calculation.deliveredOrders)} estimated delivered orders`
-                  : `${formatNumber(calculation.deliveredOrders)} طلب متوقع يوصل`}
+                  ? `${formatNumber(calculation.deliveredOrders)} ${text.deliveredOrdersLabel}`
+                  : `${formatNumber(calculation.deliveredOrders)} ${text.deliveredOrdersLabel}`}
               </span>
             </div>
             <div className={styles.metrics}>
@@ -663,11 +562,7 @@ export default function ProfitCalculator({
                   value={lead.ordersRange}
                   onChange={(value) => setLead({ ...lead, ordersRange: value })}
                   placeholder={text.select}
-                  options={
-                    english
-                      ? [["under_100", "<100"], ["100_300", "100–300"], ["300_1000", "300–1,000"], ["over_1000", ">1,000"]]
-                      : [["under_100", "أقل من 100"], ["100_300", "100–300"], ["300_1000", "300–1,000"], ["over_1000", "أكثر من 1,000"]]
-                  }
+                   options={text.ordersRangeOptions}
                 />
                 <FormSelect
                   id="lead-main-pain"
@@ -675,11 +570,12 @@ export default function ProfitCalculator({
                   value={lead.mainPain}
                   onChange={(value) => setLead({ ...lead, mainPain: value })}
                   placeholder={text.select}
-                  options={painOptions}
+                   options={text.painOptions}
                 />
               </div>
               <label className={styles.consent}>
                 <input
+                  id="lead-contact-consent"
                   type="checkbox"
                   checked={consent}
                   required
@@ -697,11 +593,7 @@ export default function ProfitCalculator({
             </form>
           )}
         </section>
-        <p className={styles.disclaimer}>
-          {english
-            ? "An estimate based on the numbers you entered. Actual results may vary."
-            : "النتيجة تقديرية حسب الأرقام اللي دخلتها، والنتيجة الفعلية ممكن تختلف."}
-        </p>
+        <p className={styles.disclaimer}>{text.disclaimer}</p>
       </div>
     </section>
   );
@@ -776,7 +668,7 @@ function FormSelect({
   value: string;
   onChange: (value: string) => void;
   placeholder: string;
-  options: string[][];
+  options: Array<{ value: string; label: string }>;
 }) {
   return (
     <div className={styles.field}>
@@ -789,8 +681,8 @@ function FormSelect({
         onChange={(event) => onChange(event.target.value)}
       >
         <option value="">{placeholder}</option>
-        {options.map(([optionValue, optionLabel]) => (
-          <option key={optionValue} value={optionValue}>{optionLabel}</option>
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>{option.label}</option>
         ))}
       </select>
     </div>

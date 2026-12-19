@@ -45,14 +45,13 @@ export function createDailyVisitorHash(
     .digest("hex");
 }
 
-export function createWindowRateLimitKey(
+export function createRateLimitKey(
   ipAddress: string,
   scope: string,
-  windowStartMs: number,
   serverSecret: string,
 ) {
   return createHash("sha256")
-    .update(`${serverSecret}:${scope}:${windowStartMs}:${ipAddress}`)
+    .update(`${serverSecret}:${scope}:${ipAddress}`)
     .digest("hex");
 }
 

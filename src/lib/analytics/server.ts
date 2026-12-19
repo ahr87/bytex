@@ -7,7 +7,7 @@ import { admins, events, requestRateLimits } from "@/db/schema";
 import { getAuth } from "@/lib/auth";
 import {
   createDailyVisitorHash,
-  createWindowRateLimitKey,
+  createRateLimitKey,
   getDeviceClass,
   getReferrerHost,
   resolveClientIp,
@@ -190,14 +190,12 @@ export async function consumeRequestRateLimit(input: {
   const ipAddress = resolveClientIp(input.request.headers) ?? "unknown";
   const now = input.now ?? new Date();
   const windowMs = input.windowSeconds * 1000;
-  const windowStartMs = Math.floor(now.getTime() / windowMs) * windowMs;
-  const windowKey = createWindowRateLimitKey(
+  const windowKey = createRateLimitKey(
     ipAddress,
     input.scope,
-    windowStartMs,
     getSessionSecret(),
   );
-  const expiresAt = new Date(windowStartMs + windowMs * 2);
+  const expiresAt = new Date(now.getTime() + windowMs);
 
   const [row] = await db
     .insert(requestRateLimits)
@@ -205,8 +203,14 @@ export async function consumeRequestRateLimit(input: {
     .onConflictDoUpdate({
       target: requestRateLimits.windowKey,
       set: {
-        requestCount: sql`${requestRateLimits.requestCount} + 1`,
-        expiresAt,
+        requestCount: sql`CASE
+          WHEN ${requestRateLimits.expiresAt} <= ${now} THEN 1
+          ELSE ${requestRateLimits.requestCount} + 1
+        END`,
+        expiresAt: sql`CASE
+          WHEN ${requestRateLimits.expiresAt} <= ${now} THEN ${expiresAt}
+          ELSE ${requestRateLimits.expiresAt}
+        END`,
       },
     })
     .returning({ requestCount: requestRateLimits.requestCount });

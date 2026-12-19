@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { getPage } from "@/lib/content/get-page";
+import type { ProfitCalculatorContent } from "@/lib/content/section-schemas";
 import {
   firstNonEmptySeoValue,
   publicPageMetadata,
@@ -15,48 +16,57 @@ import { MotionEnhancements, PageMotion } from "./motion-enhancements";
 import PublicAnalytics from "./public-analytics";
 import ProfitCalculatorClient from "./profit-calculator-client";
 
-const profitTitles: Record<SiteLocale, string> = {
-  ar: "تبيع هواية… بس تعرف شكد تربح فعلاً؟",
-  en: "You sell a lot… but do you know what you really earn?",
-};
-
-const profitDescriptions: Record<SiteLocale, string> = {
-  ar: "احسب ربحك الصافي بعد التوصيل والراجع والإعلانات — بدقيقة وببلاش.",
-  en: "Calculate your net profit after delivery, returns, and ads — in a minute, for free.",
-};
-
 export async function getProfitMetadata(locale: SiteLocale): Promise<Metadata> {
-  const data = await getPage("home", locale);
+  const data = await getPage("profit", locale);
   if (!data) return {};
 
   return publicPageMetadata({
     locale,
     slug: "profit",
-    title: profitTitles[locale],
+    title:
+      firstNonEmptySeoValue(data.page.seoTitle, data.page.title) ??
+      data.page.title,
     description:
-      firstNonEmptySeoValue(profitDescriptions[locale]) ??
-      data.settings?.defaultSeoDescription ??
-      profitDescriptions[locale],
-    image: data.settings?.ogImageUrl,
+      firstNonEmptySeoValue(
+        data.page.seoDescription,
+        data.settings?.defaultSeoDescription,
+      ) ?? "",
+    image: firstNonEmptySeoValue(
+      data.page.ogImageUrl,
+      data.settings?.ogImageUrl,
+    ),
     maintenanceMode: data.settings?.maintenanceMode,
   });
 }
 
 export async function ProfitPage({ locale }: { locale: SiteLocale }) {
-  const data = await getPage("home", locale);
+  const data = await getPage("profit", locale);
   if (!data) notFound();
+  const calculatorSection = data.sections.find(
+    (section) =>
+      section.type === "rich_text" &&
+      "profitCalculator" in section.content,
+  );
+  if (!calculatorSection) notFound();
 
-  const displayData = westernizeDigits({
-    ...data,
-    page: {
-      ...data.page,
-      slug: "profit",
-      title: profitTitles[locale],
-    },
-  });
+  const displayData = westernizeDigits(data);
+  const displayCalculatorSection = displayData.sections.find(
+    (section) =>
+      section.type === "rich_text" &&
+      "profitCalculator" in section.content,
+  );
+  if (!displayCalculatorSection) notFound();
+  const sectionContent = displayCalculatorSection.content as Record<
+    string,
+    unknown
+  >;
+  const copy = {
+    ...(sectionContent.profitCalculator as Record<string, unknown>),
+    title: sectionContent.title,
+    subtitle: sectionContent.body,
+  } as ProfitCalculatorContent;
 
   if (displayData.settings?.maintenanceMode) {
-    const english = locale === "en";
     return (
       <main className="grid min-h-[100dvh] place-items-center bg-[#07131f] px-6 text-center text-[#e8f1f7]">
         <div className="max-w-xl">
@@ -64,12 +74,10 @@ export async function ProfitPage({ locale }: { locale: SiteLocale }) {
             BYTEX
           </p>
           <h1 className="mt-6 text-4xl font-bold leading-tight sm:text-6xl">
-            {english ? "Coming soon" : "قريبًا"}
+            {copy.maintenanceTitle}
           </h1>
           <p className="mt-4 text-base leading-8 text-paper/70">
-            {english
-              ? "We are updating the site. Please check back shortly."
-              : "نعمل على تحديث الموقع. يرجى العودة قريبًا."}
+            {copy.maintenanceDescription}
           </p>
         </div>
       </main>
@@ -105,6 +113,7 @@ export async function ProfitPage({ locale }: { locale: SiteLocale }) {
             whatsappNumber={
               displayData.settings?.whatsappNumber?.replace(/\D/gu, "") ?? ""
             }
+            copy={copy}
           />
         </main>
         <HomeFooter data={displayData} />

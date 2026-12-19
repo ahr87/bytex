@@ -140,6 +140,105 @@ export const sectionContentSchemas = {
       })
       .optional(),
   }),
+  rich_text: z.object({
+    title: z.string().min(1),
+    body: z.string().min(1),
+    profitCalculator: z.object({
+    eyebrow: z.string().min(1),
+    maintenanceTitle: z.string().min(1),
+    maintenanceDescription: z.string().min(1),
+    sampleHint: z.string().min(1),
+    calculator: z.string().min(1),
+    orders: z.string().min(1),
+    price: z.string().min(1),
+    priceHint: z.string().min(1),
+    cost: z.string().min(1),
+    costHint: z.string().min(1),
+    deliveryPayer: z.string().min(1),
+    customer: z.string().min(1),
+    seller: z.string().min(1),
+    deliveryFee: z.string().min(1),
+    returnRate: z.string().min(1),
+    returnFee: z.string().min(1),
+    returnHint: z.string().min(1),
+    adSpend: z.string().min(1),
+    usdRate: z.string().min(1),
+    otherCosts: z.string().min(1),
+    results: z.string().min(1),
+    netProfit: z.string().min(1),
+    margin: z.string().min(1),
+    perOrder: z.string().min(1),
+    returnedOrders: z.string().min(1),
+    adPerOrder: z.string().min(1),
+    returnsLoss: z.string().min(1),
+    breakdown: z.string().min(1),
+    revenue: z.string().min(1),
+    goods: z.string().min(1),
+    delivery: z.string().min(1),
+    ads: z.string().min(1),
+    other: z.string().min(1),
+    profit: z.string().min(1),
+    loss: z.string().min(1),
+    leadTitle: z.string().min(1),
+    leadIntro: z.string().min(1),
+    name: z.string().min(1),
+    phone: z.string().min(1),
+    page: z.string().min(1),
+    orderRange: z.string().min(1),
+    pain: z.string().min(1),
+    consent: z.string().min(1),
+    submit: z.string().min(1),
+    sending: z.string().min(1),
+    success: z.string().min(1),
+    followUp: z.string().min(1),
+    whatsappMessage: z.string().min(1),
+    formError: z.string().min(1),
+    formErrorAction: z.string().min(1),
+    sentOrdersHint: z.string().min(1),
+    currency: z.string().min(1),
+    currencySuffix: z.string().min(1),
+    iqd: z.string().min(1),
+    usd: z.string().min(1),
+    select: z.string().min(1),
+    deliveredOrdersLabel: z.string().min(1),
+    disclaimer: z.string().min(1),
+    defaults: z.object({
+      ordersSent: z.number().int().min(0).max(1_000_000),
+      averagePriceIqd: z.number().int().min(0).max(2_000_000_000),
+      averageCostIqd: z.number().int().min(0).max(2_000_000_000),
+      deliveryPayer: z.enum(["customer", "seller"]),
+      deliveryFeeIqd: z.number().int().min(0).max(2_000_000_000),
+      returnRatePercent: z.number().min(0).max(50),
+      returnFeeIqd: z.number().int().min(0).max(2_000_000_000),
+      adSpend: z.number().min(0).max(1_000_000_000),
+      adCurrency: z.enum(["IQD", "USD"]),
+      usdRate: z.number().min(1).max(100_000),
+      otherCostsIqd: z.number().int().min(0).max(2_000_000_000),
+    }),
+    ordersRangeOptions: z
+      .array(
+        z.object({
+          value: z.enum(["under_100", "100_300", "300_1000", "over_1000"]),
+          label: z.string().min(1),
+        }),
+      )
+      .length(4),
+    painOptions: z
+      .array(
+        z.object({
+          value: z.enum([
+            "order_tracking",
+            "returns",
+            "delivery_reconciliation",
+            "inventory",
+            "profit_visibility",
+          ]),
+          label: z.string().min(1),
+        }),
+      )
+      .length(5),
+    }).optional(),
+  }),
   portfolio: z.object({
     title: z.string().min(1),
     description: z.string().min(1),
@@ -157,10 +256,6 @@ export const sectionContentSchemas = {
     description: z.string().min(1).optional(),
     cta: linkSchema,
     supportHours: z.string().min(1).optional(),
-  }),
-  rich_text: z.object({
-    title: z.string().min(1),
-    body: z.string().min(1),
   }),
   stats: z.object({
     title: z.string().min(1),
@@ -217,6 +312,13 @@ export const sectionContentSchemas = {
     commitments: z.array(z.string().min(1)),
   }),
 } satisfies Record<SectionType, z.ZodType>;
+
+export type ProfitCalculatorContent = NonNullable<
+  z.infer<typeof sectionContentSchemas.rich_text>["profitCalculator"]
+> & {
+  title: string;
+  subtitle: string;
+};
 
 export function parseSectionContent(type: SectionType, content: unknown) {
   return sectionContentSchemas[type].parse(content);

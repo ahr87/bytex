@@ -121,6 +121,86 @@ const arabicLabels: Record<string, string> = {
   circleBadgeText: "نص الشارة الدائرية",
   sortOrder: "الترتيب",
   primaryCtaText: "نص الزر الرئيسي",
+  eyebrow: "النص التعريفي",
+  maintenanceTitle: "عنوان شاشة الصيانة",
+  maintenanceDescription: "وصف شاشة الصيانة",
+  sampleHint: "تنبيه الأرقام المثال",
+  calculator: "عنوان المدخلات",
+  orders: "الطلبات المرسلة",
+  price: "سعر البيع",
+  priceHint: "توضيح سعر البيع",
+  cost: "كلفة المنتج",
+  costHint: "توضيح كلفة المنتج",
+  deliveryPayer: "من يدفع التوصيل",
+  customer: "الزبون",
+  seller: "البائع",
+  deliveryFee: "أجرة التوصيل",
+  returnRate: "نسبة الراجع",
+  returnFee: "أجرة توصيل الراجع",
+  returnHint: "توضيح أجرة الراجع",
+  adSpend: "صرف الإعلانات",
+  usdRate: "سعر صرف الدولار",
+  otherCosts: "مصاريف أخرى",
+  results: "عنوان النتائج",
+  netProfit: "الربح الصافي",
+  margin: "هامش الربح",
+  perOrder: "الربح لكل طلب",
+  returnedOrders: "الطلبات الراجعة",
+  adPerOrder: "الإعلان لكل طلب",
+  returnsLoss: "خسارة الراجع",
+  breakdown: "عنوان توزيع الأموال",
+  revenue: "الإيراد",
+  goods: "كلفة المنتجات",
+  delivery: "التوصيل",
+  ads: "الإعلانات",
+  other: "مصاريف أخرى",
+  profit: "الربح",
+  loss: "الخسارة",
+  leadTitle: "عنوان نموذج التواصل",
+  leadIntro: "وصف نموذج التواصل",
+  phone: "رقم واتساب",
+  page: "اسم الصفحة أو رابطها",
+  orderRange: "نطاق الطلبات",
+  pain: "المشكلة الأساسية",
+  consent: "نص الموافقة",
+  submit: "نص زر الإرسال",
+  sending: "نص حالة الإرسال",
+  success: "رسالة نجاح الإرسال",
+  followUp: "زر متابعة واتساب",
+  whatsappMessage: "رسالة واتساب المعبأة",
+  formError: "رسالة تعذر الإرسال",
+  formErrorAction: "التوجيه بعد تعذر الإرسال",
+  sentOrdersHint: "توضيح عدد الطلبات",
+  currency: "عنوان العملة",
+  currencySuffix: "لاحقة العملة",
+  iqd: "اسم الدينار",
+  usd: "اسم الدولار",
+  select: "خيار القائمة الأول",
+  deliveredOrdersLabel: "وصف الطلبات الواصلة",
+  disclaimer: "التنبيه أسفل الحاسبة",
+  defaults: "الأرقام الابتدائية",
+  profitCalculator: "محتوى حاسبة الأرباح",
+  ordersSent: "الطلبات المرسلة افتراضيًا",
+  averagePriceIqd: "سعر البيع الافتراضي",
+  averageCostIqd: "كلفة المنتج الافتراضية",
+  deliveryPayerDefault: "من يدفع التوصيل افتراضيًا",
+  deliveryFeeIqd: "أجرة التوصيل الافتراضية",
+  returnRatePercent: "نسبة الراجع الافتراضية",
+  returnFeeIqd: "أجرة الراجع الافتراضية",
+  adCurrency: "عملة الإعلان الافتراضية",
+  usdRateDefault: "سعر الصرف الافتراضي",
+  otherCostsIqd: "المصاريف الافتراضية",
+  ordersRangeOptions: "خيارات نطاق الطلبات",
+  painOptions: "خيارات المشكلة الأساسية",
+  under_100: "أقل من 100 طلب",
+  "100_300": "من 100 إلى 300 طلب",
+  "300_1000": "من 300 إلى 1,000 طلب",
+  over_1000: "أكثر من 1,000 طلب",
+  order_tracking: "تسجيل الطلبات",
+  returns: "الطلبات الراجعة",
+  delivery_reconciliation: "مطابقة التوصيل",
+  inventory: "إدارة المخزون",
+  profit_visibility: "معرفة الربح",
 };
 
 function labelFor(key: string) {
@@ -298,6 +378,7 @@ function SchemaField({
   rootValue,
   r2Configured,
   imagePaths,
+  hiddenOptionalKeys,
   onChange,
 }: {
   schema: unknown;
@@ -306,6 +387,7 @@ function SchemaField({
   rootValue: unknown;
   r2Configured: boolean;
   imagePaths: string[];
+  hiddenOptionalKeys: string[];
   onChange: (nextValue: unknown) => void;
 }): ReactNode {
   const definition = getDefinition(schema);
@@ -318,6 +400,7 @@ function SchemaField({
     onChange(updateAtPath(rootValue, path, nextValue));
 
   if (definition.type === "optional" || definition.type === "nullable") {
+    if (value == null && hiddenOptionalKeys.includes(key)) return null;
     if (value === undefined || value === null) {
       return (
         <div className="admin-optional-field">
@@ -341,6 +424,7 @@ function SchemaField({
           rootValue={rootValue}
           r2Configured={r2Configured}
           imagePaths={imagePaths}
+          hiddenOptionalKeys={hiddenOptionalKeys}
           onChange={onChange}
         />
         <button
@@ -373,6 +457,7 @@ function SchemaField({
               rootValue={rootValue}
               r2Configured={r2Configured}
               imagePaths={imagePaths}
+              hiddenOptionalKeys={hiddenOptionalKeys}
               onChange={onChange}
             />
           ))}
@@ -407,6 +492,7 @@ function SchemaField({
                 rootValue={rootValue}
                 r2Configured={r2Configured}
                 imagePaths={imagePaths}
+                hiddenOptionalKeys={hiddenOptionalKeys}
                 onChange={onChange}
               />
               {requiredLength === undefined ? (
@@ -521,6 +607,7 @@ export function SchemaFields({
   schema,
   value,
   r2Configured = false,
+  hiddenOptionalKeys = [],
   imagePaths = [
     "/brand/3d/hero-phone.webp",
     "/brand/3d/custom-design.webp",
@@ -535,6 +622,7 @@ export function SchemaFields({
   schema: unknown;
   value: Record<string, unknown>;
   r2Configured?: boolean;
+  hiddenOptionalKeys?: string[];
   imagePaths?: string[];
   onChange: (nextValue: Record<string, unknown>) => void;
 }) {
@@ -546,6 +634,7 @@ export function SchemaFields({
       rootValue={value}
       r2Configured={r2Configured}
       imagePaths={imagePaths}
+      hiddenOptionalKeys={hiddenOptionalKeys}
       onChange={(nextValue) =>
         onChange(
           nextValue &&

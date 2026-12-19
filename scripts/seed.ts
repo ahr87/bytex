@@ -701,6 +701,119 @@ type PageSeed = {
 
 const pageSeeds: PageSeed[] = [
   {
+    slug: "profit",
+    title: "احسب ربحك",
+    seoTitle: "حاسبة أرباح المتاجر الإلكترونية | BYTEX",
+    seoDescription:
+      "احسب ربحك الصافي بعد التوصيل والراجع والإعلانات بأرقامك الشهرية.",
+    sortOrder: 50,
+    sections: [
+      {
+        key: "calculator",
+        type: "rich_text",
+        sortOrder: 0,
+        content: {
+          title: "تبيع هواية… بس تعرف شكد تربح فعلاً؟",
+          body: "احسب ربحك الصافي بعد التوصيل والراجع والإعلانات — بدقيقة وببلاش.",
+          profitCalculator: {
+            eyebrow: "BYTEX · حاسبة الربح",
+            maintenanceTitle: "قريبًا",
+            maintenanceDescription:
+              "نعمل على تحديث الموقع. يرجى العودة قريبًا.",
+            sampleHint: "الأرقام المعروضة مثال؛ بدّلها بأرقامك الشهرية.",
+            calculator: "أرقامك بالشهر",
+            orders: "الطلبات المرسلة بالشهر",
+            price: "معدل سعر البيع",
+            priceHint: "للطلب الواحد، بدون أجرة التوصيل.",
+            cost: "معدل كلفة المنتج",
+            costHint: "تشمل الشحن لحدّك.",
+            deliveryPayer: "منو يدفع التوصيل؟",
+            customer: "الزبون",
+            seller: "أنت",
+            deliveryFee: "أجرة التوصيل",
+            returnRate: "نسبة الراجع",
+            returnFee: "أجرة توصيل الراجع",
+            returnHint: "تتبع أجرة التوصيل إلا إذا غيّرتها.",
+            adSpend: "صرف الإعلانات بالشهر",
+            usdRate: "سعر صرف الدولار (د.ع)",
+            otherCosts: "مصاريف شهرية ثانية",
+            results: "نتيجتك التقريبية",
+            netProfit: "ربحك الصافي هالشهر",
+            margin: "هامش الربح الصافي",
+            perOrder: "ربحك لكل طلب واصل",
+            returnedOrders: "الطلبات الراجعة المتوقعة",
+            adPerOrder: "كلفة الإعلان لكل طلب واصل",
+            returnsLoss: "خسارتك من الراجع هالشهر",
+            breakdown: "وين تروح الفلوس",
+            revenue: "الإيراد",
+            goods: "كلفة المنتجات",
+            delivery: "التوصيل على البائع",
+            ads: "الإعلانات",
+            other: "مصاريف ثانية",
+            profit: "الربح الصافي",
+            loss: "صافي الخسارة",
+            leadTitle: "تريد تعرف هالأرقام كل يوم تلقائياً؟",
+            leadIntro: "سجّل بأول 10 بائعين مؤسسين واحصل على خصم الإطلاق.",
+            name: "اسمك",
+            phone: "رقم واتساب",
+            page: "اسم الصفحة أو رابطها",
+            orderRange: "طلباتك بالشهر",
+            pain: "شنو أكثر شي متعبك؟",
+            consent: "نتواصل وياك على واتساب بخصوص النظام فقط.",
+            submit: "اطلب تواصل سريع",
+            sending: "دا نرسل طلبك…",
+            success:
+              "وصلنا طلبك. راح نتواصل وياك خلال ساعتين بأوقات الدوام.",
+            followUp: "تابعنا على واتساب",
+            whatsappMessage: "قدمت طلب تواصل من حاسبة BYTEX.",
+            formError:
+              "ما قدرنا نرسل طلبك. تأكد من الاتصال وحاول مرة ثانية.",
+            formErrorAction:
+              "معلوماتك بعدها موجودة. حاول مرة ثانية أو راسلنا على واتساب.",
+            sentOrdersHint: "عدد الطلبات",
+            currency: "العملة",
+            currencySuffix: "د.ع",
+            iqd: "د.ع",
+            usd: "دولار",
+            select: "اختار",
+            deliveredOrdersLabel: "طلب متوقع يوصل",
+            disclaimer:
+              "النتيجة تقديرية حسب الأرقام اللي دخلتها، والنتيجة الفعلية ممكن تختلف.",
+            defaults: {
+              ordersSent: 200,
+              averagePriceIqd: 35000,
+              averageCostIqd: 18000,
+              deliveryPayer: "customer",
+              deliveryFeeIqd: 5000,
+              returnRatePercent: 15,
+              returnFeeIqd: 5000,
+              adSpend: 300,
+              adCurrency: "USD",
+              usdRate: 1450,
+              otherCostsIqd: 200000,
+            },
+            ordersRangeOptions: [
+              { value: "under_100", label: "أقل من 100" },
+              { value: "100_300", label: "100–300" },
+              { value: "300_1000", label: "300–1,000" },
+              { value: "over_1000", label: "أكثر من 1,000" },
+            ],
+            painOptions: [
+              { value: "order_tracking", label: "تسجيل الطلبات" },
+              { value: "returns", label: "الراجع" },
+              {
+                value: "delivery_reconciliation",
+                label: "مطابقة فلوس التوصيل",
+              },
+              { value: "inventory", label: "المخزون" },
+              { value: "profit_visibility", label: "ما أعرف ربحي" },
+            ],
+          },
+        },
+      },
+    ],
+  },
+  {
     slug: "pricing",
     title: "الباقات",
     seoTitle: "باقات المتاجر الإلكترونية | بايتكس",
@@ -929,6 +1042,126 @@ const pageSeeds: PageSeed[] = [
 ];
 
 const englishPageSeeds: PageSeed[] = [
+  {
+    locale: "en",
+    slug: "profit",
+    title: "Calculate your profit",
+    seoTitle: "Online Store Profit Calculator | BYTEX",
+    seoDescription:
+      "Estimate your net profit after delivery, returns, and advertising.",
+    sortOrder: 50,
+    sections: [
+      {
+        key: "calculator",
+        type: "rich_text",
+        sortOrder: 0,
+        content: {
+          title: "You sell a lot… but do you know what you really earn?",
+          body: "Calculate your net profit after delivery, returns, and ads — in a minute, for free.",
+          profitCalculator: {
+            eyebrow: "BYTEX · PROFIT CHECK",
+            maintenanceTitle: "Coming soon",
+            maintenanceDescription:
+              "We are updating the site. Please check back shortly.",
+            sampleHint:
+              "Example figures are prefilled. Replace them with your monthly numbers.",
+            calculator: "Your monthly numbers",
+            orders: "Orders sent per month",
+            price: "Average selling price",
+            priceHint: "Per order, excluding delivery.",
+            cost: "Average product cost",
+            costHint: "Include shipping to your location.",
+            deliveryPayer: "Who pays delivery?",
+            customer: "Customer",
+            seller: "Seller",
+            deliveryFee: "Delivery fee",
+            returnRate: "Return rate",
+            returnFee: "Return delivery fee",
+            returnHint:
+              "Follows the delivery fee unless you change it.",
+            adSpend: "Monthly ad spend",
+            usdRate: "USD exchange rate (IQD)",
+            otherCosts: "Other monthly costs",
+            results: "Your estimated result",
+            netProfit: "Net profit this month",
+            margin: "Net margin",
+            perOrder: "Profit per delivered order",
+            returnedOrders: "Estimated returned orders",
+            adPerOrder: "Ad cost per delivered order",
+            returnsLoss: "Your return loss this month",
+            breakdown: "Where the money goes",
+            revenue: "Revenue",
+            goods: "Product cost",
+            delivery: "Delivery paid by seller",
+            ads: "Ads",
+            other: "Other costs",
+            profit: "Net profit",
+            loss: "Net loss",
+            leadTitle: "Want these numbers automatically every day?",
+            leadIntro:
+              "Join the first 10 founding sellers and get the launch discount.",
+            name: "Your name",
+            phone: "WhatsApp number",
+            page: "Page name or link",
+            orderRange: "Orders per month",
+            pain: "What takes the most effort?",
+            consent: "Contact me on WhatsApp about the system only.",
+            submit: "Request a quick follow-up",
+            sending: "Sending…",
+            success:
+              "We got your request. We’ll contact you within two hours during business hours.",
+            followUp: "Continue on WhatsApp",
+            whatsappMessage: "I sent a BYTEX calculator request.",
+            formError:
+              "We couldn’t send your request. Check your connection and try again.",
+            formErrorAction:
+              "Your details are still here. Try again, or contact us on WhatsApp.",
+            sentOrdersHint: "Whole orders",
+            currency: "Currency",
+            currencySuffix: "د.ع",
+            iqd: "IQD",
+            usd: "USD",
+            select: "Choose one",
+            deliveredOrdersLabel: "estimated delivered orders",
+            disclaimer:
+              "An estimate based on the numbers you entered. Actual results may vary.",
+            defaults: {
+              ordersSent: 200,
+              averagePriceIqd: 35000,
+              averageCostIqd: 18000,
+              deliveryPayer: "customer",
+              deliveryFeeIqd: 5000,
+              returnRatePercent: 15,
+              returnFeeIqd: 5000,
+              adSpend: 300,
+              adCurrency: "USD",
+              usdRate: 1450,
+              otherCostsIqd: 200000,
+            },
+            ordersRangeOptions: [
+              { value: "under_100", label: "<100" },
+              { value: "100_300", label: "100–300" },
+              { value: "300_1000", label: "300–1,000" },
+              { value: "over_1000", label: ">1,000" },
+            ],
+            painOptions: [
+              { value: "order_tracking", label: "Recording orders" },
+              { value: "returns", label: "Returns" },
+              {
+                value: "delivery_reconciliation",
+                label: "Matching delivery payments",
+              },
+              { value: "inventory", label: "Inventory" },
+              {
+                value: "profit_visibility",
+                label: "I don’t know my profit",
+              },
+            ],
+          },
+        },
+      },
+    ],
+  },
   {
     locale: "en",
     slug: "pricing",
@@ -1691,6 +1924,32 @@ export async function seedContent(database: SeedDatabase = db) {
     .onConflictDoNothing({
       target: [portfolioItems.seedKey, portfolioItems.locale],
     });
+}
+
+export async function seedProfitPages(database: SeedDatabase = db) {
+  const calculatorPages = [
+    ...pageSeeds.filter((page) => page.slug === "profit"),
+    ...englishPageSeeds.filter((page) => page.slug === "profit"),
+  ];
+
+  await database.transaction(async (transaction) => {
+    for (const pageSeed of calculatorPages) {
+      const locale = pageSeed.locale ?? "ar";
+      const page = await ensurePage(transaction, pageSeed);
+      if (page.deletedAt) continue;
+
+      for (const section of pageSeed.sections) {
+        await ensureSection(
+          transaction,
+          page.id,
+          section,
+          pageSeed.slug,
+          false,
+          locale,
+        );
+      }
+    }
+  });
 }
 
 async function runSeedCommand() {

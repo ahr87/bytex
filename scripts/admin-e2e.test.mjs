@@ -1270,12 +1270,14 @@ test(
           try {
             const context = await browser.newContext({
               ignoreHTTPSErrors: true,
+              userAgent:
+                "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
               viewport: { width: 375, height: 812 },
             });
             await context.addCookies([
               {
                 name: "bytex_marketing_consent",
-                value: "rejected",
+                value: "accepted",
                 url: origin,
                 secure: true,
                 sameSite: "Lax",
@@ -1307,6 +1309,8 @@ test(
               `The 375px calculator layout overflows horizontally: ${JSON.stringify(pageWidths)}`,
             );
 
+            await page.waitForLoadState("networkidle");
+            await page.waitForTimeout(2_600);
             await page.locator("#lead-name").fill("Disposable Profit Seller");
             await page.locator("#lead-phone").fill("07721234567");
             await page.locator("#lead-page").fill("Test Boutique");
@@ -1314,8 +1318,7 @@ test(
               .locator("#lead-orders-range")
               .selectOption("100_300");
             await page.locator("#lead-main-pain").selectOption("returns");
-            await page.locator(".consent input").check();
-            await page.waitForTimeout(2_600);
+            await page.locator("#lead-contact-consent").check();
             await page.getByRole("button", { name: "اطلب تواصل سريع" }).click();
             await page
               .getByText(
@@ -1349,10 +1352,19 @@ test(
               Number(leadRow.calculator_snapshot.results.netProfitIqd),
               2_105_000,
             );
-            const calculatedEvent = await databasePool.query(
-              "SELECT type FROM events WHERE path = '/profit' AND type = 'profit_calculator_used' LIMIT 1",
+            let calculatedEvent;
+            for (let attempt = 0; attempt < 20; attempt += 1) {
+              calculatedEvent = await databasePool.query(
+                "SELECT type FROM events WHERE path = '/profit' AND type = 'profit_calculator_used' LIMIT 1",
+              );
+              if (calculatedEvent.rowCount) break;
+              await new Promise((resolve) => setTimeout(resolve, 250));
+            }
+            assert.equal(
+              calculatedEvent.rowCount,
+              1,
+              "The calculator event should be stored for a consented, non-bot visitor.",
             );
-            assert.equal(calculatedEvent.rowCount, 1);
 
             const rateTestApi = apiClient(origin, new CookieJar());
             for (let requestNumber = 1; requestNumber <= 6; requestNumber += 1) {
@@ -1449,6 +1461,45 @@ test(
             );
             assert.equal(saved.rows[0]?.status, "contacted");
             assert.equal(saved.rows[0]?.notes, "Disposable E2E follow-up.");
+
+            const pagesResponse = await ownerApi("/api/admin/pages");
+            assert.equal(pagesResponse.response.status, 200);
+            const profitPage = pagesResponse.data.pages.find(
+              (item) => item.slug === "profit",
+            );
+            const profitPageId = profitPage?.locales?.ar?.id;
+            assert.ok(profitPageId, "The seeded Arabic calculator page exists.");
+            const pageResponse = await ownerApi(
+              `/api/admin/pages/${profitPageId}`,
+            );
+            assert.equal(pageResponse.response.status, 200);
+            const editedPage = structuredClone(pageResponse.data.draft);
+            const calculatorCopy = editedPage.sections.find(
+              (section) =>
+                section.type === "rich_text" &&
+                section.content.profitCalculator,
+            );
+            assert.ok(calculatorCopy, "The calculator copy is editable in CMS.");
+            calculatorCopy.content.title = "حاسبة أرباح منشورة من الإدارة";
+            const draftResponse = await ownerApi(
+              `/api/admin/pages/${profitPageId}`,
+              { method: "PUT", body: editedPage },
+            );
+            assert.equal(draftResponse.response.status, 200);
+            const publishResponse = await ownerApi(
+              `/api/admin/pages/${profitPageId}/publish`,
+              { method: "POST", body: { action: "publish" } },
+            );
+            assert.equal(publishResponse.response.status, 200);
+            await page.goto(
+              `${origin}/profit?published-e2e=${Date.now()}`,
+              { waitUntil: "domcontentloaded" },
+            );
+            assert.equal(
+              await page.getByRole("heading", { level: 1 }).innerText(),
+              "حاسبة أرباح منشورة من الإدارة",
+              "Publishing calculator copy in admin updates the public page.",
+            );
             await context.close();
           } finally {
             await browser.close();
@@ -2346,17 +2397,56 @@ test(
         },
       );
 
-      await t.test("initial seed renders both home page locales", async () => {
-        const arabicHome = await testFetch(`${origin}/`);
-        assert.equal(arabicHome.status, 200);
-        assert.ok((await arabicHome.text()).includes("متجرك"));
+      await t.test(
+        "initial seed renders both home locales and preserves published calculator copy",
+        async () => {
+          const arabicHome = await testFetch(`${origin}/`);
+          assert.equal(arabicHome.status, 200);
+          assert.ok((await arabicHome.text()).includes("متجرك"));
 
-        const englishHome = await testFetch(`${origin}/en`);
-        assert.equal(englishHome.status, 200);
-        const englishHtml = await englishHome.text();
-        assert.ok(englishHtml.includes("Your"));
-        assert.ok(englishHtml.includes("store"));
-      });
+          const englishHome = await testFetch(`${origin}/en`);
+          assert.equal(englishHome.status, 200);
+          const englishHtml = await englishHome.text();
+          assert.ok(englishHtml.includes("Your"));
+          assert.ok(englishHtml.includes("store"));
+
+          const arabicProfit = await testFetch(`${origin}/profit`);
+          assert.equal(arabicProfit.status, 200);
+          assert.ok((await arabicProfit.text()).includes("حاسبة الربح"));
+          const englishProfit = await testFetch(`${origin}/en/profit`);
+          assert.equal(englishProfit.status, 200);
+          assert.ok((await englishProfit.text()).includes("PROFIT CHECK"));
+
+          const seededCopy = await databasePool.query(
+            `SELECT content->>'title' AS title
+             FROM sections
+            WHERE seed_key = 'profit:calculator'`,
+          );
+          assert.equal(
+            seededCopy.rows[0]?.title,
+            "حاسبة أرباح منشورة من الإدارة",
+            "The initial seed must preserve calculator copy published by an admin.",
+          );
+          await databasePool.query(
+            `UPDATE sections
+              SET content = jsonb_set(content, '{title}', to_jsonb($1::text))
+            WHERE seed_key = 'profit:calculator'`,
+            ["Admin edited calculator title"],
+          );
+          await runCommand("npm", ["run", "db:seed:profit-page"], isolatedEnv);
+          await runCommand("npm", ["run", "db:seed:profit-page"], isolatedEnv);
+          const retainedCopy = await databasePool.query(
+            `SELECT content->>'title' AS title
+             FROM sections
+            WHERE seed_key = 'profit:calculator'`,
+          );
+          assert.equal(
+            retainedCopy.rows[0]?.title,
+            "Admin edited calculator title",
+            "The repeatable page seed must not overwrite admin-edited copy.",
+          );
+        },
+      );
     } finally {
       await stopChild(testServer);
       let cleanupError;

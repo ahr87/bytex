@@ -31,11 +31,17 @@ export function HomeHeader({ data }: { data: SiteData }) {
       ? [{ label, href: isHome ? `#${id}` : `${homePath}#${id}` }]
       : [];
   });
-  const calculatorLink = {
-    label: data.locale === "en" ? "Calculate your profit" : "احسب ربحك",
-    href: localizedPagePath("profit", data.locale),
-  };
-  const navItems = [...sectionNavItems, calculatorLink];
+  const calculatorPage = data.navigation.find((item) => item.slug === "profit");
+  const calculatorLink = calculatorPage
+    ? {
+        label: calculatorPage.title,
+        href: localizedPagePath("profit", data.locale),
+      }
+    : null;
+  const navItems = [
+    ...sectionNavItems,
+    ...(calculatorLink ? [calculatorLink] : []),
+  ];
   const menuLinks = Array.isArray(heroContent.mobileMenuLinks)
     ? heroContent.mobileMenuLinks
         .map((item) => asRecord(item))
@@ -55,7 +61,7 @@ export function HomeHeader({ data }: { data: SiteData }) {
           };
         })
     : [];
-  menuLinks.push(calculatorLink);
+  if (calculatorLink) menuLinks.push(calculatorLink);
   const menuOpenLabel = asText(heroContent.menuOpenLabel);
   const menuCloseLabel = asText(heroContent.menuCloseLabel);
   const menuLabel =
@@ -158,6 +164,7 @@ export function HomeFooter({ data }: { data: SiteData }) {
   const legalLinks = data.navigation.filter(
     (item) => item.slug === "privacy" || item.slug === "terms",
   );
+  const calculatorPage = data.navigation.find((item) => item.slug === "profit");
   return (
     <footer className="mx-auto flex max-w-[1240px] flex-col gap-7 px-6 pb-8 pt-10 text-[#8aa3b5] sm:px-8 sm:pt-12">
       <Link
@@ -189,15 +196,17 @@ export function HomeFooter({ data }: { data: SiteData }) {
               </Link>
             </span>
           ))}
-          <span className="inline-flex gap-2">
-            {legalLinks.length ? <span aria-hidden="true">·</span> : null}
-            <Link
-              href={localizedPagePath("profit", data.locale)}
-              className="text-inherit no-underline hover:text-teal"
-            >
-              {data.locale === "en" ? "Calculate your profit" : "احسب ربحك"}
-            </Link>
-          </span>
+          {calculatorPage ? (
+            <span className="inline-flex gap-2">
+              {legalLinks.length ? <span aria-hidden="true">·</span> : null}
+              <Link
+                href={localizedPagePath("profit", data.locale)}
+                className="text-inherit no-underline hover:text-teal"
+              >
+                {calculatorPage.title}
+              </Link>
+            </span>
+          ) : null}
         </nav>
         <LocaleSwitch
           className="inline-flex min-h-9 min-w-12 items-center justify-center rounded-full border border-white/15 px-3 text-xs font-bold text-[#cfe0ea] no-underline hover:border-teal hover:text-white"

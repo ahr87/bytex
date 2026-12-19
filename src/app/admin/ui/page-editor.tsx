@@ -780,6 +780,9 @@ export default function PageEditor({
                     schema={sectionContentSchemas[section.type]}
                     value={section.content}
                     r2Configured={r2Configured}
+                    hiddenOptionalKeys={
+                      draft.slug === "profit" ? [] : ["profitCalculator"]
+                    }
                     onChange={(content) => updateSection(index, { content })}
                   />
                 )}
