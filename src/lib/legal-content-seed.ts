@@ -175,12 +175,17 @@ export async function backfillLegacyLegalContent() {
                    to_jsonb(replace(content->>'body', $2::text, $3::text)),
                    true
                  ),
-                 updated_at = now()
+                 updated_at = GREATEST(updated_at, $4::timestamptz)
              WHERE seed_key = $1::text
                AND type = 'rich_text'
                AND deleted_at IS NULL
                AND position($2::text in content->>'body') > 0`,
-            [legacy.seedKey, previousTrackingCopy, currentTrackingCopy],
+            [
+              legacy.seedKey,
+              previousTrackingCopy,
+              currentTrackingCopy,
+              legalLastUpdatedAt,
+            ],
           );
           updatedSections += sectionCopy.rowCount ?? 0;
 
@@ -215,7 +220,7 @@ export async function backfillLegacyLegalContent() {
                    ),
                    true
                  ),
-                 updated_at = now()
+                 updated_at = GREATEST(draft.updated_at, $4::timestamptz)
              FROM pages
              WHERE draft.entity_type = 'page'
                AND draft.entity_id = pages.id::text
@@ -232,7 +237,12 @@ export async function backfillLegacyLegalContent() {
                      $1::text in section->'content'->>'body'
                    ) > 0
                )`,
-            [previousTrackingCopy, currentTrackingCopy, locale],
+            [
+              previousTrackingCopy,
+              currentTrackingCopy,
+              locale,
+              legalLastUpdatedAt,
+            ],
           );
           updatedDrafts += draftCopy.rowCount ?? 0;
         }

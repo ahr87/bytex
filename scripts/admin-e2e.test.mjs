@@ -702,10 +702,17 @@ test(
             (row) => row.locale === "ar" && row.slug === "privacy",
           );
           assert.equal(migratedArabic?.title, "خصوصيتك وبياناتك");
-          assert.ok(migratedArabic?.body.startsWith("1. من نحن:"));
+          assert.ok(
+            migratedArabic?.body.startsWith("Admin-edited introduction.\n\n"),
+          );
+          assert.ok(
+            migratedArabic?.body.includes(newArabicTrackingCopy),
+            "The backfill should update the old tracking notice without replacing edited copy.",
+          );
+          assert.ok(migratedArabic?.body.endsWith("\n\nAdmin-edited ending."));
           assert.equal(
             migratedArabic?.seo_description,
-            "كيف تستخدم بايتكس بيانات طلبات المتجر والتحليلات وملفات الارتباط.",
+            "كيف تستخدم بايتكس بيانات الطلبات والتحليلات وملفات الارتباط وخيار رفض قياس الإعلانات.",
           );
 
           const preservedEnglish = legalRows.rows.find(
@@ -718,7 +725,7 @@ test(
           assert.equal(preservedEnglish?.title, "Your privacy and data");
           assert.equal(
             preservedEnglish?.seo_description,
-            "How BYTEX handles quote requests, analytics, cookies, and marketing consent.",
+            "How BYTEX handles requests, analytics, cookies, and advertising opt-out.",
           );
         },
       );
@@ -1287,7 +1294,16 @@ test(
               "--renderer-process-limit=2",
             ],
           });
+          let originalSettings;
           try {
+            const currentSettings = await ownerApi("/api/admin/settings");
+            assert.equal(currentSettings.response.status, 200);
+            originalSettings = currentSettings.data.settings;
+            const testPixelSettings = await ownerApi("/api/admin/settings", {
+              method: "PUT",
+              body: { ...originalSettings, metaPixelId: "1234567890" },
+            });
+            assert.equal(testPixelSettings.response.status, 200);
             const context = await browser.newContext({
               ignoreHTTPSErrors: true,
               userAgent:
@@ -1311,6 +1327,12 @@ test(
               },
             ]);
             const page = await context.newPage();
+            await page.route(
+              "https://connect.facebook.net/**",
+              async (route) => {
+                await route.fulfill({ status: 200, body: "" });
+              },
+            );
             let submittedLeadPayload;
             page.on("request", (request) => {
               if (
@@ -1557,6 +1579,19 @@ test(
             );
             await context.close();
           } finally {
+            if (originalSettings) {
+              const restoredSettings = await ownerApi(
+                "/api/admin/settings",
+                {
+                  method: "PUT",
+                  body: {
+                    ...originalSettings,
+                    metaPixelId: originalSettings.metaPixelId ?? null,
+                  },
+                },
+              );
+              assert.equal(restoredSettings.response.status, 200);
+            }
             await browser.close();
           }
         },
@@ -2495,9 +2530,16 @@ test(
           assert.ok((await englishProfit.text()).includes("PROFIT CHECK"));
 
           const seededCopy = await databasePool.query(
-            `SELECT content->>'title' AS title
-             FROM sections
-            WHERE seed_key = 'profit:calculator'`,
+            `SELECT section.content->>'title' AS title
+               FROM sections AS section
+               JOIN pages AS page ON page.id = section.page_id
+              WHERE page.slug = 'profit'
+                AND page.locale::text = 'ar'
+                AND section.type = 'rich_text'
+                AND section.content ? 'profitCalculator'
+                AND section.deleted_at IS NULL
+              ORDER BY section.sort_order, section.id
+              LIMIT 1`,
           );
           assert.equal(
             seededCopy.rows[0]?.title,
@@ -2507,15 +2549,22 @@ test(
           await databasePool.query(
             `UPDATE sections
               SET content = jsonb_set(content, '{title}', to_jsonb($1::text))
-            WHERE seed_key = 'profit:calculator'`,
+             WHERE seed_key = 'profit:calculator'`,
             ["Admin edited calculator title"],
           );
           await runCommand("npm", ["run", "db:seed:profit-page"], isolatedEnv);
           await runCommand("npm", ["run", "db:seed:profit-page"], isolatedEnv);
           const retainedCopy = await databasePool.query(
-            `SELECT content->>'title' AS title
-             FROM sections
-            WHERE seed_key = 'profit:calculator'`,
+            `SELECT section.content->>'title' AS title
+               FROM sections AS section
+               JOIN pages AS page ON page.id = section.page_id
+              WHERE page.slug = 'profit'
+                AND page.locale::text = 'ar'
+                AND section.type = 'rich_text'
+                AND section.content ? 'profitCalculator'
+                AND section.deleted_at IS NULL
+              ORDER BY section.sort_order, section.id
+              LIMIT 1`,
           );
           assert.equal(
             retainedCopy.rows[0]?.title,
