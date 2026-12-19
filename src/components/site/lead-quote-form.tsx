@@ -11,6 +11,7 @@ import {
   type SiteData,
 } from "./types";
 import { dispatchPublicAnalyticsEvent } from "./public-analytics";
+import { readMetaAttributionCookies } from "@/lib/analytics/meta-cookies";
 
 type Field = {
   name: string;
@@ -108,6 +109,7 @@ export function LeadQuoteForm({
           utmCampaign: new URLSearchParams(window.location.search).get(
             "utm_campaign",
           ),
+          ...readMetaAttributionCookies(document.cookie),
         }),
       });
       const result: {

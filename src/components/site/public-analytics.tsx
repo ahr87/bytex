@@ -2,6 +2,10 @@
 
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  buildMetaFbc,
+  readMetaAttributionCookies,
+} from "@/lib/analytics/meta-cookies";
 
 type ConsentChoice = "accepted" | "rejected";
 type ClientEventName =
@@ -58,6 +62,26 @@ function readConsentCookie(): ConsentChoice | null {
 function saveConsentCookie(choice: ConsentChoice) {
   const secure = window.location.protocol === "https:" ? "; Secure" : "";
   document.cookie = `${consentCookieName}=${choice}; Path=/; Max-Age=15552000; SameSite=Lax${secure}`;
+}
+
+function saveMetaCookie(name: "_fbp" | "_fbc", value: string) {
+  const secure = window.location.protocol === "https:" ? "; Secure" : "";
+  document.cookie = `${name}=${value}; Path=/; Max-Age=7776000; SameSite=Lax${secure}`;
+}
+
+function clearMetaCookies() {
+  const secure = window.location.protocol === "https:" ? "; Secure" : "";
+  for (const name of ["_fbp", "_fbc"] as const) {
+    document.cookie = `${name}=; Path=/; Max-Age=0; SameSite=Lax${secure}`;
+  }
+}
+
+function storeLandingFbc() {
+  if (readMetaAttributionCookies(document.cookie).fbc) return;
+  const fbclid = new URLSearchParams(window.location.search).get("fbclid");
+  if (!fbclid) return;
+  const fbc = buildMetaFbc(fbclid, Date.now());
+  if (fbc) saveMetaCookie("_fbc", fbc);
 }
 
 function removeMetaPixel() {
@@ -118,6 +142,7 @@ function sendBeaconEvent(payload: {
 }) {
   const body = JSON.stringify({
     ...payload,
+    ...readMetaAttributionCookies(document.cookie),
     utmSource: new URLSearchParams(window.location.search).get("utm_source"),
     utmMedium: new URLSearchParams(window.location.search).get("utm_medium"),
     utmCampaign: new URLSearchParams(window.location.search).get(
@@ -200,7 +225,7 @@ export default function PublicAnalytics({
       });
 
       const metaEvent = pixelEventName(detail.eventName);
-      if (consent === "accepted" && enabledPixelId && metaEvent && window.fbq) {
+      if (consent !== "rejected" && enabledPixelId && metaEvent && window.fbq) {
         window.fbq("track", metaEvent, {}, { eventID: eventId });
       }
       return eventId;
@@ -236,11 +261,16 @@ export default function PublicAnalytics({
   }, [enabledPixelId]);
 
   useEffect(() => {
+    if (!ready || !enabledPixelId || isAdmin || consent === "rejected") return;
+    storeLandingFbc();
+  }, [consent, enabledPixelId, isAdmin, pathname, ready]);
+
+  useEffect(() => {
     if (!enabledPixelId || isAdmin || !ready) {
       removeMetaPixel();
       return;
     }
-    if (consent === "accepted") {
+    if (consent !== "rejected") {
       initializeMetaPixel(enabledPixelId);
       if (pageEventId.current && window.fbq) {
         window.fbq("track", "PageView", {}, { eventID: pageEventId.current });
@@ -359,6 +389,10 @@ export default function PublicAnalytics({
   const chooseConsent = (choice: ConsentChoice) => {
     saveConsentCookie(choice);
     setConsent(choice);
+    if (choice === "rejected") {
+      removeMetaPixel();
+      clearMetaCookies();
+    }
     setBannerOpen(false);
   };
 
@@ -380,8 +414,8 @@ export default function PublicAnalytics({
         </p>
         <p className="mb-1 mt-1 text-[#c1d0da]">
           {english
-            ? "First-party analytics works without cookies. Allow the optional Meta Pixel?"
-            : "يعمل التحليل الداخلي دون ملفات ارتباط. هل تسمح بتفعيل Meta Pixel الاختياري؟"}
+            ? "We use cookies for analytics and advertising measurement. Reject to opt out; ignoring this notice keeps measurement on."
+            : "نستخدم ملفات الارتباط للتحليلات وقياس الإعلانات. اختر رفض لإيقافهما؛ تجاهل التنبيه يبقي القياس مفعّلًا."}
         </p>
         <a
           href={privacyPath}
@@ -396,7 +430,7 @@ export default function PublicAnalytics({
           onClick={() => chooseConsent("accepted")}
           className="min-h-11 rounded-xl border border-teal bg-teal px-4 font-semibold text-[#04201d]"
         >
-          {english ? "Accept" : "قبول"}
+          {english ? "Agree" : "موافق"}
         </button>
         <button
           type="button"

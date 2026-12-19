@@ -15,6 +15,7 @@ import {
   isSameOriginRequest,
   recordAnalyticsEvent,
   requestIsSignedInAdmin,
+  getMetaRequestData,
 } from "@/lib/analytics/server";
 
 export const dynamic = "force-dynamic";
@@ -30,6 +31,8 @@ const trackingSchema = z
     utmSource: z.string().trim().max(120).optional().nullable(),
     utmMedium: z.string().trim().max(120).optional().nullable(),
     utmCampaign: z.string().trim().max(120).optional().nullable(),
+    fbp: z.string().max(512).optional(),
+    fbc: z.string().max(512).optional(),
   })
   .strict();
 
@@ -180,6 +183,11 @@ export async function POST(request: Request) {
             path,
             siteOrigin: origin,
             visitorHash: context.visitorHash,
+            marketingAllowed: context.consented,
+            ...getMetaRequestData(request, {
+              fbp: parsed.data.fbp,
+              fbc: parsed.data.fbc,
+            }),
           });
         } catch {
           console.error("Meta Conversions API delivery failed.");

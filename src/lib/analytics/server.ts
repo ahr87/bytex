@@ -13,6 +13,10 @@ import {
   resolveClientIp,
   type AnalyticsEventName,
 } from "./core";
+import {
+  readMetaAttributionCookies,
+  sanitizeMetaCookie,
+} from "./meta-cookies";
 
 const consentCookieName = "bytex_marketing_consent";
 
@@ -120,10 +124,7 @@ export function getAnalyticsRequestContext(
     countryHeader && /^[a-z]{2}$/iu.test(countryHeader.trim())
       ? countryHeader.trim().toUpperCase()
       : null;
-  const cookieHeader = headers.get("cookie") ?? "";
-  const consented = cookieHeader
-    .split(";")
-    .some((cookie) => cookie.trim() === `${consentCookieName}=accepted`);
+  const consented = isMetaTrackingAllowed(request);
 
   return {
     visitorHash: createDailyVisitorHash(
@@ -224,10 +225,25 @@ export async function consumeRequestRateLimit(input: {
   };
 }
 
-export function isMetaConsentCookieAccepted(request: Request) {
-  return (request.headers.get("cookie") ?? "")
+export function isMetaTrackingAllowed(request: Request) {
+  return !(request.headers.get("cookie") ?? "")
     .split(";")
-    .some((cookie) => cookie.trim() === `${consentCookieName}=accepted`);
+    .some((cookie) => cookie.trim() === `${consentCookieName}=rejected`);
+}
+
+export function getMetaRequestData(
+  request: Request,
+  providedCookies?: { fbp?: string; fbc?: string },
+) {
+  const cookies = readMetaAttributionCookies(
+    request.headers.get("cookie") ?? "",
+  );
+  return {
+    clientIpAddress: resolveClientIp(request.headers) ?? undefined,
+    clientUserAgent: request.headers.get("user-agent")?.slice(0, 1024) || undefined,
+    fbp: sanitizeMetaCookie(providedCookies?.fbp) ?? cookies.fbp,
+    fbc: sanitizeMetaCookie(providedCookies?.fbc) ?? cookies.fbc,
+  };
 }
 
 export function hashMetaUserField(value: string) {

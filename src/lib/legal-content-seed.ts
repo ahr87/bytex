@@ -3,6 +3,7 @@ import {
   legalContent,
   legalLastUpdatedAt,
   legacyLegalSeedRows,
+  privacyTrackingCopy,
 } from "@/lib/legal-content";
 
 export async function backfillLegacyLegalContent() {
@@ -162,6 +163,79 @@ export async function backfillLegacyLegalContent() {
           ],
         );
         updatedDrafts += draft.rowCount ?? 0;
+
+        if (slug === "privacy") {
+          const previousTrackingCopy = privacyTrackingCopy[locale].previous;
+          const currentTrackingCopy = privacyTrackingCopy[locale].current;
+          const sectionCopy = await client.query(
+            `UPDATE sections
+             SET content = jsonb_set(
+                   content,
+                   '{body}',
+                   to_jsonb(replace(content->>'body', $2::text, $3::text)),
+                   true
+                 ),
+                 updated_at = now()
+             WHERE seed_key = $1::text
+               AND type = 'rich_text'
+               AND deleted_at IS NULL
+               AND position($2::text in content->>'body') > 0`,
+            [legacy.seedKey, previousTrackingCopy, currentTrackingCopy],
+          );
+          updatedSections += sectionCopy.rowCount ?? 0;
+
+          const draftCopy = await client.query(
+            `UPDATE admin_drafts AS draft
+             SET payload = jsonb_set(
+                   draft.payload,
+                   '{sections}',
+                   (
+                     SELECT jsonb_agg(
+                       CASE
+                         WHEN item.section->>'type' = 'rich_text'
+                           AND position(
+                             $1::text in item.section->'content'->>'body'
+                           ) > 0
+                         THEN jsonb_set(
+                           item.section,
+                           '{content,body}',
+                           to_jsonb(replace(
+                             item.section->'content'->>'body',
+                             $1::text,
+                             $2::text
+                           )),
+                           true
+                         )
+                         ELSE item.section
+                       END
+                       ORDER BY item.ordinal
+                     )
+                     FROM jsonb_array_elements(draft.payload->'sections')
+                       WITH ORDINALITY AS item(section, ordinal)
+                   ),
+                   true
+                 ),
+                 updated_at = now()
+             FROM pages
+             WHERE draft.entity_type = 'page'
+               AND draft.entity_id = pages.id::text
+               AND pages.slug = 'privacy'
+               AND pages.locale::text = $3::text
+               AND pages.deleted_at IS NULL
+               AND jsonb_typeof(draft.payload->'sections') = 'array'
+               AND EXISTS (
+                 SELECT 1
+                 FROM jsonb_array_elements(draft.payload->'sections')
+                   AS item(section)
+                 WHERE section->>'type' = 'rich_text'
+                   AND position(
+                     $1::text in section->'content'->>'body'
+                   ) > 0
+               )`,
+            [previousTrackingCopy, currentTrackingCopy, locale],
+          );
+          updatedDrafts += draftCopy.rowCount ?? 0;
+        }
       }
     }
 

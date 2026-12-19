@@ -8,6 +8,15 @@ import {
   normalizeIraqiPhone,
 } from "@/lib/analytics/core";
 import {
+  getAnalyticsRequestContext,
+  getMetaRequestData,
+  isMetaTrackingAllowed,
+} from "@/lib/analytics/server";
+import {
+  buildMetaFbc,
+  readMetaAttributionCookies,
+} from "@/lib/analytics/meta-cookies";
+import {
   buildLeadAlertMessage,
   sendLeadAlert,
   type LeadAlert,
@@ -100,7 +109,79 @@ test("Iraqi mobile numbers normalize to Western international format", () => {
   assert.equal(normalizeIraqiPhone("1234567"), null);
 });
 
-test("Meta conversions use deduplicated event IDs and hash E.164 phone values", async () => {
+test("marketing measurement is on by default and disabled by the reject cookie", () => {
+  const previousSecret = process.env.SESSION_SECRET;
+  process.env.SESSION_SECRET =
+    "unit-test-secret-with-more-than-32-characters";
+  try {
+    const defaultRequest = new Request("https://bytexiq.com/profit", {
+      headers: {
+        "cf-connecting-ip": "203.0.113.19",
+        "user-agent": "Unit test browser",
+      },
+    });
+    const rejectedRequest = new Request("https://bytexiq.com/profit", {
+      headers: {
+        cookie: "bytex_marketing_consent=rejected",
+      },
+    });
+    const acceptedRequest = new Request("https://bytexiq.com/profit", {
+      headers: {
+        cookie: "bytex_marketing_consent=accepted",
+      },
+    });
+
+    assert.equal(isMetaTrackingAllowed(defaultRequest), true);
+    assert.equal(isMetaTrackingAllowed(acceptedRequest), true);
+    assert.equal(isMetaTrackingAllowed(rejectedRequest), false);
+    assert.equal(getAnalyticsRequestContext(defaultRequest).consented, true);
+    assert.equal(getAnalyticsRequestContext(rejectedRequest).consented, false);
+    assert.deepEqual(
+      getMetaRequestData(
+        new Request("https://bytexiq.com/profit", {
+          headers: {
+            "cf-connecting-ip": "203.0.113.19",
+            "user-agent": "Unit test browser",
+            cookie:
+              "_fbp=fb.1.1720000000000.browser-id; _fbc=fb.1.1720000000000.ad-click-id",
+          },
+        }),
+      ),
+      {
+        clientIpAddress: "203.0.113.19",
+        clientUserAgent: "Unit test browser",
+        fbp: "fb.1.1720000000000.browser-id",
+        fbc: "fb.1.1720000000000.ad-click-id",
+      },
+    );
+  } finally {
+    if (previousSecret === undefined) delete process.env.SESSION_SECRET;
+    else process.env.SESSION_SECRET = previousSecret;
+  }
+});
+
+test("Meta attribution cookies are validated and fbclid creates an fbc value", () => {
+  assert.deepEqual(
+    readMetaAttributionCookies(
+      "_fbp=fb.1.1720000000000.browser-id; _fbc=fb.1.1720000000000.ad-click-id",
+    ),
+    {
+      fbp: "fb.1.1720000000000.browser-id",
+      fbc: "fb.1.1720000000000.ad-click-id",
+    },
+  );
+  assert.deepEqual(
+    readMetaAttributionCookies(`_fbp=${"x".repeat(513)}`),
+    { fbp: undefined, fbc: undefined },
+  );
+  assert.equal(
+    buildMetaFbc("IwAR-click_id-123", 1_720_000_000_000),
+    "fb.1.1720000000000.IwAR-click_id-123",
+  );
+  assert.equal(buildMetaFbc("click id", 1_720_000_000_000), undefined);
+});
+
+test("Meta conversions share event IDs, hash digits-only phones, and include request data", async () => {
   const previousToken = process.env.META_PIXEL_ACCESS_TOKEN;
   const previousFetch = globalThis.fetch;
   const calls: Array<{ url: string; body: string }> = [];
@@ -122,6 +203,11 @@ test("Meta conversions use deduplicated event IDs and hash E.164 phone values", 
       path: "/profit",
       siteOrigin: "https://bytexiq.com",
       visitorHash: "a".repeat(64),
+      marketingAllowed: true,
+      clientIpAddress: "203.0.113.19",
+      clientUserAgent: "Unit test browser",
+      fbp: "fb.1.1720000000000.browser-id",
+      fbc: "fb.1.1720000000000.ad-click-id",
       phone: "+9647721234567",
     });
     assert.equal(leadSent, true);
@@ -131,11 +217,15 @@ test("Meta conversions use deduplicated event IDs and hash E.164 phone values", 
     const leadForm = new URLSearchParams(leadRequest.body);
     const leadEvent = JSON.parse(leadForm.get("data") ?? "[]")[0];
     const expectedPhoneHash = createHash("sha256")
-      .update("+9647721234567")
+      .update("9647721234567")
       .digest("hex");
     assert.equal(leadEvent.event_name, "Lead");
     assert.equal(leadEvent.event_id, eventId);
     assert.equal(leadEvent.user_data.ph[0], expectedPhoneHash);
+    assert.equal(leadEvent.user_data.client_ip_address, "203.0.113.19");
+    assert.equal(leadEvent.user_data.client_user_agent, "Unit test browser");
+    assert.equal(leadEvent.user_data.fbp, "fb.1.1720000000000.browser-id");
+    assert.equal(leadEvent.user_data.fbc, "fb.1.1720000000000.ad-click-id");
 
     const viewSent = await sendMetaConversionsEvent({
       pixelId: "123456789",
@@ -144,6 +234,10 @@ test("Meta conversions use deduplicated event IDs and hash E.164 phone values", 
       path: "/en/profit",
       siteOrigin: "https://bytexiq.com",
       visitorHash: "b".repeat(64),
+      marketingAllowed: true,
+      clientIpAddress: "203.0.113.20",
+      clientUserAgent: "Another unit test browser",
+      fbp: "fb.1.1720000000000.browser-id",
     });
     assert.equal(viewSent, true);
     const viewEvent = JSON.parse(
@@ -151,6 +245,25 @@ test("Meta conversions use deduplicated event IDs and hash E.164 phone values", 
     )[0];
     assert.equal(viewEvent.event_name, "ViewContent");
     assert.equal(viewEvent.event_source_url, "https://bytexiq.com/en/profit");
+    assert.equal(viewEvent.user_data.client_ip_address, "203.0.113.20");
+    assert.equal(
+      viewEvent.user_data.client_user_agent,
+      "Another unit test browser",
+    );
+    assert.equal(viewEvent.user_data.fbp, "fb.1.1720000000000.browser-id");
+
+    const blocked = await sendMetaConversionsEvent({
+      pixelId: "123456789",
+      eventName: "seller_lead_submitted",
+      eventId: "b32ec544-36c0-4c10-91db-729fc85064b2",
+      path: "/profit",
+      siteOrigin: "https://bytexiq.com",
+      visitorHash: "c".repeat(64),
+      marketingAllowed: false,
+      phone: "9647721234567",
+    });
+    assert.equal(blocked, false);
+    assert.equal(calls.length, 2, "Rejected visitors must not reach CAPI.");
   } finally {
     globalThis.fetch = previousFetch;
     if (previousToken === undefined) delete process.env.META_PIXEL_ACCESS_TOKEN;

@@ -492,6 +492,23 @@ test(
              updated_at = '2026-12-03T07:05:32.592Z'
          WHERE seed_key = 'en:privacy:privacy_draft'`,
       );
+      const oldArabicTrackingCopy =
+        "لا يُحمّل Meta Pixel ولا نرسل أحداثًا إلى Meta قبل موافقتك على ملفات التسويق. بعد الموافقة قد تستقبل Meta حدث الزيارة أو التواصل ورابط الصفحة ومعرّفًا مجزأ؛ وعند إرسال طلب قد يصلها رقم الهاتف بعد تجزئته. يمكنك الرفض أو تغيير اختيارك من إعدادات ملفات الارتباط في التذييل. رفض ملفات التسويق لا يمنع إرسال الطلب.";
+      const newArabicTrackingCopy =
+        "يعمل Meta Pixel وقياس التحويلات عبر الخادم افتراضيًا لقياس الإعلانات. عند استخدامهما، قد تستقبل Meta الحدث ورابط الصفحة وعنوان IP ومعلومات المتصفح وملفي الارتباط _fbp و_fbc عند توفرهما ومعرّفًا مجزأ؛ وعند إرسال طلب قد تستقبل رقم الهاتف بعد تجزئته. يمكنك إيقاف Meta Pixel وإرسال الأحداث إلى Meta باختيار «رفض» في التنبيه أو إعدادات ملفات الارتباط؛ تجاهل التنبيه يبقي القياس مفعّلًا. التحليلات الداخلية للطرف الأول مستقلة عن هذا الاختيار، ورفض القياس لا يمنع إرسال الطلب.";
+      await databasePool.query(
+        `UPDATE sections
+         SET content = jsonb_set(
+               content,
+               '{body}',
+               to_jsonb($1::text),
+               true
+             )
+         WHERE seed_key = 'privacy:privacy_draft'`,
+        [
+          `Admin-edited introduction.\n\n${oldArabicTrackingCopy}\n\nAdmin-edited ending.`,
+        ],
+      );
       await databasePool.query(
         `UPDATE pages
          SET seo_description = $1::text
@@ -540,7 +557,10 @@ test(
             "privacy:privacy_draft",
           );
           assert.equal(restoredArabicPrivacy?.title, originalArabicPrivacy?.title);
-          assert.equal(restoredArabicPrivacy?.body, originalArabicPrivacy?.body);
+          assert.equal(
+            restoredArabicPrivacy?.body,
+            `Admin-edited introduction.\n\n${newArabicTrackingCopy}\n\nAdmin-edited ending.`,
+          );
 
           const editedEnglishPrivacy = firstBySeedKey.get(
             "en:privacy:privacy_draft",
@@ -1282,10 +1302,26 @@ test(
                 secure: true,
                 sameSite: "Lax",
               },
+              {
+                name: "_fbp",
+                value: "fb.1.1720000000000.test-browser",
+                url: origin,
+                secure: true,
+                sameSite: "Lax",
+              },
             ]);
             const page = await context.newPage();
+            let submittedLeadPayload;
+            page.on("request", (request) => {
+              if (
+                request.url().endsWith("/api/seller-leads") &&
+                request.method() === "POST"
+              ) {
+                submittedLeadPayload = JSON.parse(request.postData() ?? "{}");
+              }
+            });
             const response = await page.goto(
-              `${origin}/profit?utm_source=mobile-e2e&utm_campaign=profit-launch&utm_content=ad-01`,
+              `${origin}/profit?utm_source=mobile-e2e&utm_campaign=profit-launch&utm_content=ad-01&fbclid=IwAR-test-click-123`,
               { waitUntil: "domcontentloaded" },
             );
             assert.equal(response?.status(), 200);
@@ -1315,6 +1351,12 @@ test(
             );
 
             await page.waitForLoadState("networkidle");
+            assert.match(
+              await page.evaluate(() =>
+                document.cookie.match(/(?:^|;\s*)_fbc=([^;]+)/u)?.[1] ?? "",
+              ),
+              /^fb\.1\.\d{13}\.IwAR-test-click-123$/u,
+            );
             await page.waitForTimeout(2_600);
             await page.locator("#lead-name").fill("Disposable Profit Seller");
             await page.locator("#lead-phone").fill("07721234567");
@@ -1353,6 +1395,14 @@ test(
             assert.equal(leadRow.utm_source, "mobile-e2e");
             assert.equal(leadRow.utm_campaign, "profit-launch");
             assert.equal(leadRow.utm_content, "ad-01");
+            assert.equal(
+              submittedLeadPayload?.fbp,
+              "fb.1.1720000000000.test-browser",
+            );
+            assert.match(
+              submittedLeadPayload?.fbc ?? "",
+              /^fb\.1\.\d{13}\.IwAR-test-click-123$/u,
+            );
             assert.equal(
               Number(leadRow.calculator_snapshot.results.netProfitIqd),
               2_105_000,
@@ -1818,12 +1868,22 @@ test(
             );
             await rejectPage.goto(origin, { waitUntil: "domcontentloaded" });
             await rejectPage.getByRole("button", { name: "رفض" }).waitFor();
-            assert.equal(rejectedRequests.length, 0);
+            await rejectPage.waitForFunction(
+              () => document.querySelector("#bytex-meta-pixel") !== null,
+            );
+            assert.equal(rejectedRequests.length, 1);
             assert.equal(
               await rejectPage.locator("#bytex-meta-pixel").count(),
-              0,
+              1,
             );
             await rejectPage.getByRole("button", { name: "رفض" }).click();
+            await rejectPage.waitForFunction(
+              () => document.querySelector("#bytex-meta-pixel") === null,
+            );
+            assert.equal(
+              await rejectPage.evaluate(() => typeof window.fbq),
+              "undefined",
+            );
             await rejectPage.reload({ waitUntil: "domcontentloaded" });
             await rejectPage
               .getByRole("button", { name: "رفض" })
@@ -1836,7 +1896,7 @@ test(
               await rejectPage.locator("#bytex-meta-pixel").count(),
               0,
             );
-            assert.equal(rejectedRequests.length, 0);
+            assert.equal(rejectedRequests.length, 1);
             await rejectContext.close();
 
             const acceptContext = await browser.newContext({
@@ -1859,9 +1919,6 @@ test(
             await acceptPage.route("https://www.facebook.com/**", (route) =>
               route.abort(),
             );
-            await acceptPage.goto(origin, { waitUntil: "domcontentloaded" });
-            await acceptPage.getByRole("button", { name: "قبول" }).waitFor();
-            assert.equal(pixelRequests.length, 0);
             const pixelRequest = acceptPage.waitForRequest(
               (request) =>
                 request
@@ -1869,12 +1926,27 @@ test(
                   .includes("connect.facebook.net/en_US/fbevents.js"),
               { timeout: 15_000 },
             );
-            await acceptPage.getByRole("button", { name: "قبول" }).click();
+            await acceptPage.goto(origin, { waitUntil: "domcontentloaded" });
+            await acceptPage.getByRole("button", { name: "موافق" }).waitFor();
             await pixelRequest;
             await acceptPage.waitForFunction(
               () => document.querySelector("#bytex-meta-pixel") !== null,
             );
             assert.equal(pixelRequests.length, 1);
+            assert.equal(
+              await acceptPage.evaluate(() =>
+                window.fbq?.queue?.some(
+                  (entry) => entry[0] === "track" && entry[1] === "PageView",
+                ),
+              ),
+              true,
+              "Ignoring the notice should leave browser tracking enabled.",
+            );
+            assert.doesNotMatch(
+              await acceptPage.evaluate(() => document.cookie),
+              /bytex_marketing_consent=/u,
+            );
+            await acceptPage.getByRole("button", { name: "موافق" }).click();
             assert.match(
               await acceptPage.evaluate(() => document.cookie),
               /bytex_marketing_consent=accepted/u,

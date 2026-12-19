@@ -10,6 +10,7 @@ import type {
 } from "@/lib/profit-calculator";
 import type { ProfitCalculatorContent } from "@/lib/content/section-schemas";
 import { calculateProfit } from "@/lib/profit-calculator";
+import { readMetaAttributionCookies } from "@/lib/analytics/meta-cookies";
 import styles from "./profit-calculator.module.css";
 
 type Locale = "ar" | "en";
@@ -237,6 +238,7 @@ export default function ProfitCalculator({
     setSubmitting(true);
     try {
       const params = new URLSearchParams(window.location.search);
+      const metaCookies = readMetaAttributionCookies(document.cookie);
       const response = await fetch("/api/seller-leads", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -251,6 +253,7 @@ export default function ProfitCalculator({
           utmSource: params.get("utm_source"),
           utmCampaign: params.get("utm_campaign"),
           utmContent: params.get("utm_content"),
+          ...metaCookies,
           consent: true,
           website: lead.website,
           formStartedAt,

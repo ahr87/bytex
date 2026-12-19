@@ -1,9 +1,24 @@
 // Seed/backfill source only. Public pages render the content stored in PostgreSQL.
+export const privacyTrackingCopy = {
+  ar: {
+    previous:
+      "لا يُحمّل Meta Pixel ولا نرسل أحداثًا إلى Meta قبل موافقتك على ملفات التسويق. بعد الموافقة قد تستقبل Meta حدث الزيارة أو التواصل ورابط الصفحة ومعرّفًا مجزأ؛ وعند إرسال طلب قد يصلها رقم الهاتف بعد تجزئته. يمكنك الرفض أو تغيير اختيارك من إعدادات ملفات الارتباط في التذييل. رفض ملفات التسويق لا يمنع إرسال الطلب.",
+    current:
+      "يعمل Meta Pixel وقياس التحويلات عبر الخادم افتراضيًا لقياس الإعلانات. عند استخدامهما، قد تستقبل Meta الحدث ورابط الصفحة وعنوان IP ومعلومات المتصفح وملفي الارتباط _fbp و_fbc عند توفرهما ومعرّفًا مجزأ؛ وعند إرسال طلب قد تستقبل رقم الهاتف بعد تجزئته. يمكنك إيقاف Meta Pixel وإرسال الأحداث إلى Meta باختيار «رفض» في التنبيه أو إعدادات ملفات الارتباط؛ تجاهل التنبيه يبقي القياس مفعّلًا. التحليلات الداخلية للطرف الأول مستقلة عن هذا الاختيار، ورفض القياس لا يمنع إرسال الطلب.",
+  },
+  en: {
+    previous:
+      "The Meta Pixel is not loaded and no events are sent to Meta before you consent to marketing cookies. After consent, Meta may receive a visit or contact event, the page URL, and a hashed identifier; when you submit a request, your phone number may also be sent in hashed form. You can reject or change your choice using Cookie settings in the footer. Rejecting marketing cookies does not prevent you from sending a request.",
+    current:
+      "The Meta Pixel and server-side conversion measurement run by default for advertising measurement. When enabled, Meta may receive the event, page URL, IP address, browser information, the _fbp and _fbc cookies when available, and a hashed identifier; when you submit a request, your phone number may also be sent in hashed form. Choose Reject in the notice or Cookie settings to stop the Meta Pixel and events sent to Meta; ignoring the notice leaves measurement on. First-party analytics are separate from this choice, and opting out does not prevent you from sending a request.",
+  },
+} as const;
+
 export const legalContent = {
   ar: {
     privacy: {
       seoDescription:
-        "كيف تستخدم بايتكس بيانات طلبات المتجر والتحليلات وملفات الارتباط.",
+        "كيف تستخدم بايتكس بيانات الطلبات والتحليلات وملفات الارتباط وخيار رفض قياس الإعلانات.",
       title: "خصوصيتك وبياناتك",
       body: `1. من نحن: BYTEX علامة رقمية تقدم خدمات تصميم وإدارة المتاجر الإلكترونية في العراق. تشرح هذه السياسة البيانات التي نعالجها عند استخدام هذا الموقع أو إرسال طلب.
 
@@ -11,13 +26,13 @@ export const legalContent = {
 
 3. لماذا نستخدم البيانات: للرد على طلبك، إعداد عرض سعر ومتابعته، تقديم الخدمة المتفق عليها، حماية الموقع، وقياس أداء الموقع. لا نبيع بيانات طلباتك.
 
-4. التحليلات وMeta: تسجل التحليلات الداخلية للطرف الأول أحداثًا مثل زيارة صفحة أو استخدام الحاسبة أو النقر على واتساب، مع المسار واللغة ومصدر الزيارة والجهاز والبلد عند توافرها. يُحوّل عنوان الشبكة ومعلومات المتصفح إلى معرّف مجزأ يتغير مع كل يوم بتوقيت آسيا/بغداد؛ لا نخزن عنوان الشبكة أو نص المتصفح الخام ضمن سجل الحدث. نحذف الأحداث الخام بعد 90 يومًا، وقد نحتفظ بالإحصاءات اليومية المجمعة من دون معرّفات. لا يُحمّل Meta Pixel ولا نرسل أحداثًا إلى Meta قبل موافقتك على ملفات التسويق. بعد الموافقة قد تستقبل Meta حدث الزيارة أو التواصل ورابط الصفحة ومعرّفًا مجزأ؛ وعند إرسال طلب قد يصلها رقم الهاتف بعد تجزئته. يمكنك الرفض أو تغيير اختيارك من إعدادات ملفات الارتباط في التذييل. رفض ملفات التسويق لا يمنع إرسال الطلب.
+4. التحليلات وMeta: تسجل التحليلات الداخلية للطرف الأول أحداثًا مثل زيارة صفحة أو استخدام الحاسبة أو النقر على واتساب، مع المسار واللغة ومصدر الزيارة والجهاز والبلد عند توافرها. يُحوّل عنوان الشبكة ومعلومات المتصفح إلى معرّف مجزأ يتغير مع كل يوم بتوقيت آسيا/بغداد؛ لا نخزن عنوان الشبكة أو نص المتصفح الخام ضمن سجل الحدث. نحذف الأحداث الخام بعد 90 يومًا، وقد نحتفظ بالإحصاءات اليومية المجمعة من دون معرّفات. ${privacyTrackingCopy.ar.current}
 
-5. من قد يستقبل البيانات: نستضيف الموقع وقاعدة بياناته عبر Replit. إذا كانت تنبيهات البريد مفعلة، ترسل خدمة SMTP التي اختارها مالك الموقع ملخص الطلب إلى بريد التنبيه المحدد. تخزن الصور المرفوعة في Cloudflare R2 عند تهيئته، ويعرضها رابط التخزين العام المحدد؛ وإذا لم يكن R2 مهيأً، تتوقف عمليات الرفع ويختار المدير من الصور المحلية الموجودة. تستقبل Meta بيانات أحداث التسويق بعد موافقتك فقط. وقد يعالج مزودو الاستضافة والبريد والتخزين والاتصالات البيانات من بلدان أخرى وفق إعداداتهم وشروطهم.
+5. من قد يستقبل البيانات: نستضيف الموقع وقاعدة بياناته عبر Replit. إذا كانت تنبيهات البريد مفعلة، ترسل خدمة SMTP التي اختارها مالك الموقع ملخص الطلب إلى بريد التنبيه المحدد. تخزن الصور المرفوعة في Cloudflare R2 عند تهيئته، ويعرضها رابط التخزين العام المحدد؛ وإذا لم يكن R2 مهيأً، تتوقف عمليات الرفع ويختار المدير من الصور المحلية الموجودة. تستقبل Meta بيانات قياس الإعلانات افتراضيًا؛ ويوقف اختيار «رفض» Meta Pixel والأحداث المرسلة إلى Meta. وقد يعالج مزودو الاستضافة والبريد والتخزين والاتصالات البيانات من بلدان أخرى وفق إعداداتهم وشروطهم.
 
 6. مدة الاحتفاظ: نحتفظ ببيانات طلبك حتى تطلب حذفها أو تمر 24 شهرًا بلا تحديث على الطلب، أيهما أسبق. تحذف مهمة صيانة دورية الطلبات التي تجاوزت هذه المدة. نحتفظ بأحداث التحليلات الخام 90 يومًا، وبالإحصاءات اليومية المجمعة بعدها. ملفات جلسة لوحة الإدارة ضرورية لتأمين الدخول، وتنتهي وفق مدة الجلسة وإعدادات المصادقة.
 
-7. ملفات الارتباط: يحفظ ملف bytex_marketing_consent اختيار قبول أو رفض التسويق لمدة 180 يومًا. لا تستخدم التحليلات الداخلية ملف ارتباط تسويقيًا. تستخدم لوحة الإدارة ملفات جلسة ومصادقة ضرورية، ومنها خطوة التحقق الثنائي؛ وهي لا تُستخدم لتتبع زوار الموقع.
+7. ملفات الارتباط: يحفظ ملف bytex_marketing_consent اختيار موافق أو رفض لمدة 180 يومًا. عدم وجود اختيار يعني أن قياس الإعلانات يعمل افتراضيًا؛ اختر «رفض» من التنبيه أو إعدادات ملفات الارتباط لإيقاف Meta Pixel والأحداث المرسلة إلى Meta. تستخدم التحليلات الداخلية ملفاتها الوظيفية بشكل مستقل عن هذا الاختيار. تستخدم لوحة الإدارة ملفات جلسة ومصادقة ضرورية، ومنها خطوة التحقق الثنائي؛ وهي لا تُستخدم لتتبع زوار الموقع.
 
 8. خياراتك وحقوقك: يمكنك طلب نسخة من بيانات طلبك أو تصحيحها أو حذفها عبر رقم واتساب أو البريد المحدد في إعدادات الموقع والمنشور فيه. قد نطلب معلومات كافية للتحقق من هويتك قبل تنفيذ الطلب. إذا كان الطلب متعلقًا بمتجر يديره BYTEX، فقد تنطبق تعليمات إضافية مذكورة في عرض السعر أو الاتفاق المكتوب.
 
@@ -47,7 +62,7 @@ export const legalContent = {
   en: {
     privacy: {
       seoDescription:
-        "How BYTEX handles quote requests, analytics, cookies, and marketing consent.",
+        "How BYTEX handles requests, analytics, cookies, and advertising opt-out.",
       title: "Your privacy and data",
       body: `1. Who we are: BYTEX is a digital brand providing online-store design and management services in Iraq. This policy explains what we process when you use this website or send a request.
 
@@ -55,13 +70,13 @@ export const legalContent = {
 
 3. Why we use it: We use request information to respond, prepare and follow up on a quote, provide agreed services, protect the website, and measure site performance. We do not sell quote-request data.
 
-4. Analytics and Meta: First-party analytics record events such as page views, calculator use, and WhatsApp clicks, along with the page path, language, referral source, device, and country when available. The network address and browser details are converted into a daily rotating hashed identifier using the Asia/Baghdad day; raw network addresses and raw browser strings are not stored in the event record. Raw analytics events are deleted after 90 days; aggregated daily statistics may remain without visitor identifiers. The Meta Pixel is not loaded and no events are sent to Meta before you consent to marketing cookies. After consent, Meta may receive a visit or contact event, the page URL, and a hashed identifier; when you submit a request, your phone number may also be sent in hashed form. You can reject or change your choice using Cookie settings in the footer. Rejecting marketing cookies does not prevent you from sending a request.
+4. Analytics and Meta: First-party analytics record events such as page views, calculator use, and WhatsApp clicks, along with the page path, language, referral source, device, and country when available. The network address and browser details are converted into a daily rotating hashed identifier using the Asia/Baghdad day; raw network addresses and raw browser strings are not stored in the event record. Raw analytics events are deleted after 90 days; aggregated daily statistics may remain without visitor identifiers. ${privacyTrackingCopy.en.current}
 
-5. Who may receive data: The website and its database are hosted through Replit. If email alerts are enabled, the SMTP service selected by the site owner sends a request summary to the configured alert inbox. Uploaded images are stored in Cloudflare R2 when it is configured and served from the configured public storage URL; without R2, uploads are disabled and admins select existing local images. Meta receives marketing-event data only after your consent. Hosting, storage, email, and communications providers may process data in other countries under their own infrastructure and terms.
+5. Who may receive data: The website and its database are hosted through Replit. If email alerts are enabled, the SMTP service selected by the site owner sends a request summary to the configured alert inbox. Uploaded images are stored in Cloudflare R2 when it is configured and served from the configured public storage URL; without R2, uploads are disabled and admins select existing local images. Meta receives advertising-measurement data by default; choosing Reject stops the Meta Pixel and events sent to Meta. Hosting, storage, email, and communications providers may process data in other countries under their own infrastructure and terms.
 
 6. Retention: We keep request data until you ask us to delete it or the request has had no update for 24 months, whichever comes first. A scheduled maintenance job deletes requests past that period. Raw analytics events are kept for 90 days; aggregated daily statistics may be kept afterward. Admin session data is retained only as needed for secure access and expires under the authentication settings.
 
-7. Cookies: The bytex_marketing_consent cookie stores your marketing choice (accepted or rejected) for 180 days. First-party analytics do not use a marketing cookie. The admin console uses necessary session and authentication cookies, including a temporary two-factor step; these are not used to track public-site visitors.
+7. Cookies: The bytex_marketing_consent cookie stores your choice (agree or reject) for 180 days. With no saved choice, advertising measurement runs by default. Choose Reject in the notice or Cookie settings to stop the Meta Pixel and events sent to Meta. First-party analytics are separate from this choice. The admin console uses necessary session and authentication cookies, including a temporary two-factor step; these are not used to track public-site visitors.
 
 8. Your choices and rights: You may ask for a copy of, correction to, or deletion of your request data using the WhatsApp or email contact details configured in the website Settings and shown on the site. We may ask for enough information to verify your identity before acting. If a request concerns a store managed by BYTEX, additional instructions in the written quote or agreement may apply.
 

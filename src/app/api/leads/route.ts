@@ -7,6 +7,7 @@ import { addons, events, leads, plans, siteSettings } from "@/db/schema";
 import { normalizeIraqiPhone } from "@/lib/analytics/core";
 import {
   getAnalyticsRequestContext,
+  getMetaRequestData,
   isSameOriginRequest,
   consumeRequestRateLimit,
 } from "@/lib/analytics/server";
@@ -47,6 +48,8 @@ const quoteRequestSchema = z.object({
   utmSource: z.string().trim().max(120).nullable().optional(),
   utmMedium: z.string().trim().max(120).nullable().optional(),
   utmCampaign: z.string().trim().max(120).nullable().optional(),
+  fbp: z.string().max(512).optional(),
+  fbc: z.string().max(512).optional(),
 });
 
 function isCalendarDate(value: string) {
@@ -308,6 +311,11 @@ export async function POST(request: Request) {
           siteOrigin: origin,
           visitorHash: context.visitorHash,
           phone: normalizedPhone,
+          marketingAllowed: context.consented,
+          ...getMetaRequestData(request, {
+            fbp: input.fbp,
+            fbc: input.fbc,
+          }),
         });
       }
     } catch {

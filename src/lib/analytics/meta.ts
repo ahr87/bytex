@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { AnalyticsEventName } from "./core";
+import { normalizeIraqiPhone } from "./core";
 import { hashMetaUserField } from "./server";
 
 const graphApiVersion = "v27.0";
@@ -26,18 +27,40 @@ export async function sendMetaConversionsEvent(input: {
   path: string;
   siteOrigin: string;
   visitorHash: string;
+  marketingAllowed: boolean;
+  clientIpAddress?: string;
+  clientUserAgent?: string;
+  fbp?: string;
+  fbc?: string;
   phone?: string;
 }) {
   const token = process.env.META_PIXEL_ACCESS_TOKEN;
   const eventName = metaEvents[input.eventName];
-  if (!token || !eventName || !isValidMetaPixelId(input.pixelId)) return false;
+  if (
+    !input.marketingAllowed ||
+    !token ||
+    !eventName ||
+    !isValidMetaPixelId(input.pixelId)
+  ) {
+    return false;
+  }
 
-  const userData: Record<string, string[]> = {
+  const userData: Record<string, string | string[]> = {
     external_id: [hashMetaUserField(input.visitorHash)],
   };
   if (eventName === "Lead" && input.phone) {
-    userData.ph = [hashMetaUserField(input.phone)];
+    const phoneDigits =
+      normalizeIraqiPhone(input.phone) ?? input.phone.replace(/\D/gu, "");
+    if (phoneDigits) userData.ph = [hashMetaUserField(phoneDigits)];
   }
+  if (input.clientIpAddress) {
+    userData.client_ip_address = input.clientIpAddress;
+  }
+  if (input.clientUserAgent) {
+    userData.client_user_agent = input.clientUserAgent;
+  }
+  if (input.fbp) userData.fbp = input.fbp;
+  if (input.fbc) userData.fbc = input.fbc;
 
   const siteOrigin = new URL(input.siteOrigin).origin;
   const sourceUrl = new URL(input.path, siteOrigin);

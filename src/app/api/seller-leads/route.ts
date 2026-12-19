@@ -8,6 +8,7 @@ import { calculateProfit } from "@/lib/profit-calculator";
 import { normalizeIraqiPhone } from "@/lib/analytics/core";
 import {
   consumeRequestRateLimit,
+  getMetaRequestData,
   getAnalyticsRequestContext,
   isSameOriginRequest,
 } from "@/lib/analytics/server";
@@ -57,6 +58,8 @@ const sellerLeadSchema = z
     utmSource: z.string().trim().max(120).nullable().optional(),
     utmCampaign: z.string().trim().max(120).nullable().optional(),
     utmContent: z.string().trim().max(120).nullable().optional(),
+    fbp: z.string().max(512).optional(),
+    fbc: z.string().max(512).optional(),
     consent: z.literal(true),
     website: z.string().max(200).optional().default(""),
     formStartedAt: z.number().int().positive(),
@@ -228,7 +231,12 @@ export async function POST(request: Request) {
           path,
           siteOrigin: origin,
           visitorHash: context.visitorHash,
-          phone: `+${normalizedPhone}`,
+          phone: normalizedPhone,
+          marketingAllowed: context.consented,
+          ...getMetaRequestData(request, {
+            fbp: input.fbp,
+            fbc: input.fbc,
+          }),
         });
       } catch {
         console.error("Seller lead Meta delivery failed.");
