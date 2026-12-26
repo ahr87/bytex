@@ -17,7 +17,11 @@ import { and, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import { parseSectionContent } from "@/lib/content/section-schemas";
 import { normalizeLegacySectionCopy } from "@/lib/content/launch-copy";
 import type { SectionType } from "@/lib/content/types";
-import { perfumeDemo, portfolioLabels } from "@/lib/content/positioning-copy";
+import {
+  fashionDemo,
+  perfumeDemo,
+  portfolioLabels,
+} from "@/lib/content/positioning-copy";
 import { legalContent } from "@/lib/legal-content";
 import { backfillLegacyLegalContent } from "@/lib/legal-content-seed";
 
@@ -341,7 +345,7 @@ const homeSections = [
     content: {
       title: "تسوّق فيه قبل ما تطلبه",
       description:
-        "افتح النموذج وتسوّق فيه كأنك زبون. إذا ناسبك، نخصصه باسمك وألوانك ومنتجاتك. نبدأ بنموذج العطور، ونموذجا الأزياء ومستحضرات التجميل قيد التصميم.",
+        "افتح النموذج وتسوّق فيه كأنك زبون. إذا ناسبك، نخصصه باسمك وألوانك ومنتجاتك. نموذجا العطور والأزياء جاهزان، ومستحضرات التجميل قيد التصميم.",
       demoLabel: "نموذج تجريبي",
       ...portfolioLabels.ar,
     },
@@ -763,7 +767,7 @@ const pageSeeds: PageSeed[] = [
         content: {
           title: "تسوّق فيه قبل ما تطلبه",
           description:
-            "افتح النموذج وتسوّق فيه كأنك زبون. إذا ناسبك، نخصصه باسمك وألوانك ومنتجاتك. نبدأ بنموذج العطور، ونموذجا الأزياء ومستحضرات التجميل قيد التصميم.",
+            "افتح النموذج وتسوّق فيه كأنك زبون. إذا ناسبك، نخصصه باسمك وألوانك ومنتجاتك. نموذجا العطور والأزياء جاهزان، ومستحضرات التجميل قيد التصميم.",
           demoLabel: "نموذج تجريبي",
           ...portfolioLabels.ar,
         },
@@ -998,7 +1002,7 @@ const englishPageSeeds: PageSeed[] = [
         content: {
           title: "Shop in it before you order it",
           description:
-            "Open a design and shop in it like a customer. If it fits, we tailor it to your name, colors, and products. Perfume comes first; fashion and beauty designs are in progress.",
+            "Open a design and shop in it like a customer. If it fits, we tailor it to your name, colors, and products. Perfume and fashion are ready; a beauty design is in progress.",
           demoLabel: "Demo",
           ...portfolioLabels.en,
         },
@@ -1654,13 +1658,13 @@ export async function seedContent(database: SeedDatabase = db) {
       {
         seedKey: "demo:clothing",
         locale: "ar",
-        title: "متجر أزياء تجريبي",
+        title: "نموذج متجر الأزياء",
         category: "الأزياء",
-        coverImageUrl: "/demo-clothing.svg",
-        gallery: ["/demo-clothing.svg"],
-        url: null,
+        coverImageUrl: fashionDemo.coverImageUrl,
+        gallery: [fashionDemo.coverImageUrl],
+        url: fashionDemo.url,
         isDemo: true,
-        visible: false,
+        visible: true,
         sortOrder: 1,
       },
     ])
@@ -1686,13 +1690,13 @@ export async function seedContent(database: SeedDatabase = db) {
       {
         seedKey: "demo:clothing",
         locale: "en",
-        title: "Demo apparel store",
+        title: "Fashion store",
         category: "Apparel",
-        coverImageUrl: "/demo-clothing.svg",
-        gallery: ["/demo-clothing.svg"],
-        url: null,
+        coverImageUrl: fashionDemo.coverImageUrl,
+        gallery: [fashionDemo.coverImageUrl],
+        url: fashionDemo.url,
         isDemo: true,
-        visible: false,
+        visible: true,
         sortOrder: 1,
       },
     ])
