@@ -23,7 +23,7 @@ const bodyFont = Rubik({
 export const metadata: Metadata = {
   title: "نموذج متجر الأزياء | بايتكس",
   description:
-    "تسوّق في متجر أزياء تجريبي كامل: ركّب الطقم، اعرف مقاسك، وأكمل طلبًا بالدفع عند الاستلام.",
+    "تسوّق في متجر أزياء تجريبي كامل: اختر الإطلالة رجالي أو نسائي، اعرف مقاسك، وأكمل طلبًا بالدفع عند الاستلام.",
   alternates: { canonical: "/demo/fashion" },
   // An invented shop should not show up in search as if it sold clothes.
   robots: { index: false, follow: true },

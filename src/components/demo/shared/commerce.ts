@@ -33,8 +33,8 @@ export type CartLine = {
   quantity: number;
   image: string;
   field: string;
-  /** Show the whole picture instead of cropping its empty margins. */
-  fit?: "contain";
+  /** Fill the thumbnail with a photo instead of showing a cut-out. */
+  fit?: "cover";
 };
 
 export function cartTotal(lines: CartLine[]) {

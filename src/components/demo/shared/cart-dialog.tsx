@@ -152,7 +152,7 @@ export function CartDialog({
                 <li key={line.key}>
                   <span
                     className={
-                      line.fit === "contain" ? styles.thumbFit : styles.thumb
+                      line.fit === "cover" ? styles.thumbFit : styles.thumb
                     }
                     style={{ background: line.field }}
                   >

@@ -1,13 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-} from "react";
+import { useRef, useState } from "react";
 import { CartDialog } from "../shared/cart-dialog";
 import {
   addCartLine,
@@ -17,25 +11,28 @@ import {
 import { DemoBar, DemoOutro } from "../shared/demo-chrome";
 import { Price } from "../shared/price";
 import {
-  bottoms,
   chestRange,
-  garmentImage,
-  garments,
-  imageSize,
+  looks,
+  photo,
+  pieceById,
+  pieces,
   sizeForChest,
   sizes,
-  tops,
-  type Garment,
+  type Department,
+  type Piece,
   type Size,
 } from "./data";
 import styles from "./store.module.css";
 
-type ColorChoices = Record<string, 0 | 1>;
+const departments: { id: Department; name: string }[] = [
+  { id: "women", name: "نسائي" },
+  { id: "men", name: "رجالي" },
+];
 
 export function FashionStore({ whatsappNumber }: { whatsappNumber: string }) {
-  const [top, setTop] = useState(0);
-  const [bottom, setBottom] = useState(0);
-  const [colors, setColors] = useState<ColorChoices>({});
+  const [department, setDepartment] = useState<Department>("women");
+  const [active, setActive] = useState(0);
+  const [removed, setRemoved] = useState<string[]>([]);
   const [size, setSize] = useState<Size>("M");
   const [chest, setChest] = useState<number>(chestRange.start);
   const [lines, setLines] = useState<CartLine[]>([]);
@@ -46,9 +43,14 @@ export function FashionStore({ whatsappNumber }: { whatsappNumber: string }) {
 
   const storeName = typedName.trim() || "تفصال";
   const count = lines.reduce((sum, line) => sum + line.quantity, 0);
-  const outfit = [tops[top], bottoms[bottom]];
-  const total = outfit.reduce((sum, item) => sum + item.price, 0);
-  const missing = outfit.filter((item) => item.soldOut.includes(size));
+  const shownLooks = looks.filter((look) => look.department === department);
+  const look = shownLooks[active];
+  const wanted = look.tags
+    .map((tag) => pieceById(tag.piece))
+    .filter((piece) => !removed.includes(piece.id));
+  const total = wanted.reduce((sum, piece) => sum + piece.price, 0);
+  const missing = wanted.filter((piece) => piece.soldOut.includes(size));
+  const whole = wanted.length === look.tags.length;
   const suggested = sizeForChest(chest);
   const chooseHref = chooseDesignHref(
     whatsappNumber,
@@ -56,44 +58,41 @@ export function FashionStore({ whatsappNumber }: { whatsappNumber: string }) {
     typedName,
   );
 
-  const colorOf = (item: Garment) => item.colors[colors[item.id] ?? 0];
-  const pickColor = (item: Garment, index: 0 | 1) =>
-    setColors((current) => ({ ...current, [item.id]: index }));
+  function switchTo(next: Department) {
+    setDepartment(next);
+    setActive(0);
+  }
 
-  function add(items: Garment[], chosenSize: Size, message: string) {
+  function toggle(id: string) {
+    setRemoved((current) =>
+      current.includes(id)
+        ? current.filter((item) => item !== id)
+        : [...current, id],
+    );
+  }
+
+  function add(items: Piece[], chosenSize: Size, message: string) {
     setLines((current) =>
-      items.reduce((next, item) => {
-        const color = colorOf(item);
-        return addCartLine(next, {
-          key: `${item.id}-${color.id}-${chosenSize}`,
-          title: item.name,
-          detail: `${color.name}، مقاس ${chosenSize}`,
-          price: item.price,
-          image: garmentImage(item.id, color.id),
-          field: "#f8dbe4",
-          fit: "contain",
-        });
-      }, current),
+      items.reduce(
+        (next, item) =>
+          addCartLine(next, {
+            key: `${item.id}-${chosenSize}`,
+            title: item.name,
+            detail: `مقاس ${chosenSize}`,
+            price: item.price,
+            image: photo(item.id),
+            field: "#d9d6d0",
+            fit: "cover",
+          }),
+        current,
+      ),
     );
     setAnnouncement(message);
     cart.current?.showModal();
   }
 
-  function tryOn(item: Garment) {
-    if (item.kind === "top") setTop(tops.indexOf(item));
-    else setBottom(bottoms.indexOf(item));
-    stage.current?.scrollIntoView({ block: "start" });
-  }
-
-  function shuffle() {
-    const other = (length: number, current: number) =>
-      (current + 1 + Math.floor(Math.random() * (length - 1))) % length;
-    setTop((current) => other(tops.length, current));
-    setBottom((current) => other(bottoms.length, current));
-  }
-
   return (
-    <div className={styles.store}>
+    <div className={styles.store} data-department={department}>
       <DemoBar
         typedName={typedName}
         onName={setTypedName}
@@ -101,13 +100,25 @@ export function FashionStore({ whatsappNumber }: { whatsappNumber: string }) {
       />
 
       <main>
-        <section ref={stage} className={styles.stage} aria-labelledby="fit-t">
+        <section ref={stage} className={styles.stage} aria-labelledby="look-t">
           <header className={styles.header}>
             <p className={styles.brand}>{storeName}</p>
-            <nav className={styles.nav} aria-label="أقسام المتجر">
-              <a href="#size">اعرف مقاسك</a>
-              <a href="#pieces">كل القطع</a>
-            </nav>
+            <div
+              className={styles.departments}
+              role="group"
+              aria-label="قسم المتجر"
+            >
+              {departments.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-pressed={department === item.id}
+                  onClick={() => switchTo(item.id)}
+                >
+                  {item.name}
+                </button>
+              ))}
+            </div>
             <button
               type="button"
               className={styles.cartButton}
@@ -118,76 +129,145 @@ export function FashionStore({ whatsappNumber }: { whatsappNumber: string }) {
             </button>
           </header>
 
-          <div className={styles.builder}>
-            <h1 id="fit-t" className={styles.title}>
-              طقمك على كيفك
+          <div className={styles.shop}>
+            <h1 id="look-t" className={styles.title}>
+              اللي بالصورة، بضغطة
             </h1>
 
-            <div className={styles.board}>
-              <Rail
-                label="القطعة العلوية"
-                items={tops}
-                index={top}
-                onIndex={setTop}
-                colorOf={colorOf}
-                kind="top"
-              />
-              <Rail
-                label="القطعة السفلية"
-                items={bottoms}
-                index={bottom}
-                onIndex={setBottom}
-                colorOf={colorOf}
-                kind="bottom"
-              />
+            <div className={styles.gallery} key={department}>
+              {shownLooks.map((item, index) => {
+                const open = index === active;
+                return (
+                  <div
+                    key={item.id}
+                    className={open ? styles.lookOpen : styles.look}
+                  >
+                    <div className={styles.frame}>
+                      <Image
+                        src={photo(item.id)}
+                        alt={open ? `إطلالة ${item.name}` : ""}
+                        width={1200}
+                        height={1600}
+                        priority
+                        sizes="(max-width: 860px) 80vw, 600px"
+                      />
+                      {open
+                        ? item.tags.map((tag) => {
+                            const piece = pieceById(tag.piece);
+                            return (
+                              <button
+                                key={tag.piece}
+                                type="button"
+                                className={styles.tag}
+                                style={{
+                                  // keeps the whole tag on the photo on small phones
+                                  left: `clamp(70px, ${tag.x}%, calc(100% - 70px))`,
+                                  top: `max(${tag.y}%, 30px)`,
+                                }}
+                                aria-pressed={!removed.includes(piece.id)}
+                                aria-label={`${piece.name} ضمن الإطلالة`}
+                                onClick={() => toggle(piece.id)}
+                              >
+                                <svg viewBox="0 0 16 16" aria-hidden="true">
+                                  {removed.includes(piece.id) ? (
+                                    <path d="M8 3v10M3 8h10" />
+                                  ) : (
+                                    <path d="m3 8.5 3.2 3.2L13 5" />
+                                  )}
+                                </svg>
+                                <Price value={piece.price} />
+                              </button>
+                            );
+                          })
+                        : null}
+                    </div>
+                    {open ? null : (
+                      <button
+                        type="button"
+                        className={styles.lookPick}
+                        onClick={() => setActive(index)}
+                        aria-label={`اعرض إطلالة ${item.name}`}
+                      />
+                    )}
+                  </div>
+                );
+              })}
             </div>
 
             <div className={styles.panel}>
-              <p className={styles.hint}>
-                اسحب القطع يمين ويسار حتى يعجبك الطقم.
-              </p>
+              <p className={styles.lookName}>{look.name}</p>
               <ul className={styles.chosen}>
-                {outfit.map((item) => (
-                  <li key={item.kind}>
-                    <strong>{item.name}</strong>
-                    <Price value={item.price} />
-                    <Swatches
-                      item={item}
-                      value={colors[item.id] ?? 0}
-                      onPick={(index) => pickColor(item, index)}
-                    />
-                  </li>
-                ))}
+                {look.tags.map((tag) => {
+                  const piece = pieceById(tag.piece);
+                  return (
+                    <li key={piece.id}>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={!removed.includes(piece.id)}
+                          onChange={() => toggle(piece.id)}
+                        />
+                        <span>{piece.name}</span>
+                        <Price value={piece.price} />
+                      </label>
+                    </li>
+                  );
+                })}
               </ul>
-              <SizePicker name="outfit-size" value={size} onPick={setSize} />
+              <SizePicker name="look-size" value={size} onPick={setSize} />
               <div className={styles.buy}>
                 <p className={styles.total}>
-                  <span>الطقم كامل</span>
+                  <span>{whole ? "الإطلالة كاملة" : "القطع المختارة"}</span>
                   <Price value={total} />
                 </p>
                 <button
                   type="button"
                   className={styles.primary}
-                  disabled={missing.length > 0}
-                  onClick={() => add(outfit, size, "أُضيف الطقم إلى السلة")}
+                  disabled={missing.length > 0 || wanted.length === 0}
+                  onClick={() =>
+                    add(wanted, size, "أُضيفت القطع المختارة إلى السلة")
+                  }
                 >
-                  {missing.length > 0 ? "المقاس خلصان" : "أضف الطقم للسلة"}
+                  {wanted.length === 0
+                    ? "اختر قطعة"
+                    : missing.length > 0
+                      ? "المقاس خلصان"
+                      : whole
+                        ? "أضف الإطلالة للسلة"
+                        : "أضف المختار للسلة"}
                 </button>
                 <p className={styles.note} role="status">
                   {missing.length > 0
-                    ? `${missing.map((item) => item.name).join(" و")}: مقاس ${size} خلصان. جرّب مقاسًا أو قطعة ثانية.`
+                    ? `${missing.map((item) => item.name).join(" و")}: مقاس ${size} خلصان. اختر مقاسًا ثانيًا أو شيل القطعة.`
                     : "تدفع نقدًا عند الاستلام."}
                 </p>
               </div>
-              <button
-                type="button"
-                className={styles.shuffle}
-                onClick={shuffle}
-              >
-                اختارلي طقمًا
-              </button>
             </div>
           </div>
+        </section>
+
+        <section
+          id="pieces"
+          className={styles.pieces}
+          aria-labelledby="pieces-t"
+        >
+          <h2 id="pieces-t">
+            {department === "women" ? "كل النسائي" : "كل الرجالي"}
+          </h2>
+          <ul key={department}>
+            {pieces
+              .filter((piece) => piece.department === department)
+              .map((piece) => (
+                <PieceCard
+                  key={piece.id}
+                  piece={piece}
+                  defaultSize={size}
+                  onAdd={(chosen) =>
+                    add([piece], chosen, `أُضيف ${piece.name} إلى السلة`)
+                  }
+                />
+              ))}
+          </ul>
         </section>
 
         <Weave />
@@ -220,54 +300,26 @@ export function FashionStore({ whatsappNumber }: { whatsappNumber: string }) {
                 type="button"
                 onClick={() => {
                   setSize(suggested);
-                  setAnnouncement(`اخترنا مقاس ${suggested} للطقم`);
+                  setAnnouncement(`اخترنا مقاس ${suggested}`);
                   stage.current?.scrollIntoView({ block: "start" });
                 }}
               >
-                اختر {suggested} لطقمك
+                اختر {suggested} وارجع للإطلالة
               </button>
             </div>
           </div>
-          <div
-            className={styles.measured}
-            style={{ "--scale": chest / chestRange.max } as CSSProperties}
-            aria-hidden="true"
-          >
+          <div className={styles.measured} aria-hidden="true">
             <Image
-              src={garmentImage("tee", "green")}
+              src={photo("size-tee")}
               alt=""
-              {...imageSize.top}
-              sizes="(max-width: 860px) 100vw, 50vw"
+              width={1000}
+              height={1000}
+              sizes="(max-width: 860px) 100vw, 45vw"
             />
             <span className={styles.tape}>
               <bdi dir="ltr">{chest}</bdi>
             </span>
           </div>
-        </section>
-
-        <Weave flip />
-
-        <section
-          id="pieces"
-          className={styles.pieces}
-          aria-labelledby="pieces-t"
-        >
-          <h2 id="pieces-t">كل القطع</h2>
-          <ul>
-            {garments.map((item) => (
-              <Piece
-                key={item.id}
-                item={item}
-                color={colors[item.id] ?? 0}
-                defaultSize={size}
-                onColor={(index) => pickColor(item, index)}
-                onTry={() => tryOn(item)}
-                onAdd={(chosen) =>
-                  add([item], chosen, `أُضيف ${item.name} إلى السلة`)
-                }
-              />
-            ))}
-          </ul>
         </section>
       </main>
 
@@ -283,139 +335,9 @@ export function FashionStore({ whatsappNumber }: { whatsappNumber: string }) {
         storeName={storeName}
         chooseHref={chooseHref}
         itemsLabel="القطع"
-        emptyText="السلة فارغة. ركّب طقمًا وارجع هنا."
-        backLabel="ارجع للقطع"
+        emptyText="السلة فارغة. اختر إطلالة وارجع هنا."
+        backLabel="ارجع للإطلالات"
       />
-    </div>
-  );
-}
-
-/** A swipeable row. Whichever garment rests in the middle joins the outfit. */
-function Rail({
-  label,
-  items,
-  index,
-  onIndex,
-  colorOf,
-  kind,
-}: {
-  label: string;
-  items: Garment[];
-  index: number;
-  onIndex: (index: number) => void;
-  colorOf: (item: Garment) => Garment["colors"][number];
-  kind: "top" | "bottom";
-}) {
-  const track = useRef<HTMLDivElement>(null);
-  const settling = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-
-  // Distances are measured on screen, so the same code works in RTL and LTR.
-  const distance = useCallback((child: Element) => {
-    const box = track.current!.getBoundingClientRect();
-    const item = child.getBoundingClientRect();
-    return item.left + item.width / 2 - (box.left + box.width / 2);
-  }, []);
-
-  useEffect(() => {
-    const child = track.current?.children[index];
-    if (!child) return;
-    const left = distance(child);
-    if (Math.abs(left) > 2) track.current!.scrollBy({ left });
-  }, [distance, index]);
-
-  useEffect(() => () => clearTimeout(settling.current), []);
-
-  function onScroll() {
-    clearTimeout(settling.current);
-    settling.current = setTimeout(() => {
-      if (!track.current) return;
-      const offsets = [...track.current.children].map((child) =>
-        Math.abs(distance(child)),
-      );
-      onIndex(offsets.indexOf(Math.min(...offsets)));
-    }, 110);
-  }
-
-  return (
-    <div
-      className={kind === "top" ? styles.topRail : styles.bottomRail}
-      role="group"
-      aria-label={label}
-    >
-      <div ref={track} className={styles.track} onScroll={onScroll}>
-        {items.map((item, position) => {
-          const color = colorOf(item);
-          return (
-            <div
-              key={item.id}
-              className={position === index ? styles.worn : styles.waiting}
-              aria-hidden={position !== index}
-            >
-              <Image
-                src={garmentImage(item.id, color.id)}
-                alt={`${item.name}، ${color.name}`}
-                {...imageSize[kind]}
-                priority={position < 2}
-                draggable={false}
-                sizes="(max-width: 860px) 100vw, 45vw"
-              />
-            </div>
-          );
-        })}
-      </div>
-      <button
-        type="button"
-        className={styles.previous}
-        disabled={index === 0}
-        onClick={() => onIndex(index - 1)}
-        aria-label={`${label} السابقة`}
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="m9 5 7 7-7 7" />
-        </svg>
-      </button>
-      <button
-        type="button"
-        className={styles.next}
-        disabled={index === items.length - 1}
-        onClick={() => onIndex(index + 1)}
-        aria-label={`${label} التالية`}
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="m15 5-7 7 7 7" />
-        </svg>
-      </button>
-    </div>
-  );
-}
-
-function Swatches({
-  item,
-  value,
-  onPick,
-}: {
-  item: Garment;
-  value: 0 | 1;
-  onPick: (index: 0 | 1) => void;
-}) {
-  return (
-    <div
-      className={styles.swatches}
-      role="group"
-      aria-label={`لون ${item.name}`}
-    >
-      {item.colors.map((color, index) => (
-        <button
-          key={color.id}
-          type="button"
-          aria-pressed={value === index}
-          aria-label={color.name}
-          title={color.name}
-          onClick={() => onPick(index as 0 | 1)}
-        >
-          <span style={{ background: color.swatch }} />
-        </button>
-      ))}
     </div>
   );
 }
@@ -452,55 +374,42 @@ function SizePicker({
   );
 }
 
-function Piece({
-  item,
-  color,
+function PieceCard({
+  piece,
   defaultSize,
-  onColor,
-  onTry,
   onAdd,
 }: {
-  item: Garment;
-  color: 0 | 1;
+  piece: Piece;
   defaultSize: Size;
-  onColor: (index: 0 | 1) => void;
-  onTry: () => void;
   onAdd: (size: Size) => void;
 }) {
   const [picked, setPicked] = useState<Size | null>(null);
   const size = picked ?? defaultSize;
-  const soldOut = item.soldOut.includes(size);
-  const shown = item.colors[color];
+  const soldOut = piece.soldOut.includes(size);
   return (
-    <li className={item.kind === "top" ? styles.pieceTop : styles.pieceBottom}>
-      <button
-        type="button"
-        className={styles.pieceImage}
-        onClick={onTry}
-        aria-label={`جرّب ${item.name} بالطقم`}
-      >
+    <li className={styles.piece}>
+      <div className={styles.pieceImage}>
         <Image
-          src={garmentImage(item.id, shown.id)}
-          alt=""
-          {...imageSize[item.kind]}
-          sizes="(max-width: 700px) 50vw, 25vw"
+          src={photo(piece.id)}
+          alt={piece.name}
+          width={800}
+          height={1000}
+          sizes="(max-width: 1100px) 50vw, 25vw"
         />
-        <span>جرّبها بالطقم</span>
-      </button>
+      </div>
       <div className={styles.pieceHead}>
         <div>
-          <h3>{item.name}</h3>
-          <p>{item.cloth}</p>
+          <h3>{piece.name}</h3>
+          <p>{piece.cloth}</p>
         </div>
-        <Price value={item.price} />
+        <Price value={piece.price} />
       </div>
-      <Swatches item={item} value={color} onPick={onColor} />
       <SizePicker
-        name={`${item.id}-size`}
-        label={`مقاس ${item.name}`}
+        name={`${piece.id}-size`}
+        label={`مقاس ${piece.name}`}
         value={size}
         onPick={setPicked}
-        soldOut={item.soldOut}
+        soldOut={piece.soldOut}
       />
       <button
         type="button"
@@ -515,18 +424,16 @@ function Piece({
 }
 
 /** Woven band after the flat-woven rugs of Samawah, drawn as repeating stitches. */
-function Weave({ flip = false }: { flip?: boolean }) {
-  const id = flip ? "weave-b" : "weave-a";
+function Weave() {
   return (
-    <svg
-      className={styles.weave}
-      style={flip ? { transform: "scaleY(-1)" } : undefined}
-      aria-hidden="true"
-      width="100%"
-      height="72"
-    >
+    <svg className={styles.weave} aria-hidden="true" width="100%" height="72">
       <defs>
-        <pattern id={id} width="96" height="72" patternUnits="userSpaceOnUse">
+        <pattern
+          id="weave"
+          width="96"
+          height="72"
+          patternUnits="userSpaceOnUse"
+        >
           <rect width="96" height="72" fill="#6d1232" />
           <rect width="96" height="6" fill="#f2b632" />
           <rect y="66" width="96" height="6" fill="#1f7a55" />
@@ -546,7 +453,7 @@ function Weave({ flip = false }: { flip?: boolean }) {
           />
         </pattern>
       </defs>
-      <rect width="100%" height="72" fill={`url(#${id})`} />
+      <rect width="100%" height="72" fill="url(#weave)" />
     </svg>
   );
 }

@@ -1,129 +1,221 @@
-/** Invented catalogue for the fashion demo store. Nothing here is a real product. */
+/**
+ * Invented catalogue for the fashion demo store. Photo sources and licence
+ * are listed in ./PHOTOS.md.
+ */
 export const sizes = ["S", "M", "L", "XL"] as const;
 export type Size = (typeof sizes)[number];
+export type Department = "women" | "men";
 
-export type GarmentColor = { id: string; name: string; swatch: string };
-
-export type Garment = {
+export type Piece = {
   id: string;
-  kind: "top" | "bottom";
+  department: Department;
   name: string;
   cloth: string;
   price: number;
-  colors: [GarmentColor, GarmentColor];
   soldOut: Size[];
 };
 
-export const garments: Garment[] = [
+export const pieces: Piece[] = [
   {
-    id: "tee",
-    kind: "top",
-    name: "تيشيرت واسع",
-    cloth: "قطن سميك",
-    price: 18000,
-    colors: [
-      { id: "navy", name: "مخطط كحلي", swatch: "#1d2c5e" },
-      { id: "green", name: "أخضر", swatch: "#2f7d53" },
-    ],
+    id: "w-stripe",
+    department: "women",
+    name: "بلوزة مخططة",
+    cloth: "كتان وقطن",
+    price: 22000,
     soldOut: [],
   },
   {
-    id: "sweater",
-    kind: "top",
-    name: "بلوزة تريكو",
-    cloth: "صوف وقطن",
-    price: 38000,
-    colors: [
-      { id: "red", name: "أحمر", swatch: "#d8412f" },
-      { id: "cream", name: "كريمي", swatch: "#eadfca" },
-    ],
-    soldOut: ["S"],
-  },
-  {
-    id: "shirt",
-    kind: "top",
-    name: "قميص كتان",
-    cloth: "كتان خفيف",
-    price: 32000,
-    colors: [
-      { id: "white", name: "أبيض", swatch: "#f4f1e8" },
-      { id: "sky", name: "سمائي", swatch: "#9cc3e6" },
-    ],
-    soldOut: [],
-  },
-  {
-    id: "vest",
-    kind: "top",
-    name: "سديري معيّن",
-    cloth: "تريكو ناعم",
-    price: 26000,
-    colors: [
-      { id: "green", name: "أخضر", swatch: "#1f5a43" },
-      { id: "pink", name: "وردي", swatch: "#e58aa6" },
-    ],
-    soldOut: ["XL"],
-  },
-  {
-    id: "satin",
-    kind: "bottom",
-    name: "تنورة ساتان",
-    cloth: "ساتان ثقيل",
-    price: 35000,
-    colors: [
-      { id: "blue", name: "أزرق", swatch: "#2546a8" },
-      { id: "emerald", name: "زمردي", swatch: "#0f7a5c" },
-    ],
-    soldOut: [],
-  },
-  {
-    id: "jeans",
-    kind: "bottom",
-    name: "جينز مستقيم",
-    cloth: "دنيم 12 أونصة",
+    id: "w-olive",
+    department: "women",
+    name: "بنطلون بحزام قماش",
+    cloth: "كريب زيتوني",
     price: 36000,
-    colors: [
-      { id: "indigo", name: "نيلي", swatch: "#2c426e" },
-      { id: "light", name: "فاتح", swatch: "#7fa2c9" },
-    ],
+    soldOut: ["XL"],
+  },
+  {
+    id: "w-sweater",
+    department: "women",
+    name: "بلوزة صوف كريمية",
+    cloth: "صوف ناعم",
+    price: 42000,
     soldOut: [],
   },
   {
-    id: "check",
-    kind: "bottom",
-    name: "تنورة كاروهات",
-    cloth: "صوف خفيف",
+    id: "w-skirt",
+    department: "women",
+    name: "تنورة وردية",
+    cloth: "قطن مغسول",
     price: 30000,
-    colors: [
-      { id: "red", name: "أحمر", swatch: "#c23a35" },
-      { id: "olive", name: "زيتوني", swatch: "#a6a25c" },
-    ],
     soldOut: ["S"],
   },
   {
-    id: "wide",
-    kind: "bottom",
-    name: "بنطلون واسع",
-    cloth: "كريب",
+    id: "w-shirt",
+    department: "women",
+    name: "قميص أبيض واسع",
+    cloth: "بوبلين قطن",
     price: 34000,
-    colors: [
-      { id: "sand", name: "رملي", swatch: "#cdb48c" },
-      { id: "black", name: "أسود", swatch: "#26262b" },
-    ],
+    soldOut: [],
+  },
+  {
+    id: "w-jeans",
+    department: "women",
+    name: "جينز فاتح",
+    cloth: "دنيم مغسول",
+    price: 38000,
+    soldOut: [],
+  },
+  {
+    id: "w-leather",
+    department: "women",
+    name: "جاكيت جلد",
+    cloth: "جلد صناعي",
+    price: 65000,
+    soldOut: ["L"],
+  },
+  {
+    id: "w-dress",
+    department: "women",
+    name: "فستان أحمر مورّد",
+    cloth: "فيسكوز",
+    price: 48000,
+    soldOut: [],
+  },
+  {
+    id: "m-coat",
+    department: "men",
+    name: "جاكيت كتان طويل",
+    cloth: "كتان رملي",
+    price: 68000,
+    soldOut: [],
+  },
+  {
+    id: "m-sweat",
+    department: "men",
+    name: "سويت شيرت رمادي",
+    cloth: "قطن معاد تدويره",
+    price: 32000,
+    soldOut: [],
+  },
+  {
+    id: "m-jeans",
+    department: "men",
+    name: "جينز مستقيم",
+    cloth: "دنيم مغسول",
+    price: 38000,
+    soldOut: ["S"],
+  },
+  {
+    id: "m-hoodie",
+    department: "men",
+    name: "هودي ثقيل",
+    cloth: "قطن مبطّن",
+    price: 40000,
+    soldOut: [],
+  },
+  {
+    id: "m-jogger",
+    department: "men",
+    name: "بنطلون رياضي",
+    cloth: "قطن مبطّن",
+    price: 30000,
     soldOut: ["XL"],
+  },
+  {
+    id: "m-tan",
+    department: "men",
+    name: "هودي ترابي",
+    cloth: "قطن ثقيل",
+    price: 40000,
+    soldOut: [],
+  },
+  {
+    id: "m-white",
+    department: "men",
+    name: "بنطلون أبيض واسع",
+    cloth: "قطن",
+    price: 34000,
+    soldOut: [],
+  },
+  {
+    id: "m-jacket",
+    department: "men",
+    name: "جاكيت خفيف بلونين",
+    cloth: "نايلون ضد المطر",
+    price: 52000,
+    soldOut: ["M"],
   },
 ];
 
-export const tops = garments.filter((item) => item.kind === "top");
-export const bottoms = garments.filter((item) => item.kind === "bottom");
+/** x and y place each price tag on the photo, in percent. */
+export type Look = {
+  id: string;
+  department: Department;
+  name: string;
+  tags: { piece: string; x: number; y: number }[];
+};
 
-export const garmentImage = (id: string, color: string) =>
-  `/demo/fashion/${id}-${color}.webp`;
+export const looks: Look[] = [
+  {
+    id: "look-w1",
+    department: "women",
+    name: "زيتوني ومخطط",
+    tags: [
+      { piece: "w-stripe", x: 76, y: 7 },
+      { piece: "w-olive", x: 74, y: 42 },
+    ],
+  },
+  {
+    id: "look-w2",
+    department: "women",
+    name: "صوف ووردي",
+    tags: [
+      { piece: "w-sweater", x: 52, y: 38 },
+      { piece: "w-skirt", x: 34, y: 88 },
+    ],
+  },
+  {
+    id: "look-w3",
+    department: "women",
+    name: "أبيض وجينز",
+    tags: [
+      { piece: "w-shirt", x: 56, y: 36 },
+      { piece: "w-jeans", x: 24, y: 88 },
+    ],
+  },
+  {
+    id: "look-m1",
+    department: "men",
+    name: "كتان وجينز",
+    tags: [
+      { piece: "m-coat", x: 76, y: 24 },
+      { piece: "m-sweat", x: 42, y: 44 },
+      { piece: "m-jeans", x: 38, y: 84 },
+    ],
+  },
+  {
+    id: "look-m2",
+    department: "men",
+    name: "رمادي كامل",
+    tags: [
+      { piece: "m-hoodie", x: 50, y: 46 },
+      { piece: "m-jogger", x: 28, y: 78 },
+    ],
+  },
+  {
+    id: "look-m3",
+    department: "men",
+    name: "ترابي وأبيض",
+    tags: [
+      { piece: "m-tan", x: 64, y: 28 },
+      { piece: "m-white", x: 36, y: 72 },
+    ],
+  },
+];
 
-/** Pixel sizes of the renders: 10 px per cm for tops and bottoms alike. */
-export const imageSize = {
-  top: { width: 1200, height: 880 },
-  bottom: { width: 1040, height: 1120 },
-} as const;
+export const pieceById = (id: string) =>
+  pieces.find((piece) => piece.id === id)!;
+
+export const photo = (id: string) => `/demo/fashion/${id}.webp`;
 
 /** Armpit-to-armpit width of a top laid flat, in cm. */
 export const chestRange = { min: 42, max: 62, start: 51 } as const;
