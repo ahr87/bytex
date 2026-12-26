@@ -144,6 +144,9 @@ export const sectionContentSchemas = {
     title: z.string().min(1),
     description: z.string().min(1),
     demoLabel: z.string().min(1),
+    tryLabel: z.string().min(1).optional(),
+    chooseLabel: z.string().min(1).optional(),
+    startingLabel: z.string().min(1).optional(),
   }),
   testimonials: z.object({
     title: z.string().min(1),

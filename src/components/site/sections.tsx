@@ -492,6 +492,10 @@ function Portfolio({
   content: Record<string, unknown>;
   data: SiteData;
 }) {
+  const whatsappNumber = data.settings?.whatsappNumber.replace(/\D/g, "");
+  const startingPrice = data.plans.length
+    ? Math.min(...data.plans.map((plan) => plan.setupPriceIqd))
+    : null;
   return (
     <section className="bg-paper px-page py-section">
       <div className="mx-auto max-w-site">
@@ -499,44 +503,83 @@ function Portfolio({
           title={asText(content.title)}
           description={asText(content.description)}
         />
-        <div className="mt-12 grid gap-6 md:grid-cols-2">
+        <div className="mt-12 space-y-16">
           {data.portfolio.map((item) => (
-            <article className="group" key={item.id}>
-              <div className="relative aspect-[4/3] overflow-hidden rounded-[1.5rem] bg-[#e8f1ef]">
-                <Image
-                  alt={item.title}
-                  className="object-cover"
-                  fill
-                  sizes="(max-width: 768px) 100vw, 50vw"
-                  src={item.coverImageUrl}
-                />
-              </div>
-              <div className="flex flex-wrap items-baseline justify-between gap-3 pt-4">
-                <div>
-                  <h3 className="text-xl font-bold text-ink">{item.title}</h3>
-                  <p className="mt-1 text-sm text-ink/60">{item.category}</p>
-                </div>
+            <article
+              className="grid items-center gap-6 lg:grid-cols-[1.6fr_1fr] lg:gap-12"
+              key={item.id}
+            >
+              <DesignCover item={item} />
+              <div>
                 {item.isDemo && asText(content.demoLabel) ? (
                   <span className="rounded-full bg-[#e8f1ef] px-3 py-1 text-xs font-semibold text-teal-deep">
                     {asText(content.demoLabel)}
                   </span>
                 ) : null}
+                <h3 className="mt-4 text-2xl font-bold text-ink sm:text-3xl">
+                  {item.title}
+                </h3>
+                <p className="mt-1 text-ink/70">{item.category}</p>
+                {startingPrice !== null && asText(content.startingLabel) ? (
+                  <p className="mt-4 text-ink">
+                    {asText(content.startingLabel)}{" "}
+                    <bdi className="font-bold tabular-nums" dir="ltr">
+                      {formatIqd(startingPrice)}
+                    </bdi>
+                  </p>
+                ) : null}
+                <div className="mt-6 flex flex-wrap gap-3">
+                  {item.url ? (
+                    <a
+                      className="inline-flex min-h-12 items-center justify-center rounded-full bg-ink px-6 font-semibold text-paper no-underline hover:bg-[#1b3757]"
+                      href={item.url}
+                      {...(item.url.startsWith("/")
+                        ? {}
+                        : { rel: "noreferrer", target: "_blank" })}
+                    >
+                      {asText(content.tryLabel) || item.url}
+                    </a>
+                  ) : null}
+                  {whatsappNumber && asText(content.chooseLabel) ? (
+                    <a
+                      className="inline-flex min-h-12 items-center justify-center rounded-full border border-ink/40 px-6 font-semibold text-ink no-underline hover:border-ink"
+                      href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(`${asText(content.chooseLabel)}: ${item.title}`)}`}
+                      rel="noreferrer"
+                      target="_blank"
+                    >
+                      {asText(content.chooseLabel)}
+                    </a>
+                  ) : null}
+                </div>
               </div>
-              {item.url ? (
-                <a
-                  className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-teal-deep underline underline-offset-4"
-                  href={item.url}
-                  rel="noreferrer"
-                  target="_blank"
-                >
-                  {item.url}
-                </a>
-              ) : null}
             </article>
           ))}
         </div>
       </div>
     </section>
+  );
+}
+
+function DesignCover({ item }: { item: SiteData["portfolio"][number] }) {
+  const cover = (
+    <Image
+      alt={item.title}
+      className="object-cover object-top"
+      fill
+      priority
+      sizes="(max-width: 1023px) 100vw, 60vw"
+      src={item.coverImageUrl}
+    />
+  );
+  const frame =
+    "relative block aspect-[16/10] overflow-hidden rounded-[1.5rem] bg-[#e8f1ef]";
+  // The buttons beside the cover carry the accessible link.
+  return item.url?.startsWith("/") ? (
+    <a href={item.url} className={frame} tabIndex={-1} aria-hidden="true">
+      {cover}
+    </a>
+  ) : (
+    <div className={frame}>{cover}</div>
   );
 }
 

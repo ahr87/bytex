@@ -19,6 +19,7 @@
     "analytics:aggregate": "tsx scripts/aggregate-analytics.ts",
     "legal:seed": "tsx scripts/seed-legal-content.ts",
     "db:backfill:legal": "tsx scripts/seed-legal-content.ts",
+    "db:backfill:positioning": "tsx scripts/seed-positioning-content.ts",
     "db:backup": "node scripts/db-backup.mjs",
     "db:restore": "node scripts/db-restore.mjs",
     "test:backup": "node --test scripts/database-backup.test.mjs",

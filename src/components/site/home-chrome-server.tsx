@@ -31,6 +31,13 @@ export function HomeHeader({ data }: { data: SiteData }) {
       ? [{ label, href: isHome ? `#${id}` : `${homePath}#${id}` }]
       : [];
   });
+  const designs = data.navigation.find((item) => item.slug === "work");
+  if (designs) {
+    navItems.unshift({
+      label: designs.title,
+      href: pageHref(designs.slug, data.locale),
+    });
+  }
   const menuLinks = Array.isArray(heroContent.mobileMenuLinks)
     ? heroContent.mobileMenuLinks
         .map((item) => asRecord(item))
@@ -98,7 +105,12 @@ export function HomeHeader({ data }: { data: SiteData }) {
           <a
             key={item.href}
             href={item.href}
-            className="rounded-full px-4 py-2 text-sm text-[#cfe0ea] no-underline transition-transform hover:-translate-y-0.5"
+            aria-current={
+              item.href === pageHref(data.page.slug, data.locale)
+                ? "page"
+                : undefined
+            }
+            className="whitespace-nowrap rounded-full px-2.5 py-2 text-sm text-[#cfe0ea] aria-[current=page]:bg-white/10 aria-[current=page]:text-white lg:px-4 no-underline transition-transform hover:-translate-y-0.5"
           >
             {item.label}
           </a>
