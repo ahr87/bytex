@@ -119,6 +119,10 @@ const arabicLabels: Record<string, string> = {
   visible: "ظاهر للزوار",
   badgeText: "نص الشارة",
   circleBadgeText: "نص الشارة الدائرية",
+  demoLabel: "تسمية النموذج التجريبي",
+  tryLabel: "نص زر تجربة النموذج",
+  chooseLabel: "نص زر اختيار النموذج",
+  startingLabel: "نص بداية السعر",
   sortOrder: "الترتيب",
   primaryCtaText: "نص الزر الرئيسي",
 };

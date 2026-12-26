@@ -60,11 +60,16 @@ npm config set replace-registry-host always
 
 These settings and the lockfile URL rewrite are applied only inside the Docker build. The committed lockfile stays unchanged and there is no project `.npmrc`, so installs in the Replit workspace continue using its configured package registry.
 
+## Demo stores
+
+`/demo/perfume` is a self-contained demo shop (`src/components/demo/perfume`). Its products, prices, and orders are invented and stay in the browser tab; nothing is sent or stored. The store-designs page (`/work`) links to it through the portfolio item's URL, editable in the admin.
+
 ## Database commands
 
 - `npm run db:generate` — generate a versioned migration after a schema change
 - `npm run db:migrate` — apply committed migrations
 - `npm run db:seed` — add initial content without replacing existing edits
+- `npm run db:backfill:positioning` — apply the store-designs copy once per database; it replaces only untouched seed text, saves section revisions, and also runs at production startup
 - `npm run db:backup` — write a custom-format dump to `./backups/` (requires PostgreSQL client tools)
 - `npm run db:restore -- <file>` — restore a dump from `./backups/`; requires `CONFIRM_RESTORE=yes`
 - `npm run analytics:aggregate` — roll up prior Baghdad days, then delete raw events after 90 days and leads after 24 months without updates

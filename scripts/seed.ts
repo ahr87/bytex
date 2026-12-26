@@ -17,6 +17,7 @@ import { and, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import { parseSectionContent } from "@/lib/content/section-schemas";
 import { normalizeLegacySectionCopy } from "@/lib/content/launch-copy";
 import type { SectionType } from "@/lib/content/types";
+import { perfumeDemo, portfolioLabels } from "@/lib/content/positioning-copy";
 import { legalContent } from "@/lib/legal-content";
 import { backfillLegacyLegalContent } from "@/lib/legal-content-seed";
 
@@ -24,8 +25,8 @@ type SeedDatabase = NodePgDatabase<typeof schema>;
 
 const whyItems = [
   {
-    title: "تصميم خاص لمتجرك لا قالب مكرر",
-    description: "واجهة تُصمَّم لتناسب نشاطك وطريقة عرض منتجاتك.",
+    title: "نموذج تختاره، بهوية تخصك",
+    description: "نضبط الألوان والخطوط والأقسام على نشاطك وطريقة عرض منتجاتك.",
   },
   {
     title: "سريع على الجوال",
@@ -65,11 +66,11 @@ const homeSections = [
         { text: "في الخاص" },
       ],
       subline:
-        "نصمّم متجرك من الصفر، نربطه بإعلانات إنستغرام وفيسبوك لتعرف أي إعلان جاب كل طلب، ثم نتولّى تشغيله ومتابعته كل شهر.",
-      badgeText: "متاجر إلكترونية بتصميم خاص، لا قوالب",
-      circleBadgeText: "CUSTOM DESIGN ✦ NO TEMPLATES ✦ ",
+        "اختر شكل متجرك وجرّبه قبل ما تطلب. نخصصه لهويتك، نربطه بإعلانات إنستغرام وفيسبوك لتعرف أي إعلان جاب كل طلب، ثم نتولّى تشغيله ومتابعته كل شهر.",
+      badgeText: "اختر نموذجك، ونخصصه لهويتك",
+      circleBadgeText: "YOUR STORE ✦ YOUR NAME ✦ ",
       primaryCta: { text: "اطلب عرض سعر", href: "#cta-band" },
-      secondaryCta: { text: "استعرض الباقات", href: "#pricing" },
+      secondaryCta: { text: "شاهد النماذج", href: "/work" },
       highlights: [
         "دفع عند الاستلام",
         "Pixel + Conversions API",
@@ -85,7 +86,7 @@ const homeSections = [
         { text: "لماذا BYTEX", href: "#why" },
         { text: "آلية العمل", href: "#how" },
         { text: "الباقات", href: "#pricing" },
-        { text: "نماذج الأعمال", href: "/work" },
+        { text: "نماذج المتاجر", href: "/work" },
       ],
       chatBubbles: ["بكم هذا؟", "هل التوصيل متوفر؟", "أريد طلب هذا المنتج"],
       skipIntroLabel: "تخطي المقدمة",
@@ -97,7 +98,7 @@ const homeSections = [
     sortOrder: 1,
     content: {
       items: [
-        "تصميم خاص لمتجرك",
+        "نموذج مخصص لهويتك",
         "دفع عند الاستلام",
         "Pixel + Conversions API",
         "تقرير شهري بالطلبات",
@@ -111,17 +112,17 @@ const homeSections = [
     type: "why_bytex" as const,
     sortOrder: 2,
     content: {
-      title: "ليس قالبًا آخر. متجر مصمَّم ليبيع، ونبقى معك بعد الإطلاق.",
+      title: "اختر نموذجك، ونخصصه لهويتك. ونبقى معك بعد الإطلاق.",
       navLabel: "لماذا BYTEX",
       eyebrow: "لماذا BYTEX",
       items: [
         {
           variant: "showcase",
-          title: "تصميم خاص لمتجرك، لا قالب مكرر",
+          title: "نموذج تختاره، بهوية تخصك",
           description:
-            "هوية بصرية تناسب نشاطك وجمهورك. محرك المتجر نفسه مجرَّب ومستقر، والواجهة مختلفة لكل عميل.",
+            "تجرّب النموذج بنفسك أولًا، ثم نضبط ألوانه وخطوطه وأقسامه على نشاطك ومنتجاتك.",
           image_url: "/brand/3d/custom-design.webp",
-          image_alt: "ثلاث واجهات متاجر بتصاميم مختلفة",
+          image_alt: "ثلاث واجهات متاجر بألوان مختلفة",
         },
         {
           variant: "speed",
@@ -157,7 +158,7 @@ const homeSections = [
       navLabel: "آلية العمل",
       steps: [
         {
-          title: "اختيار الباقة",
+          title: "اختيار النموذج والباقة",
           description: "ست أسئلة، ثم عرض سعر مكتوب بعد مراجعة احتياجك.",
         },
         {
@@ -180,7 +181,7 @@ const homeSections = [
     type: "tech_stack" as const,
     sortOrder: 4,
     content: {
-      title: "تقنيات حديثة، لا قوالب قديمة.",
+      title: "تقنيات حديثة، ومتجر سريع.",
       navLabel: "التقنيات",
       eyebrow: "تقنياتنا",
       items: [
@@ -193,16 +194,16 @@ const homeSections = [
         { icon: "github", label: "GitHub" },
         { icon: "docker", label: "Docker" },
       ],
-      terminalTitle: "bytex deploy — atoor-store",
+      terminalTitle: "bytex deploy — your-store",
       terminalLines: [
-        "bytex deploy --store atoor",
+        "bytex deploy --store your-store",
         "Code checks passed",
         "Database ready",
         "Test order placed → COD confirmed",
         "Ads tracking verified",
         "HTTPS enabled",
         "Admin access protected",
-        "Live at https://atoor.com",
+        "Your store is live",
       ],
     },
   },
@@ -338,9 +339,11 @@ const homeSections = [
     sortOrder: 93,
     visible: false,
     content: {
-      title: "نماذج المتاجر",
-      description: "أمثلة تجريبية توضّح أنواع المتاجر التي يمكن بناؤها.",
+      title: "تسوّق فيه قبل ما تطلبه",
+      description:
+        "افتح النموذج وتسوّق فيه كأنك زبون. إذا ناسبك، نخصصه باسمك وألوانك ومنتجاتك. نبدأ بنموذج العطور، ونموذجا الأزياء ومستحضرات التجميل قيد التصميم.",
       demoLabel: "نموذج تجريبي",
+      ...portfolioLabels.ar,
     },
   },
   {
@@ -351,7 +354,7 @@ const homeSections = [
     content: {
       title: "كل ما يحتاجه متجرك في مكان واحد",
       items: [
-        "تصميم خاص لمتجرك",
+        "نموذج مخصص لهويتك",
         "تجربة سريعة على الجوال",
         "ربط الإعلانات",
         "متابعة الطلبات",
@@ -374,11 +377,11 @@ const englishHomeSections = [
         { text: "— not messages lost in DMs." },
       ],
       subline:
-        "We design your online store from scratch, connect it to your Instagram and Facebook ads so you know which ad brought each order, then run it for you every month.",
-      badgeText: "Custom-designed online stores, not templates",
-      circleBadgeText: "CUSTOM DESIGN ✦ NO TEMPLATES ✦ ",
+        "Pick a storefront and try it before you order. We tailor it to your brand, connect it to your Instagram and Facebook ads so you know which ad brought each order, then run it for you every month.",
+      badgeText: "Pick a storefront. We make it yours.",
+      circleBadgeText: "YOUR STORE ✦ YOUR NAME ✦ ",
       primaryCta: { text: "Get a quote", href: "#cta-band" },
-      secondaryCta: { text: "View plans", href: "#pricing" },
+      secondaryCta: { text: "See store designs", href: "/en/work" },
       highlights: [
         "Cash on delivery",
         "Pixel + Conversions API",
@@ -394,7 +397,7 @@ const englishHomeSections = [
         { text: "Why BYTEX", href: "#why" },
         { text: "How it works", href: "#how" },
         { text: "Plans", href: "#pricing" },
-        { text: "Our work", href: "/en/work" },
+        { text: "Store designs", href: "/en/work" },
       ],
       chatBubbles: [
         "How much is this?",
@@ -410,7 +413,7 @@ const englishHomeSections = [
     sortOrder: 1,
     content: {
       items: [
-        "Custom store design",
+        "A storefront tailored to you",
         "Cash on delivery",
         "Pixel + Conversions API",
         "Monthly order reports",
@@ -424,18 +427,17 @@ const englishHomeSections = [
     type: "why_bytex" as const,
     sortOrder: 2,
     content: {
-      title:
-        "Not another template. A store designed to sell, with support after launch.",
+      title: "Pick a storefront, we make it yours. And we stay after launch.",
       navLabel: "Why BYTEX",
       eyebrow: "WHY BYTEX",
       items: [
         {
           variant: "showcase",
-          title: "A store designed for your business",
+          title: "You pick it, we brand it",
           description:
-            "A visual identity that fits your business and audience. The store engine is proven and stable; the storefront is designed for each client.",
+            "Try the storefront yourself first. Then we fit its colors, type, and sections to your business and products.",
           image_url: "/brand/3d/custom-design.webp",
-          image_alt: "Three storefronts with distinct visual designs",
+          image_alt: "Three storefronts in different colors",
         },
         {
           variant: "speed",
@@ -497,7 +499,7 @@ const englishHomeSections = [
     type: "tech_stack" as const,
     sortOrder: 4,
     content: {
-      title: "Modern technology, not old templates.",
+      title: "Modern technology, a fast store.",
       navLabel: "Technology",
       eyebrow: "OUR STACK",
       items: [
@@ -510,16 +512,16 @@ const englishHomeSections = [
         { icon: "github", label: "GitHub" },
         { icon: "docker", label: "Docker" },
       ],
-      terminalTitle: "bytex deploy — atoor-store",
+      terminalTitle: "bytex deploy — your-store",
       terminalLines: [
-        "bytex deploy --store atoor",
+        "bytex deploy --store your-store",
         "Code checks passed",
         "Database ready",
         "Test order placed → COD confirmed",
         "Ads tracking verified",
         "HTTPS enabled",
         "Admin access protected",
-        "Live at https://atoor.com",
+        "Your store is live",
       ],
     },
   },
@@ -658,9 +660,10 @@ const englishHomeSections = [
     sortOrder: 93,
     visible: false,
     content: {
-      title: "Store examples",
+      title: "Shop in it before you order it",
       description: "Demo examples of storefronts we can build for your brand.",
       demoLabel: "Demo",
+      ...portfolioLabels.en,
     },
   },
   {
@@ -747,9 +750,10 @@ const pageSeeds: PageSeed[] = [
   },
   {
     slug: "work",
-    title: "نماذج الأعمال",
+    title: "نماذج المتاجر",
     seoTitle: "نماذج المتاجر الإلكترونية | بايتكس",
-    seoDescription: "استكشف نماذج تجريبية لتجارب متاجر يمكن تصميمها لعلامتك.",
+    seoDescription:
+      "جرّب نموذج متجر إلكتروني كامل قبل أن تطلبه، ثم نخصصه لاسمك وألوانك ومنتجاتك.",
     sortOrder: 2,
     sections: [
       {
@@ -757,9 +761,11 @@ const pageSeeds: PageSeed[] = [
         type: "portfolio",
         sortOrder: 0,
         content: {
-          title: "نماذج المتاجر",
-          description: "أمثلة تجريبية توضّح أنواع المتاجر التي يمكن بناؤها.",
+          title: "تسوّق فيه قبل ما تطلبه",
+          description:
+            "افتح النموذج وتسوّق فيه كأنك زبون. إذا ناسبك، نخصصه باسمك وألوانك ومنتجاتك. نبدأ بنموذج العطور، ونموذجا الأزياء ومستحضرات التجميل قيد التصميم.",
           demoLabel: "نموذج تجريبي",
+          ...portfolioLabels.ar,
         },
       },
     ],
@@ -979,9 +985,10 @@ const englishPageSeeds: PageSeed[] = [
   {
     locale: "en",
     slug: "work",
-    title: "Our work",
+    title: "Store designs",
     seoTitle: "Online Store Examples | BYTEX",
-    seoDescription: "Explore demo storefronts built for different businesses.",
+    seoDescription:
+      "Try a complete online store before you order it, then we tailor it to your name, colors, and products.",
     sortOrder: 2,
     sections: [
       {
@@ -989,10 +996,11 @@ const englishPageSeeds: PageSeed[] = [
         type: "portfolio",
         sortOrder: 0,
         content: {
-          title: "Store examples",
+          title: "Shop in it before you order it",
           description:
-            "Demo examples that show the kinds of storefronts we can build.",
+            "Open a design and shop in it like a customer. If it fits, we tailor it to your name, colors, and products. Perfume comes first; fashion and beauty designs are in progress.",
           demoLabel: "Demo",
+          ...portfolioLabels.en,
         },
       },
     ],
@@ -1023,9 +1031,9 @@ const englishPageSeeds: PageSeed[] = [
           title: "How we can help",
           items: [
             {
-              title: "A custom design for your store",
+              title: "You pick it, we brand it",
               description:
-                "A storefront designed to fit your business and the way you present your products.",
+                "We fit the colors, type, and sections to your business and the way you present your products.",
             },
             {
               title: "Fast on mobile",
@@ -1430,12 +1438,12 @@ export async function seedContent(database: SeedDatabase = db) {
         badge: null,
         badgeEn: null,
         features: [
-          "تصميم خاص وسلة ودفع عند الاستلام",
+          "نموذج مخصص لهويتك وسلة ودفع عند الاستلام",
           "أجور توصيل حسب المحافظة",
           "تعديلان شهريًا وفق نطاق عرض السعر المكتوب",
         ],
         featuresEn: [
-          "Custom design, shopping cart, and cash on delivery",
+          "Tailored storefront, shopping cart, and cash on delivery",
           "Delivery rates by governorate",
           "Two monthly revisions as listed in the written quote",
         ],
@@ -1450,8 +1458,8 @@ export async function seedContent(database: SeedDatabase = db) {
         setupPriceIqd: 199000,
         monthlyPriceIqd: 59000,
         annualPriceIqd: 590000,
-        badge: "الأكثر طلبًا",
-        badgeEn: "Most popular",
+        badge: "ننصح بها",
+        badgeEn: "Recommended",
         features: [
           "كل مزايا المتجر",
           "كتالوج منتجاتك في إعلانات Meta",
@@ -1634,11 +1642,11 @@ export async function seedContent(database: SeedDatabase = db) {
       {
         seedKey: "demo:perfume",
         locale: "ar",
-        title: "متجر عطور تجريبي",
+        title: "نموذج متجر العطور",
         category: "العطور",
-        coverImageUrl: "/demo-perfume.svg",
-        gallery: ["/demo-perfume.svg"],
-        url: null,
+        coverImageUrl: perfumeDemo.coverImageUrl,
+        gallery: [perfumeDemo.coverImageUrl],
+        url: perfumeDemo.url,
         isDemo: true,
         visible: true,
         sortOrder: 0,
@@ -1652,7 +1660,7 @@ export async function seedContent(database: SeedDatabase = db) {
         gallery: ["/demo-clothing.svg"],
         url: null,
         isDemo: true,
-        visible: true,
+        visible: false,
         sortOrder: 1,
       },
     ])
@@ -1666,11 +1674,11 @@ export async function seedContent(database: SeedDatabase = db) {
       {
         seedKey: "demo:perfume",
         locale: "en",
-        title: "Demo fragrance store",
+        title: "Perfume store",
         category: "Fragrance",
-        coverImageUrl: "/demo-perfume.svg",
-        gallery: ["/demo-perfume.svg"],
-        url: null,
+        coverImageUrl: perfumeDemo.coverImageUrl,
+        gallery: [perfumeDemo.coverImageUrl],
+        url: perfumeDemo.url,
         isDemo: true,
         visible: true,
         sortOrder: 0,
@@ -1684,7 +1692,7 @@ export async function seedContent(database: SeedDatabase = db) {
         gallery: ["/demo-clothing.svg"],
         url: null,
         isDemo: true,
-        visible: true,
+        visible: false,
         sortOrder: 1,
       },
     ])

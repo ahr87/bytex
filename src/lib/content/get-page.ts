@@ -22,6 +22,18 @@ import type { SiteLocale } from "@/lib/site-locale";
 
 const testimonialType = "testimonials" satisfies SectionType;
 
+// Home sections the shared header and footer read on every page: the CTA and
+// support hours, plus the sections that own a header navigation label.
+const chromeSectionTypes = [
+  "hero",
+  "why_bytex",
+  "process_steps",
+  "tech_stack",
+  "security",
+  "pricing",
+  "cta_band",
+] as const;
+
 async function queryPage(slug: string, locale: SiteLocale) {
   const [page] = await db
     .select()
@@ -84,7 +96,7 @@ async function queryPage(slug: string, locale: SiteLocale) {
             .where(
               and(
                 eq(sections.pageId, homePage[0].id),
-                inArray(sections.type, ["hero", "cta_band"]),
+                inArray(sections.type, [...chromeSectionTypes]),
                 isNull(sections.deletedAt),
               ),
             )
@@ -116,7 +128,9 @@ async function queryPage(slug: string, locale: SiteLocale) {
     visiblePortfolio,
     visibleTestimonials,
   ] = await Promise.all([
-    visibleTypes.has("pricing") || visibleTypes.has("quote_calculator")
+    visibleTypes.has("pricing") ||
+    visibleTypes.has("quote_calculator") ||
+    visibleTypes.has("portfolio")
       ? db
           .select()
           .from(plans)

@@ -171,8 +171,7 @@ function SectionHeading({
     <div className={`max-w-3xl ${alignment}`}>
       {eyebrow ? (
         <p
-          dir="ltr"
-          className={`mb-3 font-brand text-xs font-bold tracking-[.3em] ${dark ? "text-[#0a7c86]" : "text-teal"} ${align === "center" ? "text-center" : ""}`}
+          className={`mb-3 font-brand text-xs font-bold tracking-[.3em] rtl:text-sm rtl:tracking-normal ${dark ? "text-[#0a7c86]" : "text-teal"} ${align === "center" ? "text-center" : ""}`}
         >
           {eyebrow}
         </p>
@@ -447,10 +446,7 @@ function TechStackHeading({
   return (
     <div className="max-w-3xl">
       {eyebrow ? (
-        <p
-          dir="ltr"
-          className="mb-3 font-brand text-xs font-bold tracking-[.3em] text-teal"
-        >
+        <p className="mb-3 font-brand text-xs font-bold tracking-[.3em] text-teal rtl:text-sm rtl:tracking-normal">
           {eyebrow}
         </p>
       ) : null}
