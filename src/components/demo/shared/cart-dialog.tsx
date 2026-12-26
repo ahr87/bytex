@@ -16,8 +16,8 @@ import {
   type CartLine,
   type CheckoutErrors,
   type CheckoutValues,
-} from "./data";
-import { Price } from "./store";
+} from "./commerce";
+import { Price } from "./price";
 import styles from "./cart-dialog.module.css";
 
 type Step = "cart" | "details" | "done";
@@ -41,12 +41,18 @@ export function CartDialog({
   setLines,
   storeName,
   chooseHref,
+  itemsLabel,
+  emptyText,
+  backLabel,
 }: {
   ref: RefObject<HTMLDialogElement | null>;
   lines: CartLine[];
   setLines: Dispatch<SetStateAction<CartLine[]>>;
   storeName: string;
   chooseHref: string;
+  itemsLabel: string;
+  emptyText: string;
+  backLabel: string;
 }) {
   const [step, setStep] = useState<Step>("cart");
   const [values, setValues] = useState(emptyValues);
@@ -132,9 +138,9 @@ export function CartDialog({
 
         {step === "cart" && lines.length === 0 ? (
           <div className={styles.empty}>
-            <p>السلة فارغة. اختر عطرًا وارجع هنا.</p>
+            <p>{emptyText}</p>
             <button type="button" className={styles.primary} onClick={close}>
-              ارجع للعطور
+              {backLabel}
             </button>
           </div>
         ) : null}
@@ -145,7 +151,9 @@ export function CartDialog({
               {lines.map((line) => (
                 <li key={line.key}>
                   <span
-                    className={styles.thumb}
+                    className={
+                      line.fit === "cover" ? styles.thumbFit : styles.thumb
+                    }
                     style={{ background: line.field }}
                   >
                     <Image src={line.image} alt="" width={80} height={100} />
@@ -260,7 +268,7 @@ export function CartDialog({
             </label>
             <div className={styles.foot}>
               <p className={styles.row}>
-                <span>العطور</span>
+                <span>{itemsLabel}</span>
                 <Price value={subtotal} />
               </p>
               <p className={styles.row}>

@@ -83,22 +83,36 @@ export const portfolioLabels = {
   },
 } as const;
 
-/** The first real demo store, replacing the placeholder illustration. */
+/** Real demo stores, replacing the placeholder illustrations. */
 export const perfumeDemo = {
   coverImageUrl: "/demo/perfume/cover.webp",
   url: "/demo/perfume",
 } as const;
 
-export function replacePositioningCopy<T>(value: T): T {
+export const fashionDemo = {
+  coverImageUrl: "/demo/fashion/cover.webp",
+  url: "/demo/fashion",
+} as const;
+
+/** The designs-page sentence, updated when the fashion demo shipped. */
+export const fashionReadyReplacements: Readonly<Record<string, string>> = {
+  "افتح النموذج وتسوّق فيه كأنك زبون. إذا ناسبك، نخصصه باسمك وألوانك ومنتجاتك. نبدأ بنموذج العطور، ونموذجا الأزياء ومستحضرات التجميل قيد التصميم.":
+    "افتح النموذج وتسوّق فيه كأنك زبون. إذا ناسبك، نخصصه باسمك وألوانك ومنتجاتك. نموذجا العطور والأزياء جاهزان، ومستحضرات التجميل قيد التصميم.",
+  "Open a design and shop in it like a customer. If it fits, we tailor it to your name, colors, and products. Perfume comes first; fashion and beauty designs are in progress.":
+    "Open a design and shop in it like a customer. If it fits, we tailor it to your name, colors, and products. Perfume and fashion are ready; a beauty design is in progress.",
+};
+
+export function replacePositioningCopy<T>(
+  value: T,
+  replacements: Readonly<Record<string, string>> = positioningReplacements,
+): T {
   if (typeof value === "string") {
     return (
-      Object.hasOwn(positioningReplacements, value)
-        ? positioningReplacements[value]
-        : value
+      Object.hasOwn(replacements, value) ? replacements[value] : value
     ) as T;
   }
   if (Array.isArray(value)) {
-    return value.map((item) => replacePositioningCopy(item)) as T;
+    return value.map((item) => replacePositioningCopy(item, replacements)) as T;
   }
   if (value === null || typeof value !== "object" || value instanceof Date) {
     return value;
@@ -106,7 +120,7 @@ export function replacePositioningCopy<T>(value: T): T {
   return Object.fromEntries(
     Object.entries(value).map(([key, item]) => [
       key,
-      replacePositioningCopy(item),
+      replacePositioningCopy(item, replacements),
     ]),
   ) as T;
 }

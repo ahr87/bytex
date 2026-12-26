@@ -1,27 +1,21 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { useRef, useState, type CSSProperties, type MouseEvent } from "react";
-import { formatIqd } from "@/components/site/types";
-import { CartDialog } from "./cart-dialog";
+import { CartDialog } from "../shared/cart-dialog";
 import {
-  chooseDesignMessage,
-  samplerPrice,
-  samplerSize,
-  scents,
+  addCartLine,
+  chooseDesignHref,
   type CartLine,
-  type Scent,
-} from "./data";
+} from "../shared/commerce";
+import { DemoBar, DemoOutro } from "../shared/demo-chrome";
+import { Price } from "../shared/price";
+import { samplerPrice, samplerSize, scents, type Scent } from "./data";
 import styles from "./store.module.css";
 
 const bottle = (id: string) => `/demo/perfume/${id}.webp`;
 const paint = (scent: Scent) =>
   ({ "--field": scent.field, "--ink": scent.ink }) as CSSProperties;
-
-export function Price({ value }: { value: number }) {
-  return <bdi dir="ltr">{formatIqd(value)}</bdi>;
-}
 
 export function PerfumeStore({ whatsappNumber }: { whatsappNumber: string }) {
   const [active, setActive] = useState(0);
@@ -38,9 +32,11 @@ export function PerfumeStore({ whatsappNumber }: { whatsappNumber: string }) {
   const scent = scents[active];
   const storeName = typedName.trim() || "رازقي";
   const count = lines.reduce((sum, line) => sum + line.quantity, 0);
-  const chooseHref = whatsappNumber
-    ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(chooseDesignMessage(typedName))}`
-    : "/contact";
+  const chooseHref = chooseDesignHref(
+    whatsappNumber,
+    "نموذج متجر العطور",
+    typedName,
+  );
 
   function pick(index: number, event: MouseEvent<HTMLElement>) {
     if (index === active) return;
@@ -57,15 +53,7 @@ export function PerfumeStore({ whatsappNumber }: { whatsappNumber: string }) {
   }
 
   function addLine(line: Omit<CartLine, "quantity">) {
-    setLines((current) =>
-      current.some((item) => item.key === line.key)
-        ? current.map((item) =>
-            item.key === line.key
-              ? { ...item, quantity: Math.min(item.quantity + 1, 9) }
-              : item,
-          )
-        : [...current, { ...line, quantity: 1 }],
-    );
+    setLines((current) => addCartLine(current, line));
     setAnnouncement(`أُضيف ${line.title} إلى السلة`);
     cart.current?.showModal();
   }
@@ -96,31 +84,11 @@ export function PerfumeStore({ whatsappNumber }: { whatsappNumber: string }) {
 
   return (
     <div className={styles.store}>
-      <div className={styles.demoBar}>
-        <Link href="/work" className={styles.demoBack}>
-          <span>نموذج تجريبي</span>
-          <span className={styles.wide}> من BYTEX</span>
-        </Link>
-        <label className={styles.nameField}>
-          <span className={styles.wide}>شوف اسمك عليه</span>
-          <input
-            value={typedName}
-            onChange={(event) => setTypedName(event.target.value)}
-            maxLength={18}
-            placeholder="اكتب اسم متجرك"
-            aria-label="اكتب اسم متجرك ليظهر على النموذج"
-            autoComplete="off"
-          />
-        </label>
-        <a
-          className={styles.demoChoose}
-          href={chooseHref}
-          target="_blank"
-          rel="noreferrer"
-        >
-          اختر<span className={styles.wide}> هذا النموذج</span>
-        </a>
-      </div>
+      <DemoBar
+        typedName={typedName}
+        onName={setTypedName}
+        chooseHref={chooseHref}
+      />
 
       <main>
         <section
@@ -347,29 +315,7 @@ export function PerfumeStore({ whatsappNumber }: { whatsappNumber: string }) {
         </section>
       </main>
 
-      <aside className={styles.bytex} aria-labelledby="bytex-t">
-        <h2 id="bytex-t">
-          {typedName.trim() ? (
-            <>هذا {typedName.trim()}. ناقصه منتجاتك.</>
-          ) : (
-            <>هذا النموذج ممكن يكون متجرك.</>
-          )}
-        </h2>
-        <p>
-          نبدّل الاسم والألوان والخطوط والصور والمنتجات، وتبقى تجربة الشراء مثل
-          ما جرّبتها.
-        </p>
-        <div>
-          <a href={chooseHref} target="_blank" rel="noreferrer">
-            اختر هذا النموذج عبر واتساب
-          </a>
-          <Link href="/#pricing">شوف الباقات</Link>
-        </div>
-        <small>
-          المتجر والعطور والأسعار هنا للعرض فقط. لا يُرسل أي طلب ولا تُحفظ أي
-          بيانات.
-        </small>
-      </aside>
+      <DemoOutro typedName={typedName} chooseHref={chooseHref} />
 
       <p className={styles.srOnly} role="status">
         {announcement}
@@ -380,6 +326,9 @@ export function PerfumeStore({ whatsappNumber }: { whatsappNumber: string }) {
         setLines={setLines}
         storeName={storeName}
         chooseHref={chooseHref}
+        itemsLabel="العطور"
+        emptyText="السلة فارغة. اختر عطرًا وارجع هنا."
+        backLabel="ارجع للعطور"
       />
     </div>
   );

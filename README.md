@@ -62,7 +62,7 @@ These settings and the lockfile URL rewrite are applied only inside the Docker b
 
 ## Demo stores
 
-`/demo/perfume` is a self-contained demo shop (`src/components/demo/perfume`). Its products, prices, and orders are invented and stay in the browser tab; nothing is sent or stored. The store-designs page (`/work`) links to it through the portfolio item's URL, editable in the admin.
+`/demo/perfume` and `/demo/fashion` are self-contained demo shops (`src/components/demo`; cart, checkout, and the BYTEX bar are in `shared`). Their products, prices, and orders are invented and stay in the browser tab; nothing is sent or stored. The store-designs page (`/work`) links to them through each portfolio item's URL, editable in the admin.
 
 ## Database commands
 

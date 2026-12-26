@@ -7,7 +7,12 @@ import {
   replacePositioningCopy,
   repositionSection,
 } from "@/lib/content/positioning-copy";
-import { validateCheckout } from "@/components/demo/perfume/data";
+import {
+  addCartLine,
+  cartTotal,
+  validateCheckout,
+} from "@/components/demo/shared/commerce";
+import { chestRange, sizeForChest } from "@/components/demo/fashion/data";
 
 test("price labels use Western digits and the shared Iraqi dinar format", () => {
   assert.equal(formatIqd(99000), "99,000 د.ع");
@@ -80,4 +85,26 @@ test("the perfume demo checkout accepts Iraqi mobiles and explains errors", () =
     ),
     ["name", "phone", "governorate", "address"],
   );
+});
+
+test("the fashion size finder covers its whole range", () => {
+  assert.equal(sizeForChest(chestRange.min), "S");
+  assert.equal(sizeForChest(47), "S");
+  assert.equal(sizeForChest(48), "M");
+  assert.equal(sizeForChest(57), "L");
+  assert.equal(sizeForChest(chestRange.max), "XL");
+});
+
+test("adding the same item twice raises its quantity", () => {
+  const line = {
+    key: "tee-navy-M",
+    title: "تيشيرت",
+    detail: "M",
+    price: 18000,
+    image: "",
+    field: "",
+  };
+  const lines = addCartLine(addCartLine([], line), line);
+  assert.equal(lines.length, 1);
+  assert.equal(cartTotal(lines), 36000);
 });
